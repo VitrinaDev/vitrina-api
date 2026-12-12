@@ -143169,6 +143169,7 @@
           }
         },
         "x-vitrina-tier": "beta",
+        "x-vitrina-destructive": true,
         "x-required-scopes": [
           [
             "messaging_accounts:write"
