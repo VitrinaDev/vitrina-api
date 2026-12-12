@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.2.0",
+    "version": "24.3.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -55093,6 +55093,104 @@
               ]
             }
           },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "The rule’s name at the conversion provider."
+                },
+                "created_by_vitrina": {
+                  "type": "boolean",
+                  "description": "`true` = Vitrina created the rule (its name carries Vitrina’s mark). `false` = made, renamed or adopted at the conversion provider: Vitrina never rewrites, reverts or disables it; only a user’s edit through Vitrina for that stage writes it."
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "conversion_key": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "conversion_label": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The conversion provider’s own label for the conversion the rule sends."
+                },
+                "stage": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "lead_created",
+                    "lead_qualified",
+                    "appointment_booked",
+                    "checkout_started",
+                    "deposit_paid",
+                    "appointment_attended",
+                    "quote_presented",
+                    "closed_won",
+                    "first_payment",
+                    "returning_first_payment",
+                    "payment_received",
+                    "seller_qualified",
+                    "seller_visit_booked",
+                    "seller_deal_closed",
+                    "contact_clicked",
+                    "quote_sent",
+                    "deed_signed",
+                    null
+                  ],
+                  "description": "The Vitrina outcome the rule’s conversion maps to; `null` = a conversion Vitrina has no stage for."
+                },
+                "meta_enabled": {
+                  "type": "boolean",
+                  "description": "The Meta lane is on."
+                },
+                "meta_event_name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The name Meta receives on the website lane."
+                },
+                "meta_event_name_messaging": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The WhatsApp lane’s name; `null` = skipped or never written."
+                },
+                "google_enabled": {
+                  "type": "boolean",
+                  "description": "The Google Ads lane is on."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "created_by_vitrina",
+                "enabled",
+                "conversion_key",
+                "conversion_label",
+                "stage",
+                "meta_enabled",
+                "meta_event_name",
+                "meta_event_name_messaging",
+                "google_enabled"
+              ]
+            },
+            "description": "Every live rule the conversion provider holds on the profile, as it holds it, including those Vitrina did not create (ADR 0190). Empty when the engine’s definitions could not be read."
+          },
           "enabled_count": {
             "type": "integer",
             "description": "Counted stages that are `ready` — «{enabled_count} de {stage_count} etapas llegan a Meta». A switched-on stage whose source has no data yet is in `waiting_count` instead."
@@ -55510,6 +55608,7 @@
           "dataset",
           "datasets",
           "stages",
+          "rules",
           "enabled_count",
           "waiting_count",
           "stage_count",
@@ -55911,7 +56010,7 @@
                       "converged",
                       "pending"
                     ],
-                    "description": "`converged`: the engine’s live rules now hold the names in force. `pending`: stored, the engine write failed and the daily sweep retries it."
+                    "description": "`converged`: the engine’s live rules now hold the names in force. `pending`: stored, the engine write failed; the daily sweep retries exactly those stages for 3 days."
                   },
                   "updated": {
                     "type": "array",
@@ -56486,7 +56585,7 @@
                       "converged",
                       "pending"
                     ],
-                    "description": "`converged`: the engine’s live rules now hold the names in force. `pending`: stored, the engine write failed and the daily sweep retries it."
+                    "description": "`converged`: the engine’s live rules now hold the names in force. `pending`: stored, the engine write failed; the daily sweep retries exactly those stages for 3 days."
                   },
                   "updated": {
                     "type": "array",
@@ -394701,6 +394800,86 @@
                         "purchases_reversed_28d": 0
                       }
                     ],
+                    "rules": [
+                      {
+                        "id": "e1e1e1e1-0000-4000-8000-000000000001",
+                        "name": "",
+                        "created_by_vitrina": false,
+                        "enabled": true,
+                        "conversion_key": "lead_created",
+                        "conversion_label": null,
+                        "stage": "lead_created",
+                        "meta_enabled": true,
+                        "meta_event_name": null,
+                        "meta_event_name_messaging": null,
+                        "google_enabled": false
+                      },
+                      {
+                        "id": "e1e1e1e1-0000-4000-8000-000000000002",
+                        "name": "",
+                        "created_by_vitrina": false,
+                        "enabled": true,
+                        "conversion_key": "appointment_booked",
+                        "conversion_label": null,
+                        "stage": "appointment_booked",
+                        "meta_enabled": true,
+                        "meta_event_name": null,
+                        "meta_event_name_messaging": null,
+                        "google_enabled": false
+                      },
+                      {
+                        "id": "e1e1e1e1-0000-4000-8000-000000000003",
+                        "name": "",
+                        "created_by_vitrina": false,
+                        "enabled": true,
+                        "conversion_key": "appointment_attended",
+                        "conversion_label": null,
+                        "stage": "appointment_attended",
+                        "meta_enabled": false,
+                        "meta_event_name": null,
+                        "meta_event_name_messaging": null,
+                        "google_enabled": false
+                      },
+                      {
+                        "id": "e1e1e1e1-0000-4000-8000-000000000004",
+                        "name": "",
+                        "created_by_vitrina": false,
+                        "enabled": true,
+                        "conversion_key": "quote_presented",
+                        "conversion_label": null,
+                        "stage": "quote_presented",
+                        "meta_enabled": true,
+                        "meta_event_name": null,
+                        "meta_event_name_messaging": null,
+                        "google_enabled": false
+                      },
+                      {
+                        "id": "e1e1e1e1-0000-4000-8000-000000000005",
+                        "name": "",
+                        "created_by_vitrina": false,
+                        "enabled": true,
+                        "conversion_key": "closed_won",
+                        "conversion_label": null,
+                        "stage": "closed_won",
+                        "meta_enabled": true,
+                        "meta_event_name": null,
+                        "meta_event_name_messaging": null,
+                        "google_enabled": false
+                      },
+                      {
+                        "id": "e1e1e1e1-0000-4000-8000-000000000006",
+                        "name": "",
+                        "created_by_vitrina": false,
+                        "enabled": true,
+                        "conversion_key": "payment_received",
+                        "conversion_label": null,
+                        "stage": "payment_received",
+                        "meta_enabled": false,
+                        "meta_event_name": null,
+                        "meta_event_name_messaging": null,
+                        "google_enabled": false
+                      }
+                    ],
                     "enabled_count": 4,
                     "waiting_count": 0,
                     "stage_count": 9,
@@ -395588,7 +395767,7 @@
       "patch": {
         "operationId": "ads_conversion_sync_messaging_event_names_update",
         "summary": "Choose a stage’s Meta event name on the WhatsApp lane",
-        "description": "Merges onto the stored choices: `overrides` sets a stage’s name (one of `accepted_events`, or `null` = do not send it on the WhatsApp lane), `reset` drops a choice (back to `messaging_default`). The website lane never changes. The RESULT is validated, and nothing is stored on a `422` (`field_errors.overrides.<stage>`, `details.problems.<stage>`): `unknown_stage` (the workspace does not send it), `stage_not_sent` (instalments), `name_not_accepted`, `purchase_needs_value` (Purchase only on a stage that carries a value), `seller_name_shared` (a seller-side stage never shares its name with a buyer stage, so an ad set that optimises on buyers never learns from sellers; buyer stages may share). Then the engine’s live rules are converged at once (`sync.state: converged`, `sync.updated` = the stages rewritten); `pending` = stored, the daily sweep retries the write. Requires `ads:write`. Errors: `402 ENTITLEMENT_NOT_ACTIVE` (`details.feature: vitrina_ads`, with `hint`) when the Vitrina Ads Add-on is not active — never retried; `409 ADS_KEY_NEEDS_REMINT` when the Add-on is on but the delegated key has not finished rotating, or still lacks `exports:write` after one automatic re-mint (the entitlement rail converges it; see `GET /ads/state`).",
+        "description": "Merges onto the stored choices: `overrides` sets a stage’s name (one of `accepted_events`, or `null` = do not send it on the WhatsApp lane), `reset` drops a choice (back to `messaging_default`). The website lane never changes. The RESULT is validated, and nothing is stored on a `422` (`field_errors.overrides.<stage>`, `details.problems.<stage>`): `unknown_stage` (the workspace does not send it), `stage_not_sent` (instalments), `name_not_accepted`, `purchase_needs_value` (Purchase only on a stage that carries a value), `seller_name_shared` (a seller-side stage never shares its name with a buyer stage, so an ad set that optimises on buyers never learns from sellers; buyer stages may share). Then the engine’s live rules are converged at once (`sync.state: converged`, `sync.updated` = the stages rewritten); `pending` = stored, the engine write failed and the daily sweep retries it for 3 days. Requires `ads:write`. Errors: `402 ENTITLEMENT_NOT_ACTIVE` (`details.feature: vitrina_ads`, with `hint`) when the Vitrina Ads Add-on is not active — never retried; `409 ADS_KEY_NEEDS_REMINT` when the Add-on is on but the delegated key has not finished rotating, or still lacks `exports:write` after one automatic re-mint (the entitlement rail converges it; see `GET /ads/state`).",
         "security": [
           {
             "BearerAuth": []
@@ -396115,7 +396294,7 @@
       "patch": {
         "operationId": "ads_conversion_sync_website_event_names_update",
         "summary": "Choose a stage’s Meta event name on the website (pixel) lane",
-        "description": "Merges onto the stored choices: `overrides` sets a stage’s name (one of `accepted_events`; `null` drops the choice), `reset` drops a choice (back to `website_default`). The WhatsApp lane never changes here. The RESULT is validated, and nothing is stored on a `422` (`field_errors.overrides.<stage>`, `details.problems.<stage>`): `unknown_stage` (the workspace does not send it), `stage_not_sent` (instalments), `name_not_accepted`, `purchase_needs_value` (Purchase only on a stage that carries a value), `seller_name_shared` (a seller-side stage never shares its name with a buyer stage), `name_taken` (another stage already reaches Meta under that name; a choice equal to the stage’s own default is always valid). Then the engine’s live rules are converged at once (`sync.state: converged`, `sync.updated` = the stages rewritten); `pending` = stored, the daily sweep retries the write. Requires `ads:write`. Errors: `402 ENTITLEMENT_NOT_ACTIVE` (`details.feature: vitrina_ads`, with `hint`) when the Vitrina Ads Add-on is not active — never retried; `409 ADS_KEY_NEEDS_REMINT` when the Add-on is on but the delegated key has not finished rotating, or still lacks `exports:write` after one automatic re-mint (the entitlement rail converges it; see `GET /ads/state`).",
+        "description": "Merges onto the stored choices: `overrides` sets a stage’s name (one of `accepted_events`; `null` drops the choice), `reset` drops a choice (back to `website_default`). The WhatsApp lane never changes here. The RESULT is validated, and nothing is stored on a `422` (`field_errors.overrides.<stage>`, `details.problems.<stage>`): `unknown_stage` (the workspace does not send it), `stage_not_sent` (instalments), `name_not_accepted`, `purchase_needs_value` (Purchase only on a stage that carries a value), `seller_name_shared` (a seller-side stage never shares its name with a buyer stage), `name_taken` (another stage already reaches Meta under that name; a choice equal to the stage’s own default is always valid). Then the engine’s live rules are converged at once (`sync.state: converged`, `sync.updated` = the stages rewritten); `pending` = stored, the engine write failed and the daily sweep retries it for 3 days. Requires `ads:write`. Errors: `402 ENTITLEMENT_NOT_ACTIVE` (`details.feature: vitrina_ads`, with `hint`) when the Vitrina Ads Add-on is not active — never retried; `409 ADS_KEY_NEEDS_REMINT` when the Add-on is on but the delegated key has not finished rotating, or still lacks `exports:write` after one automatic re-mint (the entitlement rail converges it; see `GET /ads/state`).",
         "security": [
           {
             "BearerAuth": []

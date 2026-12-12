@@ -24161,7 +24161,7 @@ export interface paths {
         head?: never;
         /**
          * Choose a stage’s Meta event name on the WhatsApp lane
-         * @description Merges onto the stored choices: `overrides` sets a stage’s name (one of `accepted_events`, or `null` = do not send it on the WhatsApp lane), `reset` drops a choice (back to `messaging_default`). The website lane never changes. The RESULT is validated, and nothing is stored on a `422` (`field_errors.overrides.<stage>`, `details.problems.<stage>`): `unknown_stage` (the workspace does not send it), `stage_not_sent` (instalments), `name_not_accepted`, `purchase_needs_value` (Purchase only on a stage that carries a value), `seller_name_shared` (a seller-side stage never shares its name with a buyer stage, so an ad set that optimises on buyers never learns from sellers; buyer stages may share). Then the engine’s live rules are converged at once (`sync.state: converged`, `sync.updated` = the stages rewritten); `pending` = stored, the daily sweep retries the write. Requires `ads:write`. Errors: `402 ENTITLEMENT_NOT_ACTIVE` (`details.feature: vitrina_ads`, with `hint`) when the Vitrina Ads Add-on is not active — never retried; `409 ADS_KEY_NEEDS_REMINT` when the Add-on is on but the delegated key has not finished rotating, or still lacks `exports:write` after one automatic re-mint (the entitlement rail converges it; see `GET /ads/state`).
+         * @description Merges onto the stored choices: `overrides` sets a stage’s name (one of `accepted_events`, or `null` = do not send it on the WhatsApp lane), `reset` drops a choice (back to `messaging_default`). The website lane never changes. The RESULT is validated, and nothing is stored on a `422` (`field_errors.overrides.<stage>`, `details.problems.<stage>`): `unknown_stage` (the workspace does not send it), `stage_not_sent` (instalments), `name_not_accepted`, `purchase_needs_value` (Purchase only on a stage that carries a value), `seller_name_shared` (a seller-side stage never shares its name with a buyer stage, so an ad set that optimises on buyers never learns from sellers; buyer stages may share). Then the engine’s live rules are converged at once (`sync.state: converged`, `sync.updated` = the stages rewritten); `pending` = stored, the engine write failed and the daily sweep retries it for 3 days. Requires `ads:write`. Errors: `402 ENTITLEMENT_NOT_ACTIVE` (`details.feature: vitrina_ads`, with `hint`) when the Vitrina Ads Add-on is not active — never retried; `409 ADS_KEY_NEEDS_REMINT` when the Add-on is on but the delegated key has not finished rotating, or still lacks `exports:write` after one automatic re-mint (the entitlement rail converges it; see `GET /ads/state`).
          */
         patch: operations["ads_conversion_sync_messaging_event_names_update"];
         trace?: never;
@@ -24185,7 +24185,7 @@ export interface paths {
         head?: never;
         /**
          * Choose a stage’s Meta event name on the website (pixel) lane
-         * @description Merges onto the stored choices: `overrides` sets a stage’s name (one of `accepted_events`; `null` drops the choice), `reset` drops a choice (back to `website_default`). The WhatsApp lane never changes here. The RESULT is validated, and nothing is stored on a `422` (`field_errors.overrides.<stage>`, `details.problems.<stage>`): `unknown_stage` (the workspace does not send it), `stage_not_sent` (instalments), `name_not_accepted`, `purchase_needs_value` (Purchase only on a stage that carries a value), `seller_name_shared` (a seller-side stage never shares its name with a buyer stage), `name_taken` (another stage already reaches Meta under that name; a choice equal to the stage’s own default is always valid). Then the engine’s live rules are converged at once (`sync.state: converged`, `sync.updated` = the stages rewritten); `pending` = stored, the daily sweep retries the write. Requires `ads:write`. Errors: `402 ENTITLEMENT_NOT_ACTIVE` (`details.feature: vitrina_ads`, with `hint`) when the Vitrina Ads Add-on is not active — never retried; `409 ADS_KEY_NEEDS_REMINT` when the Add-on is on but the delegated key has not finished rotating, or still lacks `exports:write` after one automatic re-mint (the entitlement rail converges it; see `GET /ads/state`).
+         * @description Merges onto the stored choices: `overrides` sets a stage’s name (one of `accepted_events`; `null` drops the choice), `reset` drops a choice (back to `website_default`). The WhatsApp lane never changes here. The RESULT is validated, and nothing is stored on a `422` (`field_errors.overrides.<stage>`, `details.problems.<stage>`): `unknown_stage` (the workspace does not send it), `stage_not_sent` (instalments), `name_not_accepted`, `purchase_needs_value` (Purchase only on a stage that carries a value), `seller_name_shared` (a seller-side stage never shares its name with a buyer stage), `name_taken` (another stage already reaches Meta under that name; a choice equal to the stage’s own default is always valid). Then the engine’s live rules are converged at once (`sync.state: converged`, `sync.updated` = the stages rewritten); `pending` = stored, the engine write failed and the daily sweep retries it for 3 days. Requires `ads:write`. Errors: `402 ENTITLEMENT_NOT_ACTIVE` (`details.feature: vitrina_ads`, with `hint`) when the Vitrina Ads Add-on is not active — never retried; `409 ADS_KEY_NEEDS_REMINT` when the Add-on is on but the delegated key has not finished rotating, or still lacks `exports:write` after one automatic re-mint (the entitlement rail converges it; see `GET /ads/state`).
          */
         patch: operations["ads_conversion_sync_website_event_names_update"];
         trace?: never;
@@ -57897,6 +57897,31 @@ export interface components {
                 /** @description Sample mode only: when the scripted arrival plays. */
                 sample_arrival_ms?: number;
             }[];
+            /** @description Every live rule the conversion provider holds on the profile, as it holds it, including those Vitrina did not create (ADR 0190). Empty when the engine’s definitions could not be read. */
+            rules: {
+                id: string;
+                /** @description The rule’s name at the conversion provider. */
+                name: string;
+                /** @description `true` = Vitrina created the rule (its name carries Vitrina’s mark). `false` = made, renamed or adopted at the conversion provider: Vitrina never rewrites, reverts or disables it; only a user’s edit through Vitrina for that stage writes it. */
+                created_by_vitrina: boolean;
+                enabled: boolean;
+                conversion_key: string | null;
+                /** @description The conversion provider’s own label for the conversion the rule sends. */
+                conversion_label: string | null;
+                /**
+                 * @description The Vitrina outcome the rule’s conversion maps to; `null` = a conversion Vitrina has no stage for.
+                 * @enum {string|null}
+                 */
+                stage: "lead_created" | "lead_qualified" | "appointment_booked" | "checkout_started" | "deposit_paid" | "appointment_attended" | "quote_presented" | "closed_won" | "first_payment" | "returning_first_payment" | "payment_received" | "seller_qualified" | "seller_visit_booked" | "seller_deal_closed" | "contact_clicked" | "quote_sent" | "deed_signed" | null;
+                /** @description The Meta lane is on. */
+                meta_enabled: boolean;
+                /** @description The name Meta receives on the website lane. */
+                meta_event_name: string | null;
+                /** @description The WhatsApp lane’s name; `null` = skipped or never written. */
+                meta_event_name_messaging: string | null;
+                /** @description The Google Ads lane is on. */
+                google_enabled: boolean;
+            }[];
             /** @description Counted stages that are `ready` — «{enabled_count} de {stage_count} etapas llegan a Meta». A switched-on stage whose source has no data yet is in `waiting_count` instead. */
             enabled_count: number;
             /** @description Counted stages switched on but not `ready` yet («1 espera pagos»). `enabled_count + waiting_count` = the switched-on counted stages. */
@@ -58109,7 +58134,7 @@ export interface components {
         AdsMessagingEventNamesPatchResult: components["schemas"]["AdsMessagingEventNames"] & {
             sync: {
                 /**
-                 * @description `converged`: the engine’s live rules now hold the names in force. `pending`: stored, the engine write failed and the daily sweep retries it.
+                 * @description `converged`: the engine’s live rules now hold the names in force. `pending`: stored, the engine write failed; the daily sweep retries exactly those stages for 3 days.
                  * @enum {string}
                  */
                 state: "converged" | "pending";
@@ -58182,7 +58207,7 @@ export interface components {
         AdsWebsiteEventNamesPatchResult: components["schemas"]["AdsWebsiteEventNames"] & {
             sync: {
                 /**
-                 * @description `converged`: the engine’s live rules now hold the names in force. `pending`: stored, the engine write failed and the daily sweep retries it.
+                 * @description `converged`: the engine’s live rules now hold the names in force. `pending`: stored, the engine write failed; the daily sweep retries exactly those stages for 3 days.
                  * @enum {string}
                  */
                 state: "converged" | "pending";
@@ -253540,6 +253565,86 @@ export interface operations {
                      *             "value_cap_clp": null,
                      *             "too_old_28d": 0,
                      *             "purchases_reversed_28d": 0
+                     *           }
+                     *         ],
+                     *         "rules": [
+                     *           {
+                     *             "id": "e1e1e1e1-0000-4000-8000-000000000001",
+                     *             "name": "",
+                     *             "created_by_vitrina": false,
+                     *             "enabled": true,
+                     *             "conversion_key": "lead_created",
+                     *             "conversion_label": null,
+                     *             "stage": "lead_created",
+                     *             "meta_enabled": true,
+                     *             "meta_event_name": null,
+                     *             "meta_event_name_messaging": null,
+                     *             "google_enabled": false
+                     *           },
+                     *           {
+                     *             "id": "e1e1e1e1-0000-4000-8000-000000000002",
+                     *             "name": "",
+                     *             "created_by_vitrina": false,
+                     *             "enabled": true,
+                     *             "conversion_key": "appointment_booked",
+                     *             "conversion_label": null,
+                     *             "stage": "appointment_booked",
+                     *             "meta_enabled": true,
+                     *             "meta_event_name": null,
+                     *             "meta_event_name_messaging": null,
+                     *             "google_enabled": false
+                     *           },
+                     *           {
+                     *             "id": "e1e1e1e1-0000-4000-8000-000000000003",
+                     *             "name": "",
+                     *             "created_by_vitrina": false,
+                     *             "enabled": true,
+                     *             "conversion_key": "appointment_attended",
+                     *             "conversion_label": null,
+                     *             "stage": "appointment_attended",
+                     *             "meta_enabled": false,
+                     *             "meta_event_name": null,
+                     *             "meta_event_name_messaging": null,
+                     *             "google_enabled": false
+                     *           },
+                     *           {
+                     *             "id": "e1e1e1e1-0000-4000-8000-000000000004",
+                     *             "name": "",
+                     *             "created_by_vitrina": false,
+                     *             "enabled": true,
+                     *             "conversion_key": "quote_presented",
+                     *             "conversion_label": null,
+                     *             "stage": "quote_presented",
+                     *             "meta_enabled": true,
+                     *             "meta_event_name": null,
+                     *             "meta_event_name_messaging": null,
+                     *             "google_enabled": false
+                     *           },
+                     *           {
+                     *             "id": "e1e1e1e1-0000-4000-8000-000000000005",
+                     *             "name": "",
+                     *             "created_by_vitrina": false,
+                     *             "enabled": true,
+                     *             "conversion_key": "closed_won",
+                     *             "conversion_label": null,
+                     *             "stage": "closed_won",
+                     *             "meta_enabled": true,
+                     *             "meta_event_name": null,
+                     *             "meta_event_name_messaging": null,
+                     *             "google_enabled": false
+                     *           },
+                     *           {
+                     *             "id": "e1e1e1e1-0000-4000-8000-000000000006",
+                     *             "name": "",
+                     *             "created_by_vitrina": false,
+                     *             "enabled": true,
+                     *             "conversion_key": "payment_received",
+                     *             "conversion_label": null,
+                     *             "stage": "payment_received",
+                     *             "meta_enabled": false,
+                     *             "meta_event_name": null,
+                     *             "meta_event_name_messaging": null,
+                     *             "google_enabled": false
                      *           }
                      *         ],
                      *         "enabled_count": 4,
