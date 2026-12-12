@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.0.2",
+    "version": "24.2.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -293,6 +293,7 @@
                   "SANDBOX_RESET_UNAVAILABLE",
                   "CONNECTED_APP_SENSITIVE_DATA",
                   "CONNECTED_APP_EXCLUDED_OPERATION",
+                  "CONNECTED_APP_NOT_PUBLIC_OPERATION",
                   "MONEY_WRITE_OWNER_ADMIN_ONLY",
                   "REFUND_CONFIRMATION_REQUIRED",
                   "REFUND_CONFIRMATION_INVALID",
