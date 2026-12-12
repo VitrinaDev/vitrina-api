@@ -89288,7 +89288,7 @@ export interface operations {
                     /** Format: uuid */
                     user_id: string;
                     /** @enum {string} */
-                    role: "owner" | "admin" | "supervisor" | "agent" | "consultant" | "marketing" | "accountant";
+                    role: "owner" | "admin" | "supervisor" | "agent" | "consultant" | "marketing" | "accountant" | "agency";
                     /** Format: uuid */
                     custom_role_id?: string | null;
                     /** Format: email */
@@ -89412,7 +89412,7 @@ export interface operations {
                  */
                 "application/json": {
                     /** @enum {string} */
-                    role?: "owner" | "admin" | "supervisor" | "agent" | "consultant" | "marketing" | "accountant";
+                    role?: "owner" | "admin" | "supervisor" | "agent" | "consultant" | "marketing" | "accountant" | "agency";
                     /** Format: uuid */
                     custom_role_id?: string | null;
                     /** @enum {string} */
@@ -89930,7 +89930,7 @@ export interface operations {
                     /** Format: email */
                     email: string;
                     /** @enum {string} */
-                    role: "owner" | "admin" | "supervisor" | "agent" | "consultant" | "marketing" | "accountant";
+                    role: "owner" | "admin" | "supervisor" | "agent" | "consultant" | "marketing" | "accountant" | "agency";
                     /** Format: uuid */
                     custom_role_id?: string | null;
                     location_ids?: string[] | null;
