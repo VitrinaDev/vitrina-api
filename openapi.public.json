@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.6.0",
+    "version": "24.7.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -152197,6 +152197,10 @@
                                 "type": "boolean",
                                 "description": "Granted free of charge by a founder decision: Vitrina never bills this add-on. Show «Incluido en tu plan», never the catalog price."
                               },
+                              "partner_courtesy": {
+                                "type": "boolean",
+                                "description": "True when `complimentary` holds because the workspace is with a partner agency whose agreement includes the add-on (Vitrina Ads). Show «Incluido por el convenio con la agencia». It turns false, and the add-on bills at the catalog price, from the usage period after the workspace separates from the agency."
+                              },
                               "covered_by": {
                                 "type": [
                                   "string",
@@ -152287,6 +152291,7 @@
                               "billed_by",
                               "waiver_active",
                               "complimentary",
+                              "partner_courtesy",
                               "covered_by"
                             ]
                           }

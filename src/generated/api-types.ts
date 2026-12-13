@@ -93549,6 +93549,8 @@ export interface operations {
                                 waiver_active: boolean;
                                 /** @description Granted free of charge by a founder decision: Vitrina never bills this add-on. Show «Incluido en tu plan», never the catalog price. */
                                 complimentary: boolean;
+                                /** @description True when `complimentary` holds because the workspace is with a partner agency whose agreement includes the add-on (Vitrina Ads). Show «Incluido por el convenio con la agencia». It turns false, and the add-on bills at the catalog price, from the usage period after the workspace separates from the agency. */
+                                partner_courtesy: boolean;
                                 /**
                                  * @description Why this add-on carries no price on the invoice. `complimentary`: granted free; `contract`: the workspace has a fixed monthly contract that replaces every add-on line; `not_billed`: the workspace is never billed. `null` = it bills at the catalog price (unless `billed_by` or `waiver_active` says otherwise). When non-null, show «Incluido en tu plan» instead of the price.
                                  * @enum {string|null}
