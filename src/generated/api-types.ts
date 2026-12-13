@@ -65305,6 +65305,15 @@ export interface components {
                 spend: number | null;
                 cost_per_conversation: number | null;
             };
+            /** @description «Formulario»: a form from an ad is its own line, NOT a conversation. A form alone never moves `m1.conversations` nor `m1.cost_per_conversation`. `null` = the read failed; absent on the sample. */
+            forms?: {
+                /** @description People who sent a form from a paid Meta ad in the window (a clinic form or a website form, any vertical). */
+                people: number;
+                /** @description Those forms: a person who sent two counts twice here, once in `people`. Every form keeps its own attribution. */
+                submissions: number;
+                /** @description Of `people`, those who then wrote (or answered the template the form triggered): they are ALREADY in `m1.conversations`, on the form’s ad; never add this to it. */
+                conversations: number;
+            } | null;
             /** @description M2 · Agenda (the front desk / the agent). */
             m2: {
                 /** @description PEOPLE of the M1 cohort (their first message in the window came from an ad — `m1.conversations`), the base of `answered`; never more than M1. */
@@ -75304,7 +75313,7 @@ export interface components {
             campaign_name: string | null;
             first_touch_at: string | null;
             /** @enum {string|null} */
-            via: "first_message" | "returned" | null;
+            via: "first_message" | "returned" | "form" | null;
         } | null;
         /** @description Who messages, notices and charges about this patient go to. */
         ClinicPatientRecipient: {
@@ -148044,7 +148053,7 @@ export interface operations {
                                      * @enum {string}
                                      */
                                     kind: "meta" | "organic" | "unknown";
-                                    /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico». */
+                                    /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico». */
                                     label: string;
                                     /** @description Meta only: the platform ad id (what `origin_ad_id` takes). */
                                     ad_id: string | null;
@@ -148054,10 +148063,10 @@ export interface operations {
                                     /** @description Meta only: when they first wrote through the ad (or came back). */
                                     first_touch_at: string | null;
                                     /**
-                                     * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads.
+                                     * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form.
                                      * @enum {string|null}
                                      */
-                                    via: "first_message" | "returned" | null;
+                                    via: "first_message" | "returned" | "form" | null;
                                 } | null;
                                 professional_name: string | null;
                                 /** @description The first three item labels. */
@@ -148294,7 +148303,7 @@ export interface operations {
                                  * @enum {string}
                                  */
                                 kind: "meta" | "organic" | "unknown";
-                                /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico». */
+                                /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico». */
                                 label: string;
                                 /** @description Meta only: the platform ad id (what `origin_ad_id` takes). */
                                 ad_id: string | null;
@@ -148304,10 +148313,10 @@ export interface operations {
                                 /** @description Meta only: when they first wrote through the ad (or came back). */
                                 first_touch_at: string | null;
                                 /**
-                                 * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads.
+                                 * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form.
                                  * @enum {string|null}
                                  */
-                                via: "first_message" | "returned" | null;
+                                via: "first_message" | "returned" | "form" | null;
                             } | null;
                             professional_name: string | null;
                             /** @description The first three item labels. */
@@ -148585,7 +148594,7 @@ export interface operations {
                                      * @enum {string}
                                      */
                                     kind: "meta" | "organic" | "unknown";
-                                    /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico». */
+                                    /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico». */
                                     label: string;
                                     /** @description Meta only: the platform ad id (what `origin_ad_id` takes). */
                                     ad_id: string | null;
@@ -148595,10 +148604,10 @@ export interface operations {
                                     /** @description Meta only: when they first wrote through the ad (or came back). */
                                     first_touch_at: string | null;
                                     /**
-                                     * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads.
+                                     * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form.
                                      * @enum {string|null}
                                      */
-                                    via: "first_message" | "returned" | null;
+                                    via: "first_message" | "returned" | "form" | null;
                                 } | null;
                                 lead_created_at: string;
                                 last_message_at: string | null;
@@ -148825,7 +148834,7 @@ export interface operations {
                                  * @enum {string}
                                  */
                                 kind: "meta" | "organic" | "unknown";
-                                /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico». */
+                                /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico». */
                                 label: string;
                                 /** @description Meta only: the platform ad id (what `origin_ad_id` takes). */
                                 ad_id: string | null;
@@ -148835,10 +148844,10 @@ export interface operations {
                                 /** @description Meta only: when they first wrote through the ad (or came back). */
                                 first_touch_at: string | null;
                                 /**
-                                 * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads.
+                                 * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form.
                                  * @enum {string|null}
                                  */
-                                via: "first_message" | "returned" | null;
+                                via: "first_message" | "returned" | "form" | null;
                             } | null;
                             lead_created_at: string;
                             last_message_at: string | null;
@@ -250411,7 +250420,7 @@ export interface operations {
                                      * @enum {string}
                                      */
                                     kind: "meta" | "organic" | "unknown";
-                                    /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico». */
+                                    /** @description «Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico». */
                                     label: string;
                                     /** @description Meta only: the platform ad id (what `origin_ad_id` takes). */
                                     ad_id: string | null;
@@ -250421,10 +250430,10 @@ export interface operations {
                                     /** @description Meta only: when they first wrote through the ad (or came back). */
                                     first_touch_at: string | null;
                                     /**
-                                     * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads.
+                                     * @description `first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form.
                                      * @enum {string|null}
                                      */
-                                    via: "first_message" | "returned" | null;
+                                    via: "first_message" | "returned" | "form" | null;
                                 } | null;
                                 from_whatsapp: boolean;
                                 last_visit: string | null;

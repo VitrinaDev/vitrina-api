@@ -84673,6 +84673,35 @@
             ],
             "description": "M1 · Anuncios (Meta / the agency)."
           },
+          "forms": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "people": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "People who sent a form from a paid Meta ad in the window (a clinic form or a website form, any vertical)."
+              },
+              "submissions": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Those forms: a person who sent two counts twice here, once in `people`. Every form keeps its own attribution."
+              },
+              "conversations": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Of `people`, those who then wrote (or answered the template the form triggered): they are ALREADY in `m1.conversations`, on the form’s ad; never add this to it."
+              }
+            },
+            "required": [
+              "people",
+              "submissions",
+              "conversations"
+            ],
+            "description": "«Formulario»: a form from an ad is its own line, NOT a conversation. A form alone never moves `m1.conversations` nor `m1.cost_per_conversation`. `null` = the read failed; absent on the sample."
+          },
           "m2": {
             "type": "object",
             "properties": {
@@ -122800,6 +122829,7 @@
             "enum": [
               "first_message",
               "returned",
+              "form",
               null
             ]
           }
@@ -234659,7 +234689,7 @@
                                   },
                                   "label": {
                                     "type": "string",
-                                    "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico»."
+                                    "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico»."
                                   },
                                   "ad_id": {
                                     "type": [
@@ -234701,9 +234731,10 @@
                                     "enum": [
                                       "first_message",
                                       "returned",
+                                      "form",
                                       null
                                     ],
-                                    "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads."
+                                    "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form."
                                   }
                                 },
                                 "required": [
@@ -235321,7 +235352,7 @@
                             },
                             "label": {
                               "type": "string",
-                              "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico»."
+                              "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico»."
                             },
                             "ad_id": {
                               "type": [
@@ -235363,9 +235394,10 @@
                               "enum": [
                                 "first_message",
                                 "returned",
+                                "form",
                                 null
                               ],
-                              "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads."
+                              "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form."
                             }
                           },
                           "required": [
@@ -236054,7 +236086,7 @@
                                   },
                                   "label": {
                                     "type": "string",
-                                    "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico»."
+                                    "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico»."
                                   },
                                   "ad_id": {
                                     "type": [
@@ -236096,9 +236128,10 @@
                                     "enum": [
                                       "first_message",
                                       "returned",
+                                      "form",
                                       null
                                     ],
-                                    "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads."
+                                    "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form."
                                   }
                                 },
                                 "required": [
@@ -236653,7 +236686,7 @@
                             },
                             "label": {
                               "type": "string",
-                              "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico»."
+                              "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico»."
                             },
                             "ad_id": {
                               "type": [
@@ -236695,9 +236728,10 @@
                               "enum": [
                                 "first_message",
                                 "returned",
+                                "form",
                                 null
                               ],
-                              "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads."
+                              "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form."
                             }
                           },
                           "required": [
@@ -389122,7 +389156,7 @@
                                   },
                                   "label": {
                                     "type": "string",
-                                    "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Orgánico»."
+                                    "description": "«Meta · Implantes octubre», «Meta» (ad name unknown), «Formulario · Implantes octubre» / «Formulario» (`via: form`: sent a form from the ad and has not written; `kind` stays `meta`), «Orgánico»."
                                   },
                                   "ad_id": {
                                     "type": [
@@ -389164,9 +389198,10 @@
                                     "enum": [
                                       "first_message",
                                       "returned",
+                                      "form",
                                       null
                                     ],
-                                    "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads."
+                                    "description": "`first_message`: the first thing they wrote came from the ad. `returned`: they were already writing and came back through one. Both count as people from ads. `form`: they sent a form from the ad and have not written (the Ads «Formulario» line, not a conversation); `first_touch_at` is that form."
                                   }
                                 },
                                 "required": [
