@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.24.2",
+    "version": "24.25.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -15682,6 +15682,329 @@
           "confirm_paid_reservation_on_vendor"
         ]
       },
+      "SkipUncredited": {
+        "type": "object",
+        "properties": {
+          "checkout_id": {
+            "type": "string"
+          },
+          "contact_id": {
+            "type": "string"
+          },
+          "amount_clp": {
+            "type": "integer"
+          },
+          "paid_on": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "paid_by_other_payment",
+              "amount_mismatch",
+              "reference_mismatch",
+              "no_obligation",
+              "not_approved",
+              "payment_not_found",
+              "not_connected",
+              "unknown_checkout"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "refund_at_skip",
+                    "credit_patient"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string",
+                  "description": "HTTP method of the action; always `POST`."
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label",
+                "method",
+                "path"
+              ]
+            }
+          }
+        },
+        "required": [
+          "checkout_id",
+          "contact_id",
+          "amount_clp",
+          "paid_on",
+          "reason",
+          "label",
+          "sentence",
+          "actions"
+        ]
+      },
+      "SkipPayment": {
+        "type": "object",
+        "properties": {
+          "checkout_id": {
+            "type": "string"
+          },
+          "sentence": {
+            "type": "string"
+          },
+          "down_payment_clp": {
+            "type": "integer"
+          },
+          "boleta": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "failed",
+                  "manual"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "folio": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "upload_path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "state",
+              "label",
+              "folio",
+              "message",
+              "upload_path"
+            ]
+          },
+          "payout": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "expected",
+                  "received",
+                  "refunded"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "expected_net_clp": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "expected_on": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "received_clp": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "received_on": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "state",
+              "label",
+              "expected_net_clp",
+              "expected_on",
+              "received_clp",
+              "received_on"
+            ]
+          },
+          "refund": {
+            "type": "object",
+            "properties": {
+              "state": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "done",
+                  "local_pending"
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "retry_path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "state",
+              "label",
+              "retry_path"
+            ]
+          },
+          "pending_steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "upload_boleta",
+                    "retry_local_refund",
+                    "withdraw_boleta_at_skip",
+                    "decide_refund"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string",
+                      "description": "HTTP method of the action; always `POST`."
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "upload",
+                        "confirm"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "method",
+                    "path",
+                    "kind"
+                  ]
+                }
+              },
+              "required": [
+                "code",
+                "label",
+                "action"
+              ]
+            }
+          },
+          "decision": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "was_refund",
+                        "early_charge_reversal"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string",
+                      "description": "HTTP method of the action; always `POST`."
+                    },
+                    "path": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "label",
+                    "method",
+                    "path"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "message",
+              "actions"
+            ]
+          }
+        },
+        "required": [
+          "checkout_id",
+          "sentence",
+          "down_payment_clp",
+          "boleta",
+          "payout",
+          "refund",
+          "pending_steps",
+          "decision"
+        ]
+      },
       "RedemptionBody": {
         "type": "object",
         "properties": {
@@ -31135,9 +31458,10 @@
               "appointments",
               "cash_pending",
               "card_settlement",
+              "skip_payout",
               "rescue"
             ],
-            "description": "payable = a purchase, honorario or gasto by due date; receivable = a sale or issued honorario by due date; retention = the retención of honorarios received, due with the F29; recurring = a recurring item occurrence; cuotas = patient cuotas of the day; appointments = booked appointments with a price of the day; cash_pending = efectivo por depositar (the one shared amount, `cash_pending`), spread over its expected deposit days (the next 5 business days), never all on today; card_settlement = card payments a processor has not paid out yet, on their payout day (2 business days, Chile holidays skipped); a transfer with no bank match is not projected (it is a Por resolver case); rescue = a planned «Rescatar fondo»."
+            "description": "payable = a purchase, honorario or gasto by due date; receivable = a sale or issued honorario by due date; retention = the retención of honorarios received, due with the F29; recurring = a recurring item occurrence; cuotas = patient cuotas of the day; appointments = booked appointments with a price of the day; cash_pending = efectivo por depositar (the one shared amount, `cash_pending`), spread over its expected deposit days (the next 5 business days), never all on today; card_settlement = card payments a processor has not paid out yet, on their payout day (2 business days, Chile holidays skipped); a transfer with no bank match is not projected (it is a Por resolver case); skip_payout = what Skip still owes (ADR 0183), at its expected net on its expected payout day; rescue = a planned «Rescatar fondo»."
           },
           "direction": {
             "type": "string",
@@ -31678,6 +32002,22 @@
           "cash_pending": {
             "$ref": "#/components/schemas/FinanzasCashPendingSummary"
           },
+          "skip_payouts_unplaced": {
+            "type": "object",
+            "properties": {
+              "amount_clp": {
+                "type": "integer"
+              },
+              "count": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "amount_clp",
+              "count"
+            ],
+            "description": "ADR 0183: «Por recibir de Skip» not placed on a day (no expected date or commission yet, or the date passed)."
+          },
           "typical_income": {
             "type": "object",
             "properties": {
@@ -31772,6 +32112,7 @@
           "overdue_no_payment_seen",
           "inherited_overdue",
           "cash_pending",
+          "skip_payouts_unplaced",
           "typical_income",
           "band_basis",
           "rescues",
@@ -58327,7 +58668,8 @@
               "flow",
               "khipu",
               "bancame",
-              "gift_card"
+              "gift_card",
+              "skip"
             ]
           },
           "method_label": {
@@ -58472,17 +58814,58 @@
                 "type": "string",
                 "enum": [
                   "admin",
-                  "desk"
+                  "desk",
+                  "skip_refund"
                 ]
               },
               "path": {
                 "type": "string"
+              },
+              "sheet": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "confirm_label": {
+                    "type": "string"
+                  },
+                  "reason_label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "body",
+                  "confirm_label",
+                  "reason_label"
+                ]
               }
             },
             "required": [
               "mode",
               "path"
             ]
+          },
+          "skip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SkipPayment"
+              },
+              {
+                "type": "null"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ADR 0183: a Skip payment’s down payment, boleta to Skip, payout, refund and pending steps; null for any other payment."
           }
         },
         "required": [
@@ -58605,7 +58988,8 @@
               "flow",
               "khipu",
               "bancame",
-              "gift_card"
+              "gift_card",
+              "skip"
             ]
           },
           "required_fields": {
@@ -58626,6 +59010,18 @@
           "instrument",
           "required_fields"
         ]
+      },
+      "ContactLedgerSkipFields": {
+        "type": "object",
+        "properties": {
+          "skip_attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkipUncredited"
+            }
+          }
+        },
+        "additionalProperties": {}
       },
       "LastConsignmentTerms": {
         "type": [
@@ -404031,7 +404427,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "data": {},
+                    "data": {
+                      "$ref": "#/components/schemas/ContactLedgerSkipFields"
+                    },
                     "meta": {
                       "type": "object",
                       "additionalProperties": {}
@@ -404042,7 +404440,10 @@
                       "description": "The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.",
                       "example": "CLP"
                     }
-                  }
+                  },
+                  "required": [
+                    "data"
+                  ]
                 },
                 "example": {
                   "data": {

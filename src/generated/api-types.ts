@@ -47926,6 +47926,76 @@ export interface components {
             /** @description Si está activo, un abono pagado deja la reserva en «Confirmado» en la agenda de la clínica (Reservo) y anota el pago por Mercado Pago en su comentario. Apagado por defecto. */
             confirm_paid_reservation_on_vendor: boolean;
         };
+        SkipUncredited: {
+            checkout_id: string;
+            contact_id: string;
+            amount_clp: number;
+            paid_on: string;
+            /** @enum {string} */
+            reason: "paid_by_other_payment" | "amount_mismatch" | "reference_mismatch" | "no_obligation" | "not_approved" | "payment_not_found" | "not_connected" | "unknown_checkout";
+            label: string;
+            sentence: string;
+            actions: {
+                /** @enum {string} */
+                code: "refund_at_skip" | "credit_patient";
+                label: string;
+                /** @description HTTP method of the action; always `POST`. */
+                method: string;
+                path: string;
+            }[];
+        };
+        SkipPayment: {
+            checkout_id: string;
+            sentence: string;
+            down_payment_clp: number;
+            boleta: {
+                /** @enum {string} */
+                state: "pending" | "sent" | "failed" | "manual";
+                label: string;
+                folio: string | null;
+                message: string | null;
+                upload_path: string | null;
+            };
+            payout: {
+                /** @enum {string} */
+                state: "expected" | "received" | "refunded";
+                label: string;
+                expected_net_clp: number | null;
+                expected_on: string | null;
+                received_clp: number | null;
+                received_on: string | null;
+            };
+            refund: {
+                /** @enum {string} */
+                state: "none" | "done" | "local_pending";
+                label: string | null;
+                retry_path: string | null;
+            };
+            pending_steps: {
+                /** @enum {string} */
+                code: "upload_boleta" | "retry_local_refund" | "withdraw_boleta_at_skip" | "decide_refund";
+                label: string;
+                action: {
+                    label: string;
+                    /** @description HTTP method of the action; always `POST`. */
+                    method: string;
+                    path: string;
+                    /** @enum {string} */
+                    kind: "upload" | "confirm";
+                } | null;
+            }[];
+            decision: {
+                message: string;
+                actions: {
+                    /** @enum {string} */
+                    code: "was_refund" | "early_charge_reversal";
+                    label: string;
+                    /** @description HTTP method of the action; always `POST`. */
+                    method: string;
+                    path: string;
+                }[];
+            } | null;
+        };
         RedemptionBody: {
             /**
              * Format: uuid
@@ -51946,10 +52016,10 @@ export interface components {
             /** @description Stable item key: document:<uuid>, recurring:<uuid>:<YYYY-MM-DD>, retention:<YYYY-MM>, rescue:<uuid>, cuotas:<day>, appointments:<day>, cash_pending. */
             key: string;
             /**
-             * @description payable = a purchase, honorario or gasto by due date; receivable = a sale or issued honorario by due date; retention = the retención of honorarios received, due with the F29; recurring = a recurring item occurrence; cuotas = patient cuotas of the day; appointments = booked appointments with a price of the day; cash_pending = efectivo por depositar (the one shared amount, `cash_pending`), spread over its expected deposit days (the next 5 business days), never all on today; card_settlement = card payments a processor has not paid out yet, on their payout day (2 business days, Chile holidays skipped); a transfer with no bank match is not projected (it is a Por resolver case); rescue = a planned «Rescatar fondo».
+             * @description payable = a purchase, honorario or gasto by due date; receivable = a sale or issued honorario by due date; retention = the retención of honorarios received, due with the F29; recurring = a recurring item occurrence; cuotas = patient cuotas of the day; appointments = booked appointments with a price of the day; cash_pending = efectivo por depositar (the one shared amount, `cash_pending`), spread over its expected deposit days (the next 5 business days), never all on today; card_settlement = card payments a processor has not paid out yet, on their payout day (2 business days, Chile holidays skipped); a transfer with no bank match is not projected (it is a Por resolver case); skip_payout = what Skip still owes (ADR 0183), at its expected net on its expected payout day; rescue = a planned «Rescatar fondo».
              * @enum {string}
              */
-            source: "payable" | "receivable" | "retention" | "recurring" | "cuotas" | "appointments" | "cash_pending" | "card_settlement" | "rescue";
+            source: "payable" | "receivable" | "retention" | "recurring" | "cuotas" | "appointments" | "cash_pending" | "card_settlement" | "skip_payout" | "rescue";
             /** @enum {string} */
             direction: "inflow" | "outflow";
             label: string;
@@ -52096,6 +52166,11 @@ export interface components {
             overdue_no_payment_seen: components["schemas"]["FinanzasCashFlowOverdueNoPaymentSeen"];
             inherited_overdue: components["schemas"]["FinanzasInheritedOverdue"];
             cash_pending: components["schemas"]["FinanzasCashPendingSummary"];
+            /** @description ADR 0183: «Por recibir de Skip» not placed on a day (no expected date or commission yet, or the date passed). */
+            skip_payouts_unplaced: {
+                amount_clp: number;
+                count: number;
+            };
             /** @description What the typical weekday income stands on. `insufficient_history` = fewer than 4 weeks of bank history: no typical income is projected (every `typical_inflow_clp` is 0 and there is no band) and the page should say so. */
             typical_income: {
                 /** @enum {string} */
@@ -58642,7 +58717,7 @@ export interface components {
             /** @enum {string} */
             provenance: "verified" | "manual";
             /** @enum {string} */
-            instrument: "efectivo" | "transferencia" | "cheque" | "vale_vista" | "tarjeta" | "tarjeta_debito" | "tarjeta_credito" | "bono" | "otro" | "mercadopago" | "webpay" | "fintoc" | "flow" | "khipu" | "bancame" | "gift_card";
+            instrument: "efectivo" | "transferencia" | "cheque" | "vale_vista" | "tarjeta" | "tarjeta_debito" | "tarjeta_credito" | "bono" | "otro" | "mercadopago" | "webpay" | "fintoc" | "flow" | "khipu" | "bancame" | "gift_card" | "skip";
             method_label: string;
             /** @description The online payment that produced it, or null. */
             gateway?: unknown;
@@ -58677,9 +58752,17 @@ export interface components {
             vendor_registration?: unknown;
             void_action?: {
                 /** @enum {string} */
-                mode: "admin" | "desk";
+                mode: "admin" | "desk" | "skip_refund";
                 path: string;
+                sheet?: {
+                    title: string;
+                    body: string[];
+                    confirm_label: string;
+                    reason_label: string;
+                };
             } | null;
+            /** @description ADR 0183: a Skip payment’s down payment, boleta to Skip, payout, refund and pending steps; null for any other payment. */
+            skip?: components["schemas"]["SkipPayment"] | null;
         };
         PaymentAppliedAllocation: {
             /** Format: uuid */
@@ -58710,9 +58793,14 @@ export interface components {
         };
         PaymentInstrumentRequirement: {
             /** @enum {string} */
-            instrument: "efectivo" | "transferencia" | "cheque" | "vale_vista" | "tarjeta" | "tarjeta_debito" | "tarjeta_credito" | "bono" | "otro" | "mercadopago" | "webpay" | "fintoc" | "flow" | "khipu" | "bancame" | "gift_card";
+            instrument: "efectivo" | "transferencia" | "cheque" | "vale_vista" | "tarjeta" | "tarjeta_debito" | "tarjeta_credito" | "bono" | "otro" | "mercadopago" | "webpay" | "fintoc" | "flow" | "khipu" | "bancame" | "gift_card" | "skip";
             /** @description Fields that must be non-blank for this instrument. Empty = only paid_on and amount_clp. */
             required_fields: ("bank" | "account_number" | "document_number" | "note")[];
+        };
+        ContactLedgerSkipFields: {
+            skip_attention?: components["schemas"]["SkipUncredited"][];
+        } & {
+            [key: string]: unknown;
         };
         LastConsignmentTerms: {
             /** Format: uuid */
@@ -260659,7 +260747,7 @@ export interface operations {
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
+                        data: components["schemas"]["ContactLedgerSkipFields"];
                         meta?: {
                             [key: string]: unknown;
                         };
