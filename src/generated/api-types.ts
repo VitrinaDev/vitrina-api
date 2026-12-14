@@ -42644,8 +42644,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Delete a native patient
-         * @description Native → hard-deleted (its contact link survives with a null clinic_patient_id). Synced (vendor) → 400 `cannot_delete_synced`.
+         * Delete a native patient, or disable a Dentalink/Medilink one
+         * @description Native → hard-deleted (its contact link survives with a null clinic_patient_id). Reservo → deleted in Reservo and here. Dentalink/Medilink cannot delete a paciente: the paciente is DISABLED there (`habilitado: 0`, reversible in the clinic software) and only answered 204 once the vendor's read-back shows it disabled, else 502 `vendor_ignored_disable`; the row here is kept with `enabled: false` and the contact's patient link is removed. A paciente with a live future cita is refused with 409 `patient_has_future_citas` listing them (`details.citas`): annul those first.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -428412,7 +428412,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted */
+            /** @description Deleted (native, Reservo) or disabled at Dentalink/Medilink */
             204: {
                 headers: {
                     [name: string]: unknown;
