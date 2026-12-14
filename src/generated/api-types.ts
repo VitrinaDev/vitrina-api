@@ -36037,9 +36037,29 @@ export interface paths {
         get: operations["clinic_form_source_list"];
         /**
          * Turn the clinic form first contact on or off, or edit its form map
-         * @description Every field is optional. `forms` replaces the whole map (a repeated `form_id` is refused). Turning it on needs a healthcare workspace and an issued intake URL; it still sends nothing until the templates of the `clinic_form` pack are approved on the number. Requires `tenant:write`. Healthcare workspaces only (any other answers 403 `VERTICAL_NOT_ENABLED`). Creating or rotating the intake URL is withheld from connected apps. A GoHighLevel workflow («form submitted», any form) posts its standard Webhook body to the intake URL; Vitrina answers the patient at once, at any hour, with two approved WhatsApp templates 30 s apart; outside the workspace’s opening hours (`business_hours`, none = always open) the second message is the out-of-hours copy, unless a live AI agent answers the number. A form the map does not know gets the generic second message. A person who got a first contact in the last 24 h, or has an open conversation, gets a private note instead of a new message. Status: `GET /lead-outreach/status?source=clinic_form`.
+         * @description Every field is optional. `forms` replaces the whole map (a repeated `form_id` is refused); a form sent without `qualifying` keeps its stored qualifying questions, `qualifying: null` removes them. Turning it on needs a healthcare workspace and an issued intake URL; it still sends nothing until the templates of the `clinic_form` pack are approved on the number. Requires `tenant:write`. Healthcare workspaces only (any other answers 403 `VERTICAL_NOT_ENABLED`). Creating or rotating the intake URL is withheld from connected apps. A GoHighLevel workflow («form submitted», any form) posts its standard Webhook body to the intake URL; Vitrina answers the patient at once, at any hour, with two approved WhatsApp templates 30 s apart; outside the workspace’s opening hours (`business_hours`, none = always open) the second message is the out-of-hours copy, unless a live AI agent answers the number. A form the map does not know gets the generic second message. A person who got a first contact in the last 24 h, or has an open conversation, gets a private note instead of a new message. Status: `GET /lead-outreach/status?source=clinic_form`.
          */
         put: operations["clinic_form_source_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic-form-source/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The questions seen in one GoHighLevel form
+         * @description The questions the form's submissions carried in the last 90 days and, for a choice question, its answers with how many submissions gave each: what a form's qualifying questions are picked from. A question with more than 12 different answers is free text (`free_text: true`, no answers); questions that name the person (name, phone, e-mail, RUT, address) and answers shaped like contact data are never listed. Requires `leads:read`. Healthcare workspaces only (any other answers 403 `VERTICAL_NOT_ENABLED`). Creating or rotating the intake URL is withheld from connected apps. A GoHighLevel workflow («form submitted», any form) posts its standard Webhook body to the intake URL; Vitrina answers the patient at once, at any hour, with two approved WhatsApp templates 30 s apart; outside the workspace’s opening hours (`business_hours`, none = always open) the second message is the out-of-hours copy, unless a live AI agent answers the number. A form the map does not know gets the generic second message. A person who got a first contact in the last 24 h, or has an open conversation, gets a private note instead of a new message. Status: `GET /lead-outreach/status?source=clinic_form`.
+         */
+        get: operations["clinic_form_source_questions_list"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -367507,9 +367527,27 @@ export interface operations {
                      *           {
                      *             "form_id": "Hk3QpZ8",
                      *             "form_name": "Implantes landing",
-                     *             "treatment_label": "implantes dentales"
+                     *             "treatment_label": "implantes dentales",
+                     *             "qualifying": {
+                     *               "rules": [
+                     *                 {
+                     *                   "label": "Forma de pago del tratamiento",
+                     *                   "accepted": [
+                     *                     "Al contado o con transferencia.",
+                     *                     "En cuotas con tarjeta de crédito."
+                     *                   ],
+                     *                   "multiple": false,
+                     *                   "external_id": "kNp6Bjq5x7HJbwFrNzMf",
+                     *                   "last_seen_at": "2026-11-20T15:04:00.000Z",
+                     *                   "problems": []
+                     *                 }
+                     *               ],
+                     *               "qualifies_now": true,
+                     *               "problems": []
+                     *             }
                      *           }
                      *         ],
+                     *         "notification_emails": [],
                      *         "token_hint": "a1b2",
                      *         "intake_path": "/api/v1/integrations/gohighlevel-forms"
                      *       }
@@ -367526,6 +367564,32 @@ export interface operations {
                                 form_id: string;
                                 form_name: string | null;
                                 treatment_label: string;
+                                /** @description The form’s qualifying questions and their health; null = the form qualifies nobody. */
+                                qualifying: {
+                                    rules: {
+                                        label: string;
+                                        accepted: string[];
+                                        multiple: boolean;
+                                        external_id: string | null;
+                                        /** @description The last submission of this form that carried the question (last 90 days); null = not seen. */
+                                        last_seen_at: string | null;
+                                        /** @description `question_not_seen`: the form had submissions in the last 14 days and none carried this question (its text likely changed in GoHighLevel). Not blocking. */
+                                        problems: {
+                                            /** @enum {string} */
+                                            code: "rules_unreadable" | "no_qualifying_stage" | "question_not_seen";
+                                            blocking: boolean;
+                                            message: string;
+                                        }[];
+                                    }[];
+                                    /** @description Rules exist and nothing blocks them: a patient whose answers pass moves to the qualifying stage. */
+                                    qualifies_now: boolean;
+                                    problems: {
+                                        /** @enum {string} */
+                                        code: "rules_unreadable" | "no_qualifying_stage" | "question_not_seen";
+                                        blocking: boolean;
+                                        message: string;
+                                    }[];
+                                } | null;
                             }[];
                             notification_emails: string[];
                             token_hint: string | null;
@@ -367597,7 +367661,19 @@ export interface operations {
                  *         {
                  *           "form_id": "Hk3QpZ8",
                  *           "form_name": "Implantes landing",
-                 *           "treatment_label": "implantes dentales"
+                 *           "treatment_label": "implantes dentales",
+                 *           "qualifying": {
+                 *             "rules": [
+                 *               {
+                 *                 "label": "Forma de pago del tratamiento",
+                 *                 "accepted": [
+                 *                   "Al contado o con transferencia.",
+                 *                   "En cuotas con tarjeta de crédito."
+                 *                 ],
+                 *                 "external_id": "kNp6Bjq5x7HJbwFrNzMf"
+                 *               }
+                 *             ]
+                 *           }
                  *         }
                  *       ]
                  *     }
@@ -367620,6 +367696,20 @@ export interface operations {
                         form_name?: string | null;
                         /** @description What the patient reads in the second message: «…en nuestro formulario de <treatment_label>». Control characters and repeated spaces are removed and it is cut at 60 characters. */
                         treatment_label: string;
+                        /** @description The form’s qualifying questions. A patient whose answers (on any of their GoHighLevel submissions, newest answer per question) pass every question of one mapped form moves once to the sales board’s qualifying stage; nobody is ever moved for not passing. Absent: the stored questions of this form id are kept. null: removed. */
+                        qualifying?: {
+                            /** @description Every question must have an accepted answer for the patient to qualify. An empty list removes the form’s rules. */
+                            rules: {
+                                /** @description The question exactly as GoHighLevel sends it in the webhook body (the custom field’s name; matched after trimming and collapsing spaces, case folded, accents not). ≤200 characters, unique within the form. Pick it from `GET /clinic-form-source/questions`. */
+                                label: string;
+                                /** @description The answers that qualify, exactly as GoHighLevel sends them. Any other answer, or no answer, fails the question. */
+                                accepted: string[];
+                                /** @description True for a question where the person picks several options (sent joined with ", "): every picked option must be accepted. Default false. */
+                                multiple?: boolean;
+                                /** @description The GoHighLevel custom field id, kept for people only (the webhook does not carry it, so it is never matched). */
+                                external_id?: string | null;
+                            }[];
+                        } | null;
                     }[];
                     /** @description Addresses outside the workspace (the clinic’s own inbox) that always receive the «Llegó un paciente» email for every live form lead. Replaces the stored list; at most 10. */
                     notification_emails?: string[];
@@ -367644,9 +367734,27 @@ export interface operations {
                      *           {
                      *             "form_id": "Hk3QpZ8",
                      *             "form_name": "Implantes landing",
-                     *             "treatment_label": "implantes dentales"
+                     *             "treatment_label": "implantes dentales",
+                     *             "qualifying": {
+                     *               "rules": [
+                     *                 {
+                     *                   "label": "Forma de pago del tratamiento",
+                     *                   "accepted": [
+                     *                     "Al contado o con transferencia.",
+                     *                     "En cuotas con tarjeta de crédito."
+                     *                   ],
+                     *                   "multiple": false,
+                     *                   "external_id": "kNp6Bjq5x7HJbwFrNzMf",
+                     *                   "last_seen_at": "2026-11-20T15:04:00.000Z",
+                     *                   "problems": []
+                     *                 }
+                     *               ],
+                     *               "qualifies_now": true,
+                     *               "problems": []
+                     *             }
                      *           }
                      *         ],
+                     *         "notification_emails": [],
                      *         "token_hint": "a1b2",
                      *         "intake_path": "/api/v1/integrations/gohighlevel-forms"
                      *       }
@@ -367663,6 +367771,32 @@ export interface operations {
                                 form_id: string;
                                 form_name: string | null;
                                 treatment_label: string;
+                                /** @description The form’s qualifying questions and their health; null = the form qualifies nobody. */
+                                qualifying: {
+                                    rules: {
+                                        label: string;
+                                        accepted: string[];
+                                        multiple: boolean;
+                                        external_id: string | null;
+                                        /** @description The last submission of this form that carried the question (last 90 days); null = not seen. */
+                                        last_seen_at: string | null;
+                                        /** @description `question_not_seen`: the form had submissions in the last 14 days and none carried this question (its text likely changed in GoHighLevel). Not blocking. */
+                                        problems: {
+                                            /** @enum {string} */
+                                            code: "rules_unreadable" | "no_qualifying_stage" | "question_not_seen";
+                                            blocking: boolean;
+                                            message: string;
+                                        }[];
+                                    }[];
+                                    /** @description Rules exist and nothing blocks them: a patient whose answers pass moves to the qualifying stage. */
+                                    qualifies_now: boolean;
+                                    problems: {
+                                        /** @enum {string} */
+                                        code: "rules_unreadable" | "no_qualifying_stage" | "question_not_seen";
+                                        blocking: boolean;
+                                        message: string;
+                                    }[];
+                                } | null;
                             }[];
                             notification_emails: string[];
                             token_hint: string | null;
@@ -367727,6 +367861,121 @@ export interface operations {
             };
         };
     };
+    clinic_form_source_questions_list: {
+        parameters: {
+            query: {
+                /** @description The GoHighLevel form id, as in the form map. */
+                form_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The questions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "form_id": "Hk3QpZ8",
+                     *         "since": "2026-09-14T12:00:00.000Z",
+                     *         "submissions": 41,
+                     *         "questions": [
+                     *           {
+                     *             "label": "Forma de pago del tratamiento",
+                     *             "submissions": 38,
+                     *             "last_seen_at": "2026-12-12T22:10:00.000Z",
+                     *             "free_text": false,
+                     *             "answers": [
+                     *               {
+                     *                 "value": "Al contado o con transferencia.",
+                     *                 "count": 21
+                     *               },
+                     *               {
+                     *                 "value": "En cuotas con tarjeta de crédito.",
+                     *                 "count": 17
+                     *               }
+                     *             ]
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            form_id: string;
+                            /** @description Start of the period read (ISO instant). */
+                            since: string;
+                            /** @description Submissions of this form in the period. */
+                            submissions: number;
+                            questions: {
+                                /** @description The question as GoHighLevel sends it. */
+                                label: string;
+                                submissions: number;
+                                last_seen_at: string;
+                                /** @description Too many different answers to be a choice: no answers are listed. */
+                                free_text: boolean;
+                                answers: {
+                                    value: string;
+                                    count: number;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     clinic_form_source_token_create: {
         parameters: {
             query?: never;
@@ -367757,9 +368006,27 @@ export interface operations {
                      *             {
                      *               "form_id": "Hk3QpZ8",
                      *               "form_name": "Implantes landing",
-                     *               "treatment_label": "implantes dentales"
+                     *               "treatment_label": "implantes dentales",
+                     *               "qualifying": {
+                     *                 "rules": [
+                     *                   {
+                     *                     "label": "Forma de pago del tratamiento",
+                     *                     "accepted": [
+                     *                       "Al contado o con transferencia.",
+                     *                       "En cuotas con tarjeta de crédito."
+                     *                     ],
+                     *                     "multiple": false,
+                     *                     "external_id": "kNp6Bjq5x7HJbwFrNzMf",
+                     *                     "last_seen_at": "2026-11-20T15:04:00.000Z",
+                     *                     "problems": []
+                     *                   }
+                     *                 ],
+                     *                 "qualifies_now": true,
+                     *                 "problems": []
+                     *               }
                      *             }
                      *           ],
+                     *           "notification_emails": [],
                      *           "token_hint": "a1b2",
                      *           "intake_path": "/api/v1/integrations/gohighlevel-forms"
                      *         },
@@ -367780,6 +368047,32 @@ export interface operations {
                                     form_id: string;
                                     form_name: string | null;
                                     treatment_label: string;
+                                    /** @description The form’s qualifying questions and their health; null = the form qualifies nobody. */
+                                    qualifying: {
+                                        rules: {
+                                            label: string;
+                                            accepted: string[];
+                                            multiple: boolean;
+                                            external_id: string | null;
+                                            /** @description The last submission of this form that carried the question (last 90 days); null = not seen. */
+                                            last_seen_at: string | null;
+                                            /** @description `question_not_seen`: the form had submissions in the last 14 days and none carried this question (its text likely changed in GoHighLevel). Not blocking. */
+                                            problems: {
+                                                /** @enum {string} */
+                                                code: "rules_unreadable" | "no_qualifying_stage" | "question_not_seen";
+                                                blocking: boolean;
+                                                message: string;
+                                            }[];
+                                        }[];
+                                        /** @description Rules exist and nothing blocks them: a patient whose answers pass moves to the qualifying stage. */
+                                        qualifies_now: boolean;
+                                        problems: {
+                                            /** @enum {string} */
+                                            code: "rules_unreadable" | "no_qualifying_stage" | "question_not_seen";
+                                            blocking: boolean;
+                                            message: string;
+                                        }[];
+                                    } | null;
                                 }[];
                                 notification_emails: string[];
                                 token_hint: string | null;

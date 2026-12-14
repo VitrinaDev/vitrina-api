@@ -567556,12 +567556,127 @@
                               },
                               "treatment_label": {
                                 "type": "string"
+                              },
+                              "qualifying": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "rules": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "accepted": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "multiple": {
+                                          "type": "boolean"
+                                        },
+                                        "external_id": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "last_seen_at": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ],
+                                          "description": "The last submission of this form that carried the question (last 90 days); null = not seen."
+                                        },
+                                        "problems": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "code": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "rules_unreadable",
+                                                  "no_qualifying_stage",
+                                                  "question_not_seen"
+                                                ]
+                                              },
+                                              "blocking": {
+                                                "type": "boolean"
+                                              },
+                                              "message": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "code",
+                                              "blocking",
+                                              "message"
+                                            ]
+                                          },
+                                          "description": "`question_not_seen`: the form had submissions in the last 14 days and none carried this question (its text likely changed in GoHighLevel). Not blocking."
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "accepted",
+                                        "multiple",
+                                        "external_id",
+                                        "last_seen_at",
+                                        "problems"
+                                      ]
+                                    }
+                                  },
+                                  "qualifies_now": {
+                                    "type": "boolean",
+                                    "description": "Rules exist and nothing blocks them: a patient whose answers pass moves to the qualifying stage."
+                                  },
+                                  "problems": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "code": {
+                                          "type": "string",
+                                          "enum": [
+                                            "rules_unreadable",
+                                            "no_qualifying_stage",
+                                            "question_not_seen"
+                                          ]
+                                        },
+                                        "blocking": {
+                                          "type": "boolean"
+                                        },
+                                        "message": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "code",
+                                        "blocking",
+                                        "message"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "rules",
+                                  "qualifies_now",
+                                  "problems"
+                                ],
+                                "description": "The form’s qualifying questions and their health; null = the form qualifies nobody."
                               }
                             },
                             "required": [
                               "form_id",
                               "form_name",
-                              "treatment_label"
+                              "treatment_label",
+                              "qualifying"
                             ]
                           }
                         },
@@ -567607,9 +567722,27 @@
                       {
                         "form_id": "Hk3QpZ8",
                         "form_name": "Implantes landing",
-                        "treatment_label": "implantes dentales"
+                        "treatment_label": "implantes dentales",
+                        "qualifying": {
+                          "rules": [
+                            {
+                              "label": "Forma de pago del tratamiento",
+                              "accepted": [
+                                "Al contado o con transferencia.",
+                                "En cuotas con tarjeta de crédito."
+                              ],
+                              "multiple": false,
+                              "external_id": "kNp6Bjq5x7HJbwFrNzMf",
+                              "last_seen_at": "2026-11-20T15:04:00.000Z",
+                              "problems": []
+                            }
+                          ],
+                          "qualifies_now": true,
+                          "problems": []
+                        }
                       }
                     ],
+                    "notification_emails": [],
                     "token_hint": "a1b2",
                     "intake_path": "/api/v1/integrations/gohighlevel-forms"
                   }
@@ -567678,7 +567811,7 @@
       "put": {
         "operationId": "clinic_form_source_replace",
         "summary": "Turn the clinic form first contact on or off, or edit its form map",
-        "description": "Every field is optional. `forms` replaces the whole map (a repeated `form_id` is refused). Turning it on needs a healthcare workspace and an issued intake URL; it still sends nothing until the templates of the `clinic_form` pack are approved on the number. Requires `tenant:write`. Healthcare workspaces only (any other answers 403 `VERTICAL_NOT_ENABLED`). Creating or rotating the intake URL is withheld from connected apps. A GoHighLevel workflow («form submitted», any form) posts its standard Webhook body to the intake URL; Vitrina answers the patient at once, at any hour, with two approved WhatsApp templates 30 s apart; outside the workspace’s opening hours (`business_hours`, none = always open) the second message is the out-of-hours copy, unless a live AI agent answers the number. A form the map does not know gets the generic second message. A person who got a first contact in the last 24 h, or has an open conversation, gets a private note instead of a new message. Status: `GET /lead-outreach/status?source=clinic_form`.",
+        "description": "Every field is optional. `forms` replaces the whole map (a repeated `form_id` is refused); a form sent without `qualifying` keeps its stored qualifying questions, `qualifying: null` removes them. Turning it on needs a healthcare workspace and an issued intake URL; it still sends nothing until the templates of the `clinic_form` pack are approved on the number. Requires `tenant:write`. Healthcare workspaces only (any other answers 403 `VERTICAL_NOT_ENABLED`). Creating or rotating the intake URL is withheld from connected apps. A GoHighLevel workflow («form submitted», any form) posts its standard Webhook body to the intake URL; Vitrina answers the patient at once, at any hour, with two approved WhatsApp templates 30 s apart; outside the workspace’s opening hours (`business_hours`, none = always open) the second message is the out-of-hours copy, unless a live AI agent answers the number. A form the map does not know gets the generic second message. A person who got a first contact in the last 24 h, or has an open conversation, gets a private note instead of a new message. Status: `GET /lead-outreach/status?source=clinic_form`.",
         "security": [
           {
             "BearerAuth": []
@@ -567738,6 +567871,61 @@
                           "minLength": 1,
                           "maxLength": 200,
                           "description": "What the patient reads in the second message: «…en nuestro formulario de <treatment_label>». Control characters and repeated spaces are removed and it is cut at 60 characters."
+                        },
+                        "qualifying": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "rules": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                    "maxLength": 200,
+                                    "description": "The question exactly as GoHighLevel sends it in the webhook body (the custom field’s name; matched after trimming and collapsing spaces, case folded, accents not). ≤200 characters, unique within the form. Pick it from `GET /clinic-form-source/questions`."
+                                  },
+                                  "accepted": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 300
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 50,
+                                    "description": "The answers that qualify, exactly as GoHighLevel sends them. Any other answer, or no answer, fails the question."
+                                  },
+                                  "multiple": {
+                                    "type": "boolean",
+                                    "description": "True for a question where the person picks several options (sent joined with \", \"): every picked option must be accepted. Default false."
+                                  },
+                                  "external_id": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ],
+                                    "maxLength": 200,
+                                    "description": "The GoHighLevel custom field id, kept for people only (the webhook does not carry it, so it is never matched)."
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "accepted"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 20,
+                              "description": "Every question must have an accepted answer for the patient to qualify. An empty list removes the form’s rules."
+                            }
+                          },
+                          "required": [
+                            "rules"
+                          ],
+                          "additionalProperties": false,
+                          "description": "The form’s qualifying questions. A patient whose answers (on any of their GoHighLevel submissions, newest answer per question) pass every question of one mapped form moves once to the sales board’s qualifying stage; nobody is ever moved for not passing. Absent: the stored questions of this form id are kept. null: removed."
                         }
                       },
                       "required": [
@@ -567768,7 +567956,19 @@
                   {
                     "form_id": "Hk3QpZ8",
                     "form_name": "Implantes landing",
-                    "treatment_label": "implantes dentales"
+                    "treatment_label": "implantes dentales",
+                    "qualifying": {
+                      "rules": [
+                        {
+                          "label": "Forma de pago del tratamiento",
+                          "accepted": [
+                            "Al contado o con transferencia.",
+                            "En cuotas con tarjeta de crédito."
+                          ],
+                          "external_id": "kNp6Bjq5x7HJbwFrNzMf"
+                        }
+                      ]
+                    }
                   }
                 ]
               }
@@ -567824,12 +568024,127 @@
                               },
                               "treatment_label": {
                                 "type": "string"
+                              },
+                              "qualifying": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "rules": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string"
+                                        },
+                                        "accepted": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "multiple": {
+                                          "type": "boolean"
+                                        },
+                                        "external_id": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "last_seen_at": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ],
+                                          "description": "The last submission of this form that carried the question (last 90 days); null = not seen."
+                                        },
+                                        "problems": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "code": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "rules_unreadable",
+                                                  "no_qualifying_stage",
+                                                  "question_not_seen"
+                                                ]
+                                              },
+                                              "blocking": {
+                                                "type": "boolean"
+                                              },
+                                              "message": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "code",
+                                              "blocking",
+                                              "message"
+                                            ]
+                                          },
+                                          "description": "`question_not_seen`: the form had submissions in the last 14 days and none carried this question (its text likely changed in GoHighLevel). Not blocking."
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "accepted",
+                                        "multiple",
+                                        "external_id",
+                                        "last_seen_at",
+                                        "problems"
+                                      ]
+                                    }
+                                  },
+                                  "qualifies_now": {
+                                    "type": "boolean",
+                                    "description": "Rules exist and nothing blocks them: a patient whose answers pass moves to the qualifying stage."
+                                  },
+                                  "problems": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "code": {
+                                          "type": "string",
+                                          "enum": [
+                                            "rules_unreadable",
+                                            "no_qualifying_stage",
+                                            "question_not_seen"
+                                          ]
+                                        },
+                                        "blocking": {
+                                          "type": "boolean"
+                                        },
+                                        "message": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "code",
+                                        "blocking",
+                                        "message"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "rules",
+                                  "qualifies_now",
+                                  "problems"
+                                ],
+                                "description": "The form’s qualifying questions and their health; null = the form qualifies nobody."
                               }
                             },
                             "required": [
                               "form_id",
                               "form_name",
-                              "treatment_label"
+                              "treatment_label",
+                              "qualifying"
                             ]
                           }
                         },
@@ -567875,9 +568190,27 @@
                       {
                         "form_id": "Hk3QpZ8",
                         "form_name": "Implantes landing",
-                        "treatment_label": "implantes dentales"
+                        "treatment_label": "implantes dentales",
+                        "qualifying": {
+                          "rules": [
+                            {
+                              "label": "Forma de pago del tratamiento",
+                              "accepted": [
+                                "Al contado o con transferencia.",
+                                "En cuotas con tarjeta de crédito."
+                              ],
+                              "multiple": false,
+                              "external_id": "kNp6Bjq5x7HJbwFrNzMf",
+                              "last_seen_at": "2026-11-20T15:04:00.000Z",
+                              "problems": []
+                            }
+                          ],
+                          "qualifies_now": true,
+                          "problems": []
+                        }
                       }
                     ],
+                    "notification_emails": [],
                     "token_hint": "a1b2",
                     "intake_path": "/api/v1/integrations/gohighlevel-forms"
                   }
@@ -567954,6 +568287,202 @@
         ]
       }
     },
+    "/clinic-form-source/questions": {
+      "get": {
+        "operationId": "clinic_form_source_questions_list",
+        "summary": "The questions seen in one GoHighLevel form",
+        "description": "The questions the form's submissions carried in the last 90 days and, for a choice question, its answers with how many submissions gave each: what a form's qualifying questions are picked from. A question with more than 12 different answers is free text (`free_text: true`, no answers); questions that name the person (name, phone, e-mail, RUT, address) and answers shaped like contact data are never listed. Requires `leads:read`. Healthcare workspaces only (any other answers 403 `VERTICAL_NOT_ENABLED`). Creating or rotating the intake URL is withheld from connected apps. A GoHighLevel workflow («form submitted», any form) posts its standard Webhook body to the intake URL; Vitrina answers the patient at once, at any hour, with two approved WhatsApp templates 30 s apart; outside the workspace’s opening hours (`business_hours`, none = always open) the second message is the out-of-hours copy, unless a live AI agent answers the number. A form the map does not know gets the generic second message. A person who got a first contact in the last 24 h, or has an open conversation, gets a private note instead of a new message. Status: `GET /lead-outreach/status?source=clinic_form`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Leads"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "The GoHighLevel form id, as in the form map."
+            },
+            "required": true,
+            "description": "The GoHighLevel form id, as in the form map.",
+            "name": "form_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The questions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "form_id": {
+                          "type": "string"
+                        },
+                        "since": {
+                          "type": "string",
+                          "description": "Start of the period read (ISO instant)."
+                        },
+                        "submissions": {
+                          "type": "integer",
+                          "description": "Submissions of this form in the period."
+                        },
+                        "questions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "description": "The question as GoHighLevel sends it."
+                              },
+                              "submissions": {
+                                "type": "integer"
+                              },
+                              "last_seen_at": {
+                                "type": "string"
+                              },
+                              "free_text": {
+                                "type": "boolean",
+                                "description": "Too many different answers to be a choice: no answers are listed."
+                              },
+                              "answers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "value": {
+                                      "type": "string"
+                                    },
+                                    "count": {
+                                      "type": "integer"
+                                    }
+                                  },
+                                  "required": [
+                                    "value",
+                                    "count"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "submissions",
+                              "last_seen_at",
+                              "free_text",
+                              "answers"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "form_id",
+                        "since",
+                        "submissions",
+                        "questions"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "form_id": "Hk3QpZ8",
+                    "since": "2026-09-14T12:00:00.000Z",
+                    "submissions": 41,
+                    "questions": [
+                      {
+                        "label": "Forma de pago del tratamiento",
+                        "submissions": 38,
+                        "last_seen_at": "2026-12-12T22:10:00.000Z",
+                        "free_text": false,
+                        "answers": [
+                          {
+                            "value": "Al contado o con transferencia.",
+                            "count": 21
+                          },
+                          {
+                            "value": "En cuotas con tarjeta de crédito.",
+                            "count": 17
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "leads:read"
+          ]
+        ]
+      }
+    },
     "/clinic-form-source/token": {
       "post": {
         "operationId": "clinic_form_source_token_create",
@@ -568019,12 +568548,127 @@
                                   },
                                   "treatment_label": {
                                     "type": "string"
+                                  },
+                                  "qualifying": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "rules": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "label": {
+                                              "type": "string"
+                                            },
+                                            "accepted": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "multiple": {
+                                              "type": "boolean"
+                                            },
+                                            "external_id": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "last_seen_at": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ],
+                                              "description": "The last submission of this form that carried the question (last 90 days); null = not seen."
+                                            },
+                                            "problems": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "rules_unreadable",
+                                                      "no_qualifying_stage",
+                                                      "question_not_seen"
+                                                    ]
+                                                  },
+                                                  "blocking": {
+                                                    "type": "boolean"
+                                                  },
+                                                  "message": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "code",
+                                                  "blocking",
+                                                  "message"
+                                                ]
+                                              },
+                                              "description": "`question_not_seen`: the form had submissions in the last 14 days and none carried this question (its text likely changed in GoHighLevel). Not blocking."
+                                            }
+                                          },
+                                          "required": [
+                                            "label",
+                                            "accepted",
+                                            "multiple",
+                                            "external_id",
+                                            "last_seen_at",
+                                            "problems"
+                                          ]
+                                        }
+                                      },
+                                      "qualifies_now": {
+                                        "type": "boolean",
+                                        "description": "Rules exist and nothing blocks them: a patient whose answers pass moves to the qualifying stage."
+                                      },
+                                      "problems": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "code": {
+                                              "type": "string",
+                                              "enum": [
+                                                "rules_unreadable",
+                                                "no_qualifying_stage",
+                                                "question_not_seen"
+                                              ]
+                                            },
+                                            "blocking": {
+                                              "type": "boolean"
+                                            },
+                                            "message": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "code",
+                                            "blocking",
+                                            "message"
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "rules",
+                                      "qualifies_now",
+                                      "problems"
+                                    ],
+                                    "description": "The form’s qualifying questions and their health; null = the form qualifies nobody."
                                   }
                                 },
                                 "required": [
                                   "form_id",
                                   "form_name",
-                                  "treatment_label"
+                                  "treatment_label",
+                                  "qualifying"
                                 ]
                               }
                             },
@@ -568084,9 +568728,27 @@
                         {
                           "form_id": "Hk3QpZ8",
                           "form_name": "Implantes landing",
-                          "treatment_label": "implantes dentales"
+                          "treatment_label": "implantes dentales",
+                          "qualifying": {
+                            "rules": [
+                              {
+                                "label": "Forma de pago del tratamiento",
+                                "accepted": [
+                                  "Al contado o con transferencia.",
+                                  "En cuotas con tarjeta de crédito."
+                                ],
+                                "multiple": false,
+                                "external_id": "kNp6Bjq5x7HJbwFrNzMf",
+                                "last_seen_at": "2026-11-20T15:04:00.000Z",
+                                "problems": []
+                              }
+                            ],
+                            "qualifies_now": true,
+                            "problems": []
+                          }
                         }
                       ],
+                      "notification_emails": [],
                       "token_hint": "a1b2",
                       "intake_path": "/api/v1/integrations/gohighlevel-forms"
                     },
