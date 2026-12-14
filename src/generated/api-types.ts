@@ -16213,7 +16213,7 @@ export interface paths {
         };
         /**
          * One chart: its current state, its findings and its vocabulary
-         * @description The chart as it stands, plus the findings painted on it and the vocabulary the client should render (`notation`, the notations this kind allows, the zone list for a face/body map, and `conditions`: the palette, each `ClinicChartCondition` saying whether it is painted per tooth face and whether it asks for a treatment). Creates the chart row on first look — `current: null` then means "never filled in", which is NOT the same as "every tooth is healthy" and must not be rendered as an empty chart. A version carried across from the clinic's previous system by an instructed migration run has `imported_from` set (`healthatom`) and `imported_as_of` = the date that system showed («Importado de Dentalink · <fecha>»); it is read-only like every version, and a save draws the next version on top of it. On a tooth chart, `plan_marks` draws the patient's plan on it (L3): each plan line with a tooth (`tooth`, FDI, and its `surfaces`) or an area (`area`: sextante / cuadrante / arcada and its id), `state` por_hacer · en_proceso (`pct`) · hecho — lines of plans with agreed work, and the done lines of finished ones. Read from the plan every time; findings stay findings.
+         * @description The chart as it stands, plus the findings painted on it and the vocabulary the client should render (`notation`, the notations this kind allows, the zone list for a face/body map, and `conditions`: the palette, each `ClinicChartCondition` saying whether it is painted per tooth face and whether it asks for a treatment). Creates the chart row on first look — `current: null` then means "never filled in", which is NOT the same as "every tooth is healthy" and must not be rendered as an empty chart. A version carried across from the clinic's previous system by an instructed migration run has `imported_from` set (`healthatom`) and `imported_as_of` = the date that system showed («Importado de Dentalink · <fecha>»); it is read-only like every version, and a save draws the next version on top of it. On a tooth chart, `plan_marks` draws the patient's plan on it (L3): each plan line with a tooth (`tooth`, FDI, its `surfaces`, and `symbol`: what it draws ON the tooth — restauracion / sellante on its faces; endodoncia, corona, implante, protesis, extraccion on the whole tooth, never with faces; null = its faces, else a ring) or an area (`area`: sextante / cuadrante / arcada and its id), `state` por_hacer · en_proceso (`pct`) · hecho — lines of plans with agreed work, and the done lines of finished ones. On a face / body map `plan_marks` holds the lines placed on one of its zones (`zone`, the zone code; `tooth` and `area` null). Read from the plan every time; findings stay findings.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -16867,7 +16867,7 @@ export interface paths {
         };
         /**
          * What «Agregar prestación» offers for a plan
-         * @description One read the web and the phone draw: `professional` — whose plan it is (the `professional_id` asked, else the professional of `plan_id`, else the caller when they are one); `first_service_ids` — the prestaciones that lead the panel («De tu especialidad»: her especialidad by rubro and by its words, plus the ones no other especialidad of the clinic claims), `null` when there is no split; `packs` — the active packs that fit her, each with the plan lines it loads (a one-prestación pack is that prestación × its sessions). `precio_clp` is null for a seat that sees no money. Writes nothing.
+         * @description One read the web and the phone draw: `professional` — whose plan it is (the `professional_id` asked, else the professional of `plan_id`, else the caller when they are one); `first_service_ids` — the prestaciones that lead the panel («De tu especialidad»: her especialidad by rubro and by its words, plus the ones no other especialidad of the clinic claims), `null` when there is no split; `packs` — the active packs that fit her, each with the plan lines it loads (a one-prestación pack is that prestación × its sessions). `precio_clp` is null for a seat that sees no money. `vendor_catalog` — in a clinic in parallel use with Dentalink, what the plan's own price list there takes: `applies` false elsewhere (nothing changes); `state` `ok` with `service_ids` (the only services the panel offers; a prestación of another list is saved as its same-named sibling of this one), `loading` while the plan is being created in Dentalink, `unavailable` when its list could not be read (`reason` says why when known), `no_plan` when there is no plan yet (`patient_id`; the panel creates the plan first). Reading it for a plan Dentalink does not have yet queues that plan's creation there (once); writes nothing else.
          */
         get: operations["clinic_treatment_plans_catalog_list"];
         put?: never;
@@ -17097,7 +17097,7 @@ export interface paths {
         put?: never;
         /**
          * «Realizar 25 / 50 / 75 %»: how much of a line is done
-         * @description Por hacer (0) · En proceso (25, 50, 75) · Hecha (100). 100 is «realizada» through the same path as `…/status` performed (stamp, cita lines, charge, the plan status). 25–75 only records the share on a line not performed: its charge and its commission still move at 100. Lowering a performed line («Deshacer») needs `reason` (422 `undo_reason_required`) and is refused once a commission on it was approved (409 `plan_item_commission_signed`). A line of several sessions is marked session by session (422 `session_progress`). Every change is an event in the plan's `history` (`progress_changed`). The plan's `money.done_clp` («Realizado») is Σ price × done share. Returns the plan.
+         * @description Por hacer (0) · En proceso (25, 50, 75) · Hecha (100). 100 is «realizada» through the same path as `…/status` performed (stamp, cita lines, charge, the plan status). 25–75 only records the share on a line not performed: its charge and its commission still move at 100. Lowering a performed line («Deshacer») needs `reason` only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`; 422 `undo_reason_required`), otherwise it is optional and kept when sent; it is refused once a commission on it was approved (409 `plan_item_commission_signed`). A line of several sessions is marked session by session (422 `session_progress`). Every change is an event in the plan's `history` (`progress_changed`). The plan's `money.done_clp` («Realizado») is Σ price × done share. Returns the plan.
          */
         post: operations["clinic_treatment_plan_item_progress_create"];
         delete?: never;
@@ -17137,7 +17137,7 @@ export interface paths {
         put?: never;
         /**
          * «Quitar del plan»: take a line out of an accepted plan
-         * @description Mandatory reason. Cancels every session of the line, stamps its presupuesto line removed, cancels the debt that line created (what was paid on it is released as the patient's credit), writes the plan's history and tells the owners. Refused for a performed line and while a lab order on it is open (`plan_item_open_lab_order`, with `lab_order_ids`).
+         * @description `reason` is required (3+ characters, 400 `reason_required`) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise the body may be empty or `reason` null, and a reason sent is kept. Cancels every session of the line, stamps its presupuesto line removed, cancels the debt that line created (what was paid on it is released as the patient's credit), writes the plan's history and tells the owners. Refused for a performed line and while a lab order on it is open (`plan_item_open_lab_order`, with `lab_order_ids`); in a clinic in parallel use with Dentalink, refused when the line is in Dentalink (`parallel_line_in_vendor`: it is removed there) or a write of it may have reached Dentalink (`parallel_line_maybe_in_vendor`); a line whose writes never left (queued, or failed before sending) is removed and those writes are withdrawn, so they stop holding the patient’s later writes.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -17159,7 +17159,7 @@ export interface paths {
         put?: never;
         /**
          * «Cambiar diente» on a line not yet done
-         * @description Mandatory reason. Moves the line (every session) and its accepted presupuesto line to another tooth or zone; the history keeps the one it had.
+         * @description Moves the line (every session) and its accepted presupuesto line to another tooth or zone; the history keeps the one it had. `reason` is required (3+ characters, 400 `reason_required`) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise optional, and kept when sent.
          */
         post: operations["clinic_treatment_plan_item_tooth_create"];
         delete?: never;
@@ -19021,7 +19021,7 @@ export interface paths {
         };
         /**
          * Agenda for a window, any engine, by professional and branch
-         * @description Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason} or null) is set on a cancelled cita: who called it off and why. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without `clinic_money:read`. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace chose them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, default `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».
+         * @description Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason} or null) is set on a cancelled cita: who called it off and why. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without `clinic_money:read`. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace draws them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, resolved: the clinic's pick, else `clinic` when its estados came from a vendor with their colours, else `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».
          */
         get: operations["clinic_agenda_feed_list"];
         put?: never;
@@ -19081,7 +19081,7 @@ export interface paths {
         };
         /**
          * Agenda days: open or closed, hours and patients per day
-         * @description Per day of `[from, to)` (`to` EXCLUSIVE, at most 62 days): `open` and `windows` (open hours as `HH:MM` pairs; null = no hours known) for the clinic (`clinic`) and each active professional (`professionals`, each with `overbook_limit`: how many citas she may hold over her hours at once that day — her horario's «Sobrecupo», 0 = none, and the agenda draws her sobrecupo lane only above 0). A day is closed on a feriado or when nobody's horario in force covers it after bloqueos and vacaciones: the same sources the slot scan reads. The day's own `open` / `windows` are the SCOPE's: the professionals in `professional_id` (CSV of Vitrina uuids; open when any of them works) or the clinic. `prev_open` / `next_open` name the nearest open day in scope (14 days at most). `patients` counts the day's distinct patients with a standing cita, `new` (a first visit) and `returning`. Never calls the clinic API.
+         * @description Per day of `[from, to)` (`to` EXCLUSIVE, at most 62 days): `open` and `windows` (open hours as `HH:MM` pairs; null = no hours known) for the clinic (`clinic`) and each active professional (`professionals`, each with `overbook_limit`: how many citas she may hold over her hours at once that day — her horario's «Sobrecupo», 0 = none, and the agenda draws her sobrecupo lane only above 0). A day is closed on a feriado or when nobody's horario in force covers it after bloqueos and vacaciones: the same sources the slot scan reads. The day's own `open` / `windows` are the SCOPE's: the professionals in `professional_id` (CSV of Vitrina uuids; open when any of them works) or the clinic. `prev_open` / `next_open` name the nearest open day in scope (14 days at most). `patients` counts the day's distinct patients with a standing cita, `new` (a first visit) and `returning`. Never calls the clinic API. `vendor_load` (parallel use with Dentalink only, else null): how fresh the window's agenda is with Dentalink, the same object as `GET /clinic/agenda/vendor-load` — read-only here; the client asks for the read with `POST /clinic/agenda/vendor-load`.
          */
         get: operations["clinic_agenda_days_list"];
         put?: never;
@@ -19186,6 +19186,26 @@ export interface paths {
          * @description The patient is at the counter with no booking: books a cita now (or at `starts_at`) on the native diary with the motivo she comes for, within the professional's sobrecupo allowance (a full hour answers `slot_taken`), and marks it «Llegó». No confirmation is sent and no abono is opened. A patient who already holds a cita today is refused with `has_cita_today` (and that cita's `appointment_id`): mark that one arrived instead. Answers the cita as `GET /clinic/appointments/{id}` draws it, with `modality`. Requires `clinic:write`.
          */
         post: operations["clinic_agenda_walk_in_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/agenda/appointments/{id}/vendor-revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Put a cita back as Dentalink holds it
+         * @description Parallel use with Dentalink: a cita whose time, professional, box or status was changed only in Vitrina (its `vitrina_only.fields`) takes back what Dentalink holds (the last read). No booking engine, no notice to the patient. `nothing_only_in_vitrina` (409) when the cita has no such change. Answers the cita as `GET /clinic/appointments/{id}` draws it. Requires `clinic:write`.
+         */
+        post: operations["clinic_agenda_appointment_vendor_revert_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19741,7 +19761,7 @@ export interface paths {
         put?: never;
         /**
          * Reopen a closed atención
-         * @description Puts a CLOSED atención back to open, with a reason kept on the row (`reopen_reason`, `reopened_at`). Who: whoever opened or closed it, or the professional it is for, on the same clinic day it was closed; the clinic's administration (`clinic_admin:write`) any day (403 `admins_only_after_day` / `not_author`). A locked or voided atención never reopens (400 `encounter_not_closed`). The view's `actions.reopen` says whether this caller may. Its performed cita lines and signed notes stay as they are. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description Puts a CLOSED atención back to open (`reopened_at`), with the reason kept on the row (`reopen_reason`) when one is given. The reason is required (400 `reopen_reason_required`) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise the body may be empty or `reason` null. Who: whoever opened or closed it, or the professional it is for, on the same clinic day it was closed; the clinic's administration (`clinic_admin:write`) any day (403 `admins_only_after_day` / `not_author`). A locked or voided atención never reopens (400 `encounter_not_closed`). The view's `actions.reopen` says whether this caller may. Its performed cita lines and signed notes stay as they are. Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -19763,7 +19783,7 @@ export interface paths {
         put?: never;
         /**
          * Void an atención (idempotent)
-         * @description Voids an OPEN atención opened in error; the row stays, with its reason. Voiding an already voided atención returns it unchanged. Refused (400 `encounter_closed`) on a closed or locked atención: those are corrected by amendment. Any cita line already performed goes back to not performed, so its insumos return to stock. The reason is not copied into the audit row. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description Voids an OPEN atención opened in error; the row stays, with its reason when one is given (`voided_reason`). The reason is required (400) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise the body may be empty or `reason` null. Voiding an already voided atención returns it unchanged. Refused (400 `encounter_closed`) on a closed or locked atención: those are corrected by amendment. Any cita line already performed goes back to not performed, so its insumos return to stock. The reason is not copied into the audit row. Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -19791,7 +19811,7 @@ export interface paths {
         put?: never;
         /**
          * Write an evolución
-         * @description Authored by a NAMED WRITER — an agent may never write a clinical note; it records what a patient reports as an antecedente instead. `sign: true` signs it as written, after which the row is IMMUTABLE and the only correction path is `/notes/{id}/amend`. The writer is named honestly: `author_user_id` is the MEMBER who wrote it and is `null` for an API key, and `author` carries what that column cannot — the key with the name it had at that moment, or the member plus the connected app / personal token they acted through. A connected app never reaches this route at all. `performed_plan_item_ids` (with `sign: true` and the `clinic_money:write` scope) marks those pending treatment-plan lines of this patient «realizada» in the same transaction and freezes what was performed in `structured.performed_plan_items`; a line of another patient is a 400 and a line that is no longer pending is a 409. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description Authored by a NAMED WRITER — an agent may never write a clinical note; it records what a patient reports as an antecedente instead. `sign: true` signs it as written, after which the row is IMMUTABLE and the only correction path is `/notes/{id}/amend`. The writer is named honestly: `author_user_id` is the MEMBER who wrote it and is `null` for an API key, and `author` carries what that column cannot — the key with the name it had at that moment, or the member plus the connected app / personal token they acted through. A connected app never reaches this route at all. `performed_plan_item_ids` (with `sign: true` and the `clinic_money:write` scope) marks those pending treatment-plan lines of this patient «realizada» in the same transaction and freezes what was performed in `structured.performed_plan_items`; a line of another patient is a 400 and a line that is no longer pending is a 409. `mentioned_plan_item_ids` names lines that are ALREADY performed («Realizado hoy», e.g. marked «Hecha» on the plan just before): no scope beyond this route and no `sign` needed, nothing on the plan moves; each is frozen in `structured.performed_plan_items` with the same shape. A line of another patient is a 400 and a line that is not performed is a 409 (`plan_item_not_performed`). Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -19857,7 +19877,7 @@ export interface paths {
         put?: never;
         /**
          * Amend a signed evolución (a NEW row, never an edit)
-         * @description The regulatory shape (Ley 20.584 / Ley 21.719): the successor is born signed, carries a MANDATORY reason and points at the note it corrects. One successor per note, so the history is a chain and not a tree of rival versions. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description The regulatory shape (Ley 20.584 / Ley 21.719): the successor is born signed and points at the note it corrects, with `amend_reason` when a reason is given. The reason is required (3+ characters, 400) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise optional, and kept when sent. One successor per note, so the history is a chain and not a tree of rival versions. Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -22137,7 +22157,7 @@ export interface paths {
         };
         /**
          * Plantillas de presupuesto
-         * @description Every presupuesto template of the clinic with its lines (prestación, fase, cantidad, `needs_tooth` = «pieza por definir», discount %). The presupuesto builder offers them as «Usar plantilla»; a line started from one sends `template_line_id` and the server applies its discount. Requires `clinic:read`.
+         * @description Every presupuesto template of the clinic with its lines (prestación, fase, cantidad, `needs_tooth` = «pieza por definir», discount %). Each line carries `chart_zone_effective`, the zone the catálogo gives its prestación (chosen, else inferred): a line whose zone asks for a tooth goes on the pieces picked on the mouth; and `chart_symbol_effective`, how it is drawn on the tooth (a whole-tooth symbol — endodoncia, corona, implante, protesis, extraccion — carries no faces). The presupuesto builder offers them as «Usar plantilla»; a line started from one sends `template_line_id` and the server applies its discount. Requires `clinic:read`.
          */
         get: operations["clinic_budget_templates_list"];
         put?: never;
@@ -43561,6 +43581,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinic/appointments/{id}/vendor-statuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A Dentalink / Medilink cita's moves on the clinic's own estado list
+         * @description The clinic's OWN estados (mirrored from Dentalink / Medilink) as this cita's status menu: name and colour as the clinic defined them, in the vendor's order, disabled estados hidden, cancellation estados left to «Anular» (`POST /clinic/appointments/{id}/cancel`). Each carries `board` (what it also means on Vitrina's one status line), `current`, `settable` and `refusal` (an estado the vendor refused before, «uso interno», is listed but not settable). `writable` is false — with `refusal` saying why — for a cancelled cita, a caller without `clinic:write`, or a clinic connected by web login only. A cita that is not a Dentalink / Medilink cita answers 409 `not_a_vendor_cita`.
+         */
+        get: operations["clinic_appointment_vendor_statuses_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/appointments/{id}/vendor-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a Dentalink / Medilink cita's estado from the clinic's own list
+         * @description Writes one of the clinic's estados (`status_id` from `GET /clinic/appointments/{id}/vendor-statuses`) to the vendor. The cita is first read FRESH from the vendor and mirrored: one cancelled, deleted or moved there is refused (409, `details.code` `vendor_cita_cancelled` / `vendor_cita_gone` / `vendor_cita_moved`) and the agenda already shows the refreshed row. On success the mirrored row is updated at once, the board follows the estado's `board` meaning (an attended estado ends the visit like «Atendida»), and `appointment.changed` is announced. The board's visit-day rules hold (400 `visit_day_not_started`, `no_show_before_start`); an «En box» estado asks `pass_unpaid` like the board. A vendor refusal changes nothing (409, `details.code` `estado_internal`, `write_not_permitted`, `write_failed`…); a clinic connected by web login only is refused (`vendor_status_not_writable`). The answer is the cita as `GET /clinic/appointments/{id}` draws it, with `cita_status` and `vendor_status`.
+         */
+        post: operations["clinic_appointment_vendor_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinic/contacts/{contactId}/patient": {
         parameters: {
             query?: never;
@@ -46088,6 +46148,21 @@ export interface components {
             chart_zone_source: "manual" | "inferred";
             /** @description Why this zone, in one sentence (Spanish). */
             chart_zone_reason: string;
+            /**
+             * @description «Cómo se dibuja en el odontograma», as a PERSON chose it: a symbol, or `otro` = no symbol (a ring around the tooth). Null = «Automático»; see chart_symbol_effective.
+             * @enum {string|null}
+             */
+            chart_symbol: "restauracion" | "sellante" | "endodoncia" | "corona" | "implante" | "protesis" | "extraccion" | "otro" | null;
+            /**
+             * @description What its plan lines draw on the tooth: chart_symbol when chosen, else inferred from the name, categoría and tipo. Null = no symbol: the faces the line names, else a ring.
+             * @enum {string|null}
+             */
+            chart_symbol_effective: "restauracion" | "sellante" | "endodoncia" | "corona" | "implante" | "protesis" | "extraccion" | null;
+            /**
+             * @description manual = a person chose it; inferred = read off its words.
+             * @enum {string}
+             */
+            chart_symbol_source: "manual" | "inferred";
             /**
              * @description The chart a form shows for it in THIS clinic (its rubros); null = no canvas. A dental area zone (sextante, cuadrante, arcada) has none: it is picked from `GET /clinic/rubros` zones[].areas.
              * @enum {string|null}
@@ -54963,6 +55038,11 @@ export interface components {
                 /** @enum {string|null} */
                 current: "scheduled" | "confirmed" | "waiting" | "in_room" | "attended" | "no_show" | "cancelled" | null;
                 offered: ("scheduled" | "confirmed" | "waiting" | "in_room" | "attended" | "no_show" | "cancelled")[];
+                /**
+                 * @description A Dentalink / Medilink cita whose estado this caller may change: its status menu is the clinic's own estado list (`GET /clinic/appointments/{id}/vendor-statuses`, set with `POST /clinic/appointments/{id}/vendor-status`). `offered` keeps the board's own moves.
+                 * @enum {boolean}
+                 */
+                vendor?: true;
             };
             visit_state: {
                 /** @enum {string} */
@@ -55001,6 +55081,8 @@ export interface components {
                 /** @enum {string|null} */
                 by: "patient" | "clinic" | null;
                 reason: string | null;
+                /** @description A MOVE, not an anulación: Dentalink moved the cita to another hour («Cambio de fecha»). The screens say «Reagendada» and no count takes it as cancelled. */
+                moved?: boolean;
             } | null;
             service: {
                 /** Format: uuid */
@@ -55078,6 +55160,24 @@ export interface components {
                 sillon: string | null;
                 status_code: string | null;
             };
+            /** @description Parallel use with Dentalink: what of this cita is only in Vitrina (changed here and not sent), and what Dentalink still says. Null for a clinic not in parallel use. */
+            vitrina_only: {
+                /** @description The cita exists in Dentalink; false = booked only in Vitrina. */
+                in_vendor: boolean;
+                /** @description What of the cita is only in Vitrina now (empty: nothing). */
+                fields: ("time" | "professional" | "box" | "status")[];
+                /** @description What Dentalink holds for this cita (its last read). */
+                vendor: {
+                    starts_at: string;
+                    ends_at: string;
+                    professional_id: string | null;
+                    professional_name: string | null;
+                    box_known: boolean;
+                    box_id: string | null;
+                    box_name: string | null;
+                    status_label: string | null;
+                } | null;
+            } | null;
         };
         ClinicCitaStatusMove: components["schemas"]["ClinicAgendaFeedRow"] & {
             /** @description When the patient's place moved: what the clinic system said (`{ attempted, ok, status_name }`); otherwise the cita’s own `engine` (`native`, `healthatom`, `reservo`…), as on every cita row. */
@@ -59398,7 +59498,7 @@ export interface components {
             closed_by_system: {
                 /** @enum {string} */
                 reason: "expired" | "fact_resolved";
-                /** @description `expired`: `window` or `no_answer_limit`; `fact_resolved`: the fact (`cita_booked`, `confirmed`, `moot`, `superseded`, `plan_closed`, `paid`, `rescheduled`, `followup_stopped:<reason>`, `left_list`, `list_off`; `deferred`: a «Sin hora» call its daily batch put back before anyone touched it, left out of `closed_by=system`). */
+                /** @description `expired`: `window`, `no_answer_limit` or `not_call_worthy` (lane S6b: an automatic call the release clean-up closed because the person never passed the call rule); `fact_resolved`: the fact (`cita_booked`, `confirmed`, `moot`, `superseded`, `plan_closed`, `paid`, `rescheduled`, `followup_stopped:<reason>`, `left_list`, `list_off`; `deferred`: a «Sin hora» call its daily batch put back before anyone touched it, left out of `closed_by=system`). */
                 detail: string | null;
                 /** @description es-CL, ready to read after «Se resolvió sola:» (`fact_resolved`) or «Cerrada sin contacto:» (`expired`), e.g. «agendó una cita», «3 intentos sin respuesta», «pasaron 30 días». */
                 word: string;
@@ -75766,7 +75866,7 @@ export interface components {
              */
             upper_inner_face: "P" | "L";
             /**
-             * @description «Numeración de piezas»: how this clinic SHOWS and TYPES teeth — `fdi` (11–48, 51–85, the default), `universal` (ADA: 1–32 clockwise from the upper right third molar, A–T deciduous) or `correlativa` (1–32 row by row as the chart is drawn: upper 18→1 … 28→16, lower 48→17 … 38→32, as Dentalink shows them; primary teeth keep FDI). Display only: every tooth is stored and sent in FDI; `where_label`s already read in this numbering. The mapping is `clients/typescript/tooth-numbering.ts`. Changed with PUT /tenant/settings `clinic_tooth_numbering`.
+             * @description «Numeración de piezas»: how this clinic SHOWS and TYPES teeth — `fdi` (11–48, 51–85, the default), `universal` (ADA: 1–32 clockwise from the upper right third molar, A–T deciduous) or `correlativa` (1–32 row by row as the chart is drawn: upper 18→1 … 28→16, lower 48→17 … 38→32, as Dentalink shows them, written 01–32; primary teeth A–T the same way: upper 55→A … 65→J, lower 85→K … 75→T). Display only: every tooth is stored and sent in FDI; `where_label`s already read in this numbering. The mapping is `clients/typescript/tooth-numbering.ts`. Changed with PUT /tenant/settings `clinic_tooth_numbering`.
              * @enum {string}
              */
             tooth_numbering: "fdi" | "universal" | "correlativa";
@@ -75821,6 +75921,48 @@ export interface components {
             visit_day: boolean;
             /** @description The statuses a cita may move to from this one. */
             moves: ("scheduled" | "confirmed" | "waiting" | "in_room" | "attended" | "no_show" | "cancelled")[];
+        };
+        ClinicVendorStatusOption: {
+            /**
+             * Format: uuid
+             * @description `clinic_appointment_status.id` — what the write takes.
+             */
+            id: string;
+            /** @description The vendor's estado id. */
+            external_id: string;
+            /** @description The clinic's word for it, as in Dentalink / Medilink. */
+            name: string;
+            color: string | null;
+            fill: components["schemas"]["ClinicStatusFill"];
+            /** @enum {string} */
+            bucket: "pending_hold" | "confirmed" | "cancelled" | "completed" | "no_show";
+            /**
+             * @description What this estado also means on Vitrina's board (the one status line): choosing it moves the board the same way.
+             * @enum {string}
+             */
+            board: "scheduled" | "confirmed" | "waiting" | "in_room" | "attended" | "no_show" | "cancelled";
+            /** @description The board place the clinic mapped this estado to, if any. */
+            arrival_state: string | null;
+            current: boolean;
+            settable: boolean;
+            /** @description Why it cannot be chosen, in plain words; null when it can. */
+            refusal: string | null;
+        };
+        ClinicVendorStatusMoves: {
+            /** @description The clinic system’s product name as people read it («Dentalink» or «Medilink»): a display label, not a code. */
+            vendor: string;
+            writable: boolean;
+            refusal: string | null;
+            /** Format: uuid */
+            current_status_id: string | null;
+            statuses: components["schemas"]["ClinicVendorStatusOption"][];
+        };
+        ClinicCitaVendorStatusMove: components["schemas"]["ClinicCitaStatusMove"] & {
+            vendor_status: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
         };
     };
     responses: never;
@@ -198733,6 +198875,8 @@ export interface operations {
                 professional_id?: string;
                 /** @description The plan the panel loads into: its professional is the one. */
                 plan_id?: string;
+                /** @description Whose plan, when there is none yet (`plan_id` absent): answers `vendor_catalog.state = no_plan` in a clinic in parallel use with Dentalink. */
+                patient_id?: string;
             };
             header?: never;
             path?: never;
@@ -198771,7 +198915,13 @@ export interface operations {
                      *               }
                      *             ]
                      *           }
-                     *         ]
+                     *         ],
+                     *         "vendor_catalog": {
+                     *           "applies": false,
+                     *           "state": "ok",
+                     *           "service_ids": null,
+                     *           "reason": null
+                     *         }
                      *       }
                      *     }
                      */
@@ -200757,6 +200907,7 @@ export interface operations {
                  */
                 "application/json": {
                     progress_pct: 0 | 25 | 50 | 75 | 100;
+                    /** @description Why a «Hecha» line is undone. Required (non-blank) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise optional, and kept when sent. */
                     reason?: string | null;
                 };
             };
@@ -201100,7 +201251,8 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
-                    reason: string;
+                    /** @description Why. Required (3+ characters) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise optional (omit, `null` or blank stores none), and kept in the history when sent. */
+                    reason?: string | null;
                 };
             };
         };
@@ -201361,7 +201513,8 @@ export interface operations {
                         kind: "sextante" | "cuadrante" | "arcada";
                         areas: number[];
                     } | null;
-                    reason: string;
+                    /** @description Why. Required (3+ characters) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise optional (omit, `null` or blank stores none), and kept in the history when sent. */
+                    reason?: string | null;
                 };
             };
         };
@@ -215332,7 +215485,8 @@ export interface operations {
                      *           "agenda_id": null,
                      *           "sillon": null,
                      *           "status_code": null
-                     *         }
+                     *         },
+                     *         "vitrina_only": null
                      *       }
                      *     }
                      */
@@ -215525,6 +215679,7 @@ export interface operations {
                      *           "sillon": null,
                      *           "status_code": null
                      *         },
+                     *         "vitrina_only": null,
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "cita_status": "cancelled"
                      *       }
@@ -215720,7 +215875,8 @@ export interface operations {
                      *             "agenda_id": null,
                      *             "sillon": null,
                      *             "status_code": null
-                     *           }
+                     *           },
+                     *           "vitrina_only": null
                      *         }
                      *       ]
                      *     }
@@ -216702,6 +216858,7 @@ export interface operations {
                      *           "sillon": null,
                      *           "status_code": null
                      *         },
+                     *         "vitrina_only": null,
                      *         "modality": "presencial"
                      *       }
                      *     }
@@ -216911,12 +217068,212 @@ export interface operations {
                      *           "sillon": null,
                      *           "status_code": null
                      *         },
+                     *         "vitrina_only": null,
                      *         "modality": "presencial"
                      *       }
                      *     }
                      */
                     "application/json": {
                         data: components["schemas"]["ClinicWrittenCita"];
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_agenda_appointment_vendor_revert_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cita, as Dentalink holds it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "eeeeeeee-0000-4000-8000-000000000001",
+                     *         "display_id": "A-1",
+                     *         "engine": "native",
+                     *         "external_id": "90412",
+                     *         "kind": "clinic",
+                     *         "status": "confirmed",
+                     *         "unconfirmed": false,
+                     *         "status_actions": {
+                     *           "current": "confirmed",
+                     *           "offered": [
+                     *             "scheduled",
+                     *             "waiting",
+                     *             "in_room",
+                     *             "attended",
+                     *             "no_show",
+                     *             "cancelled"
+                     *           ]
+                     *         },
+                     *         "visit_state": {
+                     *           "key": "confirmed",
+                     *           "minutes": null,
+                     *           "stale": false
+                     *         },
+                     *         "owes": false,
+                     *         "overbooked": false,
+                     *         "overbook_reason": null,
+                     *         "clinic_status_id": null,
+                     *         "status_label": null,
+                     *         "status_color": null,
+                     *         "status_fill": null,
+                     *         "starts_at": "2026-09-23T13:30:00.000Z",
+                     *         "ends_at": "2026-09-23T14:00:00.000Z",
+                     *         "arrival_state": "scheduled",
+                     *         "professional": {
+                     *           "id": "ffffffff-0000-4000-8000-000000000001",
+                     *           "name": "Ana Muñoz Soto"
+                     *         },
+                     *         "location": {
+                     *           "id": "b1b1b1b1-0000-4000-8000-000000000002",
+                     *           "name": "Sucursal Maipú"
+                     *         },
+                     *         "resource": null,
+                     *         "cancellation": null,
+                     *         "service": null,
+                     *         "motivo": null,
+                     *         "patient": {
+                     *           "id": "12121212-0000-4000-8000-000000000001",
+                     *           "name": "María José Fuentes Lagos",
+                     *           "external_id": null
+                     *         },
+                     *         "treatment_plan": null,
+                     *         "plan_session": null,
+                     *         "contact": {
+                     *           "id": "22222222-0000-4000-8000-000000000001",
+                     *           "name": "María José Fuentes Lagos"
+                     *         },
+                     *         "customer_name": "María José Fuentes Lagos",
+                     *         "notes": "Avisar al +56987654321 si se atrasa",
+                     *         "owed_clp": null,
+                     *         "patient_owed_clp": null,
+                     *         "money": null,
+                     *         "booking_kind": "new",
+                     *         "is_diagnosis": true,
+                     *         "booked_via": {
+                     *           "kind": "agent",
+                     *           "channel": "whatsapp",
+                     *           "by": null,
+                     *           "booked_at": "2026-09-21T18:04:00.000Z"
+                     *         },
+                     *         "paid_clp": 25000,
+                     *         "calendar_mirror_status": "synced",
+                     *         "calendar_mirror_error": null,
+                     *         "calendar_mirror_attempted_at": "2026-09-21T18:04:02.000Z",
+                     *         "video": null,
+                     *         "flags": [
+                     *           {
+                     *             "id": "13131313-0000-4000-8000-000000000001",
+                     *             "kind": "alergia",
+                     *             "label": "Alergia a penicilina",
+                     *             "severity": "severa"
+                     *           }
+                     *         ],
+                     *         "vendor": {
+                     *           "professional_id": null,
+                     *           "professional_name": null,
+                     *           "sucursal_id": null,
+                     *           "agenda_id": null,
+                     *           "sillon": null,
+                     *           "status_code": null
+                     *         },
+                     *         "vitrina_only": {
+                     *           "in_vendor": true,
+                     *           "fields": [],
+                     *           "vendor": {
+                     *             "starts_at": "2026-09-23T13:30:00.000Z",
+                     *             "ends_at": "2026-09-23T14:00:00.000Z",
+                     *             "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                     *             "professional_name": "Ana Muñoz Soto",
+                     *             "box_known": false,
+                     *             "box_id": null,
+                     *             "box_name": null,
+                     *             "status_label": "Agendado"
+                     *           }
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicAgendaFeedRow"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
                         /**
                          * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
                          * @example CLP
@@ -217217,6 +217574,7 @@ export interface operations {
                      *           "sillon": null,
                      *           "status_code": null
                      *         },
+                     *         "vitrina_only": null,
                      *         "modality": "presencial"
                      *       }
                      *     }
@@ -220668,7 +221026,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 /**
                  * @example {
@@ -220676,7 +221034,8 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
-                    reason: string;
+                    /** @description Why the closed atención is reopened. Required (non-blank) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise optional, and kept on the row when sent. */
+                    reason?: string | null;
                 };
             };
         };
@@ -220868,7 +221227,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 /**
                  * @example {
@@ -220876,7 +221235,8 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
-                    reason: string;
+                    /** @description Why the atención is void. Required (non-blank) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise optional, and kept on the row when sent. */
+                    reason?: string | null;
                 };
             };
         };
@@ -221127,6 +221487,7 @@ export interface operations {
                     author_professional_id?: string | null;
                     sign?: boolean;
                     performed_plan_item_ids?: string[];
+                    mentioned_plan_item_ids?: string[];
                 };
             };
         };
@@ -221514,7 +221875,8 @@ export interface operations {
                  */
                 "application/json": {
                     body: string;
-                    reason: string;
+                    /** @description Why the signed evolución is corrected. Required (3+ characters) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise optional, and kept on the amendment when sent. */
+                    reason?: string | null;
                     structured?: {
                         [key: string]: unknown;
                     };
@@ -237111,7 +237473,10 @@ export interface operations {
                      *                 "clinic_service_id": "01929b7e-0000-7000-8000-000000000c01",
                      *                 "service_name": "Endodoncia molar",
                      *                 "service_active": true,
-                     *                 "chart_zone": "tooth",
+                     *                 "chart_zone": null,
+                     *                 "chart_zone_effective": "diente",
+                     *                 "chart_symbol": null,
+                     *                 "chart_symbol_effective": "endodoncia",
                      *                 "phase": 1,
                      *                 "quantity": 1,
                      *                 "needs_tooth": true,
@@ -237260,7 +237625,10 @@ export interface operations {
                      *             "clinic_service_id": "01929b7e-0000-7000-8000-000000000c01",
                      *             "service_name": "Endodoncia molar",
                      *             "service_active": true,
-                     *             "chart_zone": "tooth",
+                     *             "chart_zone": null,
+                     *             "chart_zone_effective": "diente",
+                     *             "chart_symbol": null,
+                     *             "chart_symbol_effective": "endodoncia",
                      *             "phase": 1,
                      *             "quantity": 1,
                      *             "needs_tooth": true,
@@ -237375,7 +237743,10 @@ export interface operations {
                      *             "clinic_service_id": "01929b7e-0000-7000-8000-000000000c01",
                      *             "service_name": "Endodoncia molar",
                      *             "service_active": true,
-                     *             "chart_zone": "tooth",
+                     *             "chart_zone": null,
+                     *             "chart_zone_effective": "diente",
+                     *             "chart_symbol": null,
+                     *             "chart_symbol_effective": "endodoncia",
                      *             "phase": 1,
                      *             "quantity": 1,
                      *             "needs_tooth": true,
@@ -237606,7 +237977,10 @@ export interface operations {
                      *             "clinic_service_id": "01929b7e-0000-7000-8000-000000000c01",
                      *             "service_name": "Endodoncia molar",
                      *             "service_active": true,
-                     *             "chart_zone": "tooth",
+                     *             "chart_zone": null,
+                     *             "chart_zone_effective": "diente",
+                     *             "chart_symbol": null,
+                     *             "chart_symbol_effective": "endodoncia",
                      *             "phase": 1,
                      *             "quantity": 1,
                      *             "needs_tooth": true,
@@ -431465,6 +431839,9 @@ export interface operations {
                      *             "chart_zone_effective": "diente",
                      *             "chart_zone_source": "manual",
                      *             "chart_zone_reason": "Elegida por la clínica.",
+                     *             "chart_symbol": null,
+                     *             "chart_symbol_effective": "restauracion",
+                     *             "chart_symbol_source": "inferred",
                      *             "chart_kind": "odontograma",
                      *             "lab_bearing": false,
                      *             "first_visit_free": false,
@@ -431507,6 +431884,9 @@ export interface operations {
                      *             "chart_zone_effective": "diente",
                      *             "chart_zone_source": "manual",
                      *             "chart_zone_reason": "Elegida por la clínica.",
+                     *             "chart_symbol": null,
+                     *             "chart_symbol_effective": "restauracion",
+                     *             "chart_symbol_source": "inferred",
                      *             "chart_kind": "odontograma",
                      *             "lab_bearing": false,
                      *             "first_visit_free": false,
@@ -431625,6 +432005,8 @@ export interface operations {
                      * @enum {string|null}
                      */
                     chart_zone?: "diente" | "sextante" | "cuadrante" | "arcada" | "boca_completa" | "facial" | "corporal" | "musculoesqueletica" | "ninguna" | null;
+                    /** @enum {string|null} */
+                    chart_symbol?: "restauracion" | "sellante" | "endodoncia" | "corona" | "implante" | "protesis" | "extraccion" | "otro" | null;
                     /** Format: uuid */
                     requires_consent_template_id?: string | null;
                     eligibility_min_age_years?: number | null;
@@ -431681,6 +432063,9 @@ export interface operations {
                      *         "chart_zone_effective": "diente",
                      *         "chart_zone_source": "manual",
                      *         "chart_zone_reason": "Elegida por la clínica.",
+                     *         "chart_symbol": null,
+                     *         "chart_symbol_effective": "restauracion",
+                     *         "chart_symbol_source": "inferred",
                      *         "chart_kind": "odontograma",
                      *         "lab_bearing": false,
                      *         "first_visit_free": false,
@@ -434071,6 +434456,8 @@ export interface operations {
                      * @enum {string|null}
                      */
                     chart_zone?: "diente" | "sextante" | "cuadrante" | "arcada" | "boca_completa" | "facial" | "corporal" | "musculoesqueletica" | "ninguna" | null;
+                    /** @enum {string|null} */
+                    chart_symbol?: "restauracion" | "sellante" | "endodoncia" | "corona" | "implante" | "protesis" | "extraccion" | "otro" | null;
                     /** Format: uuid */
                     requires_consent_template_id?: string | null;
                     eligibility_min_age_years?: number | null;
@@ -434127,6 +434514,9 @@ export interface operations {
                      *         "chart_zone_effective": "diente",
                      *         "chart_zone_source": "manual",
                      *         "chart_zone_reason": "Elegida por la clínica.",
+                     *         "chart_symbol": null,
+                     *         "chart_symbol_effective": "restauracion",
+                     *         "chart_symbol_source": "inferred",
                      *         "chart_kind": "odontograma",
                      *         "lab_bearing": false,
                      *         "first_visit_free": false,
@@ -435440,6 +435830,7 @@ export interface operations {
                      *           "sillon": null,
                      *           "status_code": null
                      *         },
+                     *         "vitrina_only": null,
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "cita_status": "confirmed"
                      *       }
@@ -435447,6 +435838,336 @@ export interface operations {
                      */
                     "application/json": {
                         data: components["schemas"]["ClinicCitaStatusMove"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_appointment_vendor_statuses_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Vendor estado moves */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "vendor": "Dentalink",
+                     *         "writable": true,
+                     *         "refusal": null,
+                     *         "current_status_id": "c5c5c5c5-0000-4000-8000-000000000001",
+                     *         "statuses": [
+                     *           {
+                     *             "id": "c5c5c5c5-0000-4000-8000-000000000001",
+                     *             "external_id": "7",
+                     *             "name": "Agendado",
+                     *             "color": "#3B82F6",
+                     *             "fill": {
+                     *               "bg": "#3B82F6",
+                     *               "fg": "#FFFFFF"
+                     *             },
+                     *             "bucket": "pending_hold",
+                     *             "board": "scheduled",
+                     *             "arrival_state": null,
+                     *             "current": true,
+                     *             "settable": true,
+                     *             "refusal": null
+                     *           },
+                     *           {
+                     *             "id": "c5c5c5c5-0000-4000-8000-000000000002",
+                     *             "external_id": "9",
+                     *             "name": "Confirmado por teléfono",
+                     *             "color": "#16A34A",
+                     *             "fill": {
+                     *               "bg": "#16A34A",
+                     *               "fg": "#FFFFFF"
+                     *             },
+                     *             "bucket": "confirmed",
+                     *             "board": "confirmed",
+                     *             "arrival_state": null,
+                     *             "current": false,
+                     *             "settable": true,
+                     *             "refusal": null
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicVendorStatusMoves"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_appointment_vendor_status_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "status_id": "c5c5c5c5-0000-4000-8000-000000000002"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description The clinic's estado to move the cita to: a `statuses[].id` with `settable: true` from `GET /clinic/appointments/{id}/vendor-statuses`.
+                     */
+                    status_id: string;
+                    /** @description An estado that means «En box» only: «Aún no paga. ¿Pasar igual?» answered yes (as `pass_unpaid` on `POST /clinic/appointments/{id}/status`). */
+                    pass_unpaid?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Cita vendor estado move */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "eeeeeeee-0000-4000-8000-000000000001",
+                     *         "display_id": "A-1",
+                     *         "engine": "native",
+                     *         "external_id": null,
+                     *         "kind": "clinic",
+                     *         "status": "confirmed",
+                     *         "unconfirmed": false,
+                     *         "status_actions": {
+                     *           "current": "confirmed",
+                     *           "offered": [
+                     *             "scheduled",
+                     *             "waiting",
+                     *             "in_room",
+                     *             "attended",
+                     *             "no_show",
+                     *             "cancelled"
+                     *           ]
+                     *         },
+                     *         "visit_state": {
+                     *           "key": "confirmed",
+                     *           "minutes": null,
+                     *           "stale": false
+                     *         },
+                     *         "owes": false,
+                     *         "overbooked": false,
+                     *         "overbook_reason": null,
+                     *         "clinic_status_id": null,
+                     *         "status_label": null,
+                     *         "status_color": null,
+                     *         "status_fill": null,
+                     *         "starts_at": "2026-09-23T13:30:00.000Z",
+                     *         "ends_at": "2026-09-23T14:00:00.000Z",
+                     *         "arrival_state": "scheduled",
+                     *         "professional": {
+                     *           "id": "ffffffff-0000-4000-8000-000000000001",
+                     *           "name": "Ana Muñoz Soto"
+                     *         },
+                     *         "location": {
+                     *           "id": "b1b1b1b1-0000-4000-8000-000000000002",
+                     *           "name": "Sucursal Maipú"
+                     *         },
+                     *         "resource": null,
+                     *         "cancellation": null,
+                     *         "service": null,
+                     *         "motivo": null,
+                     *         "patient": {
+                     *           "id": "12121212-0000-4000-8000-000000000001",
+                     *           "name": "María José Fuentes Lagos",
+                     *           "external_id": null
+                     *         },
+                     *         "treatment_plan": null,
+                     *         "plan_session": null,
+                     *         "contact": {
+                     *           "id": "22222222-0000-4000-8000-000000000001",
+                     *           "name": "María José Fuentes Lagos"
+                     *         },
+                     *         "customer_name": "María José Fuentes Lagos",
+                     *         "notes": "Avisar al +56987654321 si se atrasa",
+                     *         "owed_clp": null,
+                     *         "patient_owed_clp": null,
+                     *         "money": null,
+                     *         "booking_kind": "new",
+                     *         "is_diagnosis": true,
+                     *         "booked_via": {
+                     *           "kind": "agent",
+                     *           "channel": "whatsapp",
+                     *           "by": null,
+                     *           "booked_at": "2026-09-21T18:04:00.000Z"
+                     *         },
+                     *         "paid_clp": 25000,
+                     *         "calendar_mirror_status": "synced",
+                     *         "calendar_mirror_error": null,
+                     *         "calendar_mirror_attempted_at": "2026-09-21T18:04:02.000Z",
+                     *         "video": null,
+                     *         "flags": [
+                     *           {
+                     *             "id": "13131313-0000-4000-8000-000000000001",
+                     *             "kind": "alergia",
+                     *             "label": "Alergia a penicilina",
+                     *             "severity": "severa"
+                     *           }
+                     *         ],
+                     *         "vendor": {
+                     *           "professional_id": null,
+                     *           "professional_name": null,
+                     *           "sucursal_id": null,
+                     *           "agenda_id": null,
+                     *           "sillon": null,
+                     *           "status_code": null
+                     *         },
+                     *         "vitrina_only": null,
+                     *         "contact_id": "22222222-0000-4000-8000-000000000001",
+                     *         "cita_status": "confirmed",
+                     *         "vendor_status": {
+                     *           "id": "c5c5c5c5-0000-4000-8000-000000000002",
+                     *           "name": "Confirmado por teléfono"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicCitaVendorStatusMove"];
                         meta?: {
                             [key: string]: unknown;
                         };
