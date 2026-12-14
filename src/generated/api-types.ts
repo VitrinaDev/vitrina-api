@@ -47322,7 +47322,7 @@ export interface components {
             plan: {
                 holds_plan: boolean;
                 /** @enum {string} */
-                status: "none" | "awaiting_payment" | "active" | "past_due";
+                status: "none" | "awaiting_payment" | "active" | "past_due" | "courtesy";
             };
             history: {
                 /** Format: uuid */
@@ -114207,8 +114207,11 @@ export interface operations {
                     "application/json": {
                         data: {
                             plan: string | null;
-                            /** @enum {string} */
-                            status: "none" | "awaiting_payment" | "active" | "past_due";
+                            /**
+                             * @description `courtesy` (2026-12-14): no banded plan, but Vitrina gave the clinic a courtesy plan that is in force: read `courtesy` for until when. Nothing is invoiced or charged for it.
+                             * @enum {string}
+                             */
+                            status: "none" | "awaiting_payment" | "active" | "past_due" | "courtesy";
                             /** @enum {string|null} */
                             band: "S" | "M" | "L" | "XL" | "quoted" | null;
                             band_count: number | null;
@@ -114331,6 +114334,13 @@ export interface operations {
                                  * @enum {string}
                                  */
                                 state: "pending" | "applied" | "used_up" | "cancelled";
+                            } | null;
+                            /** @description The courtesy plan Vitrina staff gave this clinic, while in force; null otherwise. It opens the plan gate (modules can be adopted) and is never billed. */
+                            courtesy: {
+                                /** @description `YYYY-MM-DD`: the last Santiago day the courtesy covers. */
+                                until: string;
+                                /** @description What to show, e.g. «Plan de cortesía hasta el 14 de junio de 2027». */
+                                label: string;
                             } | null;
                         };
                     };

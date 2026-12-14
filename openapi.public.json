@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.10.9",
+    "version": "24.24.2",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -13440,7 +13440,8 @@
                   "none",
                   "awaiting_payment",
                   "active",
-                  "past_due"
+                  "past_due",
+                  "courtesy"
                 ]
               }
             },
@@ -184357,8 +184358,10 @@
                             "none",
                             "awaiting_payment",
                             "active",
-                            "past_due"
-                          ]
+                            "past_due",
+                            "courtesy"
+                          ],
+                          "description": "`courtesy` (2026-12-14): no banded plan, but Vitrina gave the clinic a courtesy plan that is in force: read `courtesy` for until when. Nothing is invoiced or charged for it."
                         },
                         "band": {
                           "type": [
@@ -184950,6 +184953,27 @@
                             "state"
                           ],
                           "description": "#8092 «Conversaciones de regalo»: the workspace's gift of conversations (at most one record, of one kind), on every plan read including `/me`. Null only when none was ever granted."
+                        },
+                        "courtesy": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "until": {
+                              "type": "string",
+                              "description": "`YYYY-MM-DD`: the last Santiago day the courtesy covers."
+                            },
+                            "label": {
+                              "type": "string",
+                              "description": "What to show, e.g. «Plan de cortesía hasta el 14 de junio de 2027»."
+                            }
+                          },
+                          "required": [
+                            "until",
+                            "label"
+                          ],
+                          "description": "The courtesy plan Vitrina staff gave this clinic, while in force; null otherwise. It opens the plan gate (modules can be adopted) and is never billed."
                         }
                       },
                       "required": [
@@ -184997,7 +185021,8 @@
                         "renewal_charge_on",
                         "renewal_cobro",
                         "deactivate_on",
-                        "gift_conversations"
+                        "gift_conversations",
+                        "courtesy"
                       ]
                     }
                   },
