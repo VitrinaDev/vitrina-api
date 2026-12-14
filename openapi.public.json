@@ -54364,6 +54364,21 @@
               null
             ],
             "description": "The link to the agency’s profile; null when `relation` is `provisioned`. `revoked`: nothing is mirrored any more and nothing is re-provisioned automatically."
+          },
+          "sample_source": {
+            "type": "string",
+            "enum": [
+              "workspace",
+              "generic"
+            ],
+            "description": "Sandbox (demo) workspaces only; absent on every real workspace. What the sample figures are drawn from: `workspace` = the workspace’s own conversations, leads and payments with an example spend (no ad account behind a demo), `generic` = the generic sample (no conversation came from an ad yet)."
+          },
+          "sample_invented": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Sandbox only, with `sample_source`: which figures of the Ads answers are invented. `workspace`: `spend`, `impressions`, `clicks` (Meta delivery; conversations, stages and payments are the workspace’s own). `generic`: `all`."
           }
         },
         "required": [

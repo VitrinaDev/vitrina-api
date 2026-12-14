@@ -57748,6 +57748,13 @@ export interface components {
              * @enum {string|null}
              */
             link_status: "active" | "revoked" | null;
+            /**
+             * @description Sandbox (demo) workspaces only; absent on every real workspace. What the sample figures are drawn from: `workspace` = the workspace’s own conversations, leads and payments with an example spend (no ad account behind a demo), `generic` = the generic sample (no conversation came from an ad yet).
+             * @enum {string}
+             */
+            sample_source?: "workspace" | "generic";
+            /** @description Sandbox only, with `sample_source`: which figures of the Ads answers are invented. `workspace`: `spend`, `impressions`, `clicks` (Meta delivery; conversations, stages and payments are the workspace’s own). `generic`: `all`. */
+            sample_invented?: string[];
         };
         AdsConversionSyncCatalog: Record<string, never>;
         AdsMetaPixel: {
