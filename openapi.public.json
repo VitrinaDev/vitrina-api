@@ -423,7 +423,8 @@
                   "provider_not_supported",
                   "too_soon",
                   "return_to_not_allowed",
-                  "agent_notice_nothing_sent"
+                  "agent_notice_nothing_sent",
+                  "dentalink_plan_choice_invalid"
                 ],
                 "description": "The contract: a stable machine code naming the refusal (ADR 0174 §7). Branch on it, never on `message`."
               },
@@ -355207,6 +355208,14 @@
                       "format": "uuid"
                     },
                     "maxItems": 30
+                  },
+                  "dentalink_plan_choice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 80,
+                    "description": "Parallel use with Dentalink (ADR 0189): the Dentalink plan an evolución with no plan lines goes on — one of `choices[].id` from `GET /clinic/patients/{id}/evolucion-destination` (`plan:<id>`, `vendor:<id>` or `general`). Kept on the note so a draft signed later and a correction go to the same plan. Null/absent = the default. Ignored when the note names plan lines or nothing goes to Dentalink; a value not offered for this patient is 422 `dentalink_plan_choice_invalid`."
                   }
                 },
                 "required": [
@@ -355393,6 +355402,14 @@
                   "structured": {
                     "type": "object",
                     "additionalProperties": {}
+                  },
+                  "dentalink_plan_choice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 80,
+                    "description": "Parallel use with Dentalink (ADR 0189): the Dentalink plan an evolución with no plan lines goes on — one of `choices[].id` from `GET /clinic/patients/{id}/evolucion-destination` (`plan:<id>`, `vendor:<id>` or `general`). Kept on the note so a draft signed later and a correction go to the same plan. Null/absent = the default. Ignored when the note names plan lines or nothing goes to Dentalink; a value not offered for this patient is 422 `dentalink_plan_choice_invalid`."
                   }
                 },
                 "additionalProperties": false
@@ -355530,7 +355547,7 @@
       "post": {
         "operationId": "clinic_note_sign_create",
         "summary": "Sign an evolución",
-        "description": "Locks the row forever. Signing an already-signed note 400s rather than re-stamping the signature: the second signer is a person who believes they just signed something. Every call writes a `access_event` row; a call that cannot write its access event fails.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
+        "description": "Locks the row forever. Signing an already-signed note 400s rather than re-stamping the signature: the second signer is a person who believes they just signed something. `dentalink_plan_choice` (optional, parallel use with Dentalink): the plan chosen now; absent = the one the draft kept, else the default. 422 `dentalink_plan_choice_invalid` when that plan is no longer offered for the patient. Every call writes a `access_event` row; a call that cannot write its access event fails.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
         "security": [
           {
             "BearerAuth": []
@@ -355562,6 +355579,30 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "dentalink_plan_choice": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 80,
+                    "description": "Parallel use with Dentalink (ADR 0189): the Dentalink plan an evolución with no plan lines goes on — one of `choices[].id` from `GET /clinic/patients/{id}/evolucion-destination` (`plan:<id>`, `vendor:<id>` or `general`). Kept on the note so a draft signed later and a correction go to the same plan. Null/absent = the default. Ignored when the note names plan lines or nothing goes to Dentalink; a value not offered for this patient is 422 `dentalink_plan_choice_invalid`."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "dentalink_plan_choice": "general"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Evolución",
