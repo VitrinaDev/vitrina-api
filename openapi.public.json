@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.46.0",
+    "version": "24.48.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -144425,6 +144425,7 @@
                       "display_phone": null,
                       "voice_attachable": false,
                       "voice_attach_source": null,
+                      "inbox_tone": null,
                       "created_at": "2026-01-10T13:00:00.000Z",
                       "updated_at": "2026-09-10T13:00:00.000Z"
                     }
@@ -144560,6 +144561,7 @@
                     "display_phone": null,
                     "voice_attachable": false,
                     "voice_attach_source": null,
+                    "inbox_tone": null,
                     "created_at": "2026-01-10T13:00:00.000Z",
                     "updated_at": "2026-09-10T13:00:00.000Z"
                   }
@@ -146787,6 +146789,181 @@
         ]
       }
     },
+    "/messaging-accounts/{id}/inbox-tone": {
+      "patch": {
+        "operationId": "messaging_account_inbox_tone_update",
+        "summary": "Set the colour that marks this account in the inbox",
+        "description": "When a workspace has two or more accounts of the same channel (two WhatsApp numbers, say), each conversation in the inbox names its account with a small colour square. By default the colour is automatic (the order the accounts were connected); this pins one of `blue`, `ember`, `violet`, `red`, `teal`, `slate`, and `null` returns the account to automatic. Every teammate sees the same colour; it changes nothing else. Any other value is refused with a validation error and nothing is saved. The same field can be sent as `inbox_tone` in `PUT /messaging-accounts/{id}`. Answers the account, with `inbox_tone`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "MessagingAccounts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "inbox_tone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "blue",
+                      "ember",
+                      "violet",
+                      "red",
+                      "teal",
+                      "slate",
+                      null
+                    ],
+                    "description": "The colour that marks this account in the inbox when the workspace has two or more accounts of the same channel: one of `blue`, `ember`, `violet`, `red`, `teal`, `slate`, or `null` for automatic (by the order the accounts were connected). Any other value is rejected."
+                  }
+                },
+                "required": [
+                  "inbox_tone"
+                ]
+              },
+              "example": {
+                "inbox_tone": "teal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account, with its `inbox_tone`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "id": "7c1e2d3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+                    "tenant_id": "00000000-0000-4000-8000-000000000001",
+                    "name": "Pacientes",
+                    "kind": "whatsapp_cloud",
+                    "channels": [
+                      "whatsapp"
+                    ],
+                    "config": {
+                      "inbox_tone": "teal"
+                    },
+                    "secrets": {
+                      "access_token": "<redacted>"
+                    },
+                    "enabled": true,
+                    "default_team_id": null,
+                    "assignment_mode": "auto_round_robin",
+                    "assignee_user_ids": [],
+                    "assignee_weights": {},
+                    "assignee_ai_agent_id": null,
+                    "help_center_id": null,
+                    "public_number_id": null,
+                    "display_phone": "+56221234567",
+                    "voice_attachable": false,
+                    "voice_attach_source": null,
+                    "inbox_tone": "teal",
+                    "created_at": "2026-10-01T13:00:00.000Z",
+                    "updated_at": "2026-12-10T13:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "messaging_accounts:write"
+          ]
+        ]
+      }
+    },
     "/messaging-accounts/{id}/email-signature": {
       "get": {
         "operationId": "messaging_account_email_signature_list",
@@ -147305,6 +147482,7 @@
                     "display_phone": "+56221234567",
                     "voice_attachable": false,
                     "voice_attach_source": null,
+                    "inbox_tone": null,
                     "created_at": "2026-10-01T13:00:00.000Z",
                     "updated_at": "2026-12-10T13:00:00.000Z"
                   }
@@ -147467,6 +147645,7 @@
                     "display_phone": "+56221234567",
                     "voice_attachable": false,
                     "voice_attach_source": null,
+                    "inbox_tone": null,
                     "created_at": "2026-10-01T13:00:00.000Z",
                     "updated_at": "2026-12-10T13:00:00.000Z"
                   }

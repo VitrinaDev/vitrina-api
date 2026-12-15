@@ -1579,6 +1579,26 @@ export interface paths {
         patch: operations["messaging_account_ai_until_human_reply_update"];
         trace?: never;
     };
+    "/messaging-accounts/{id}/inbox-tone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set the colour that marks this account in the inbox
+         * @description When a workspace has two or more accounts of the same channel (two WhatsApp numbers, say), each conversation in the inbox names its account with a small colour square. By default the colour is automatic (the order the accounts were connected); this pins one of `blue`, `ember`, `violet`, `red`, `teal`, `slate`, and `null` returns the account to automatic. Every teammate sees the same colour; it changes nothing else. Any other value is refused with a validation error and nothing is saved. The same field can be sent as `inbox_tone` in `PUT /messaging-accounts/{id}`. Answers the account, with `inbox_tone`.
+         */
+        patch: operations["messaging_account_inbox_tone_update"];
+        trace?: never;
+    };
     "/messaging-accounts/{id}/email-signature": {
         parameters: {
             query?: never;
@@ -87175,6 +87195,7 @@ export interface operations {
                      *           "display_phone": null,
                      *           "voice_attachable": false,
                      *           "voice_attach_source": null,
+                     *           "inbox_tone": null,
                      *           "created_at": "2026-01-10T13:00:00.000Z",
                      *           "updated_at": "2026-09-10T13:00:00.000Z"
                      *         }
@@ -87283,6 +87304,7 @@ export interface operations {
                      *         "display_phone": null,
                      *         "voice_attachable": false,
                      *         "voice_attach_source": null,
+                     *         "inbox_tone": null,
                      *         "created_at": "2026-01-10T13:00:00.000Z",
                      *         "updated_at": "2026-09-10T13:00:00.000Z"
                      *       }
@@ -88943,6 +88965,135 @@ export interface operations {
             };
         };
     };
+    messaging_account_inbox_tone_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "inbox_tone": "teal"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @description The colour that marks this account in the inbox when the workspace has two or more accounts of the same channel: one of `blue`, `ember`, `violet`, `red`, `teal`, `slate`, or `null` for automatic (by the order the accounts were connected). Any other value is rejected.
+                     * @enum {string|null}
+                     */
+                    inbox_tone: "blue" | "ember" | "violet" | "red" | "teal" | "slate" | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The account, with its `inbox_tone` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "7c1e2d3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+                     *         "tenant_id": "00000000-0000-4000-8000-000000000001",
+                     *         "name": "Pacientes",
+                     *         "kind": "whatsapp_cloud",
+                     *         "channels": [
+                     *           "whatsapp"
+                     *         ],
+                     *         "config": {
+                     *           "inbox_tone": "teal"
+                     *         },
+                     *         "secrets": {
+                     *           "access_token": "<redacted>"
+                     *         },
+                     *         "enabled": true,
+                     *         "default_team_id": null,
+                     *         "assignment_mode": "auto_round_robin",
+                     *         "assignee_user_ids": [],
+                     *         "assignee_weights": {},
+                     *         "assignee_ai_agent_id": null,
+                     *         "help_center_id": null,
+                     *         "public_number_id": null,
+                     *         "display_phone": "+56221234567",
+                     *         "voice_attachable": false,
+                     *         "voice_attach_source": null,
+                     *         "inbox_tone": "teal",
+                     *         "created_at": "2026-10-01T13:00:00.000Z",
+                     *         "updated_at": "2026-12-10T13:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data?: unknown;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     messaging_account_email_signature_list: {
         parameters: {
             query?: never;
@@ -89219,6 +89370,7 @@ export interface operations {
                      *         "display_phone": "+56221234567",
                      *         "voice_attachable": false,
                      *         "voice_attach_source": null,
+                     *         "inbox_tone": null,
                      *         "created_at": "2026-10-01T13:00:00.000Z",
                      *         "updated_at": "2026-12-10T13:00:00.000Z"
                      *       }
@@ -89343,6 +89495,7 @@ export interface operations {
                      *         "display_phone": "+56221234567",
                      *         "voice_attachable": false,
                      *         "voice_attach_source": null,
+                     *         "inbox_tone": null,
                      *         "created_at": "2026-10-01T13:00:00.000Z",
                      *         "updated_at": "2026-12-10T13:00:00.000Z"
                      *       }
