@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.35.0",
+    "version": "24.36.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -44335,6 +44335,148 @@
         ],
         "additionalProperties": false
       },
+      "ClinicResponsibilities": {
+        "type": "object",
+        "properties": {
+          "whatsapp_connected": {
+            "type": "boolean",
+            "description": "A WhatsApp line is connected and enabled."
+          },
+          "ai_agent_active": {
+            "type": "boolean",
+            "description": "The workspace's AI agent is activated."
+          },
+          "ai_agent_tools": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "book_appointment",
+                "reschedule_appointment",
+                "cancel_appointment",
+                "set_appointment_status",
+                "handoff"
+              ]
+            },
+            "description": "The appointment tools the AI agents the reply path reaches have on (`handoff` is always on with an active agent)."
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "answer_patients",
+                    "book",
+                    "remind",
+                    "confirm",
+                    "reschedule",
+                    "cancel",
+                    "rebook_missed",
+                    "quote_followup",
+                    "pending_treatment",
+                    "checkup",
+                    "collection",
+                    "post_atencion",
+                    "notice_unreached",
+                    "no_appointment",
+                    "lost_lead_calls"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "description": "The job, in Spanish («Confirmar citas»)."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Who does it and what happens next, in Spanish."
+                },
+                "done_by": {
+                  "type": "string",
+                  "enum": [
+                    "ai_agent",
+                    "automation",
+                    "reception",
+                    "nobody"
+                  ],
+                  "description": "Who does it in this workspace right now."
+                },
+                "active": {
+                  "type": "boolean",
+                  "description": "The automatic part (the AI agent, the automation, the call list) is running."
+                },
+                "why_inactive": {
+                  "type": "string",
+                  "enum": [
+                    "no_whatsapp",
+                    "paused",
+                    "blocked",
+                    "no_agent",
+                    "tool_off"
+                  ],
+                  "description": "Why it is not automatic: `no_whatsapp` = no channel its automation writes through reaches a patient (no WhatsApp line and no e-mail fallback; for the AI agent, no customer channel), `paused` = switched off in Automatizaciones, `blocked` = on but unable to run (`note` says why), `no_agent` = no active AI agent, `tool_off` = the AI agent has this tool off. A reminder or recall that goes by e-mail only stays active and says so in `note`."
+                },
+                "note": {
+                  "type": "string",
+                  "description": "The automation's own sentence when it is paused or blocked, or «Sin WhatsApp: …» when it writes by e-mail only."
+                },
+                "falls_to": {
+                  "type": "object",
+                  "properties": {
+                    "list_key": {
+                      "type": "string",
+                      "description": "The call list automation (`builtin.clinic_calls.<reason>`)."
+                    },
+                    "list_title": {
+                      "type": "string",
+                      "description": "Its name in Tareas › Llamadas."
+                    },
+                    "href_key": {
+                      "type": "string",
+                      "description": "The call reason of its calls (`GET /tasks/reasons`): what to open Tareas › Llamadas on."
+                    },
+                    "active": {
+                      "type": "boolean",
+                      "description": "The list is creating calls."
+                    }
+                  },
+                  "required": [
+                    "list_key",
+                    "list_title",
+                    "href_key",
+                    "active"
+                  ],
+                  "description": "The call list it lands in when the automatic part does not close it."
+                },
+                "open_count": {
+                  "type": "integer",
+                  "description": "People waiting in that call list right now."
+                },
+                "workflow_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "The automation that does it (or would), in Automatizaciones."
+                }
+              },
+              "required": [
+                "key",
+                "title",
+                "description",
+                "done_by",
+                "active"
+              ]
+            }
+          }
+        },
+        "required": [
+          "whatsapp_connected",
+          "ai_agent_active",
+          "ai_agent_tools",
+          "jobs"
+        ]
+      },
       "ClinicAgendaFeedScheduleException": {
         "type": [
           "object",
@@ -44694,11 +44836,39 @@
               "moved": {
                 "type": "boolean",
                 "description": "A MOVE, not an anulación: Dentalink moved the cita to another hour («Cambio de fecha»). The screens say «Reagendada» and no count takes it as cancelled."
+              },
+              "via": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "ai_agent",
+                  "patient_link",
+                  "reminder_reply",
+                  "staff_phone",
+                  "staff_whatsapp",
+                  "staff_in_person",
+                  "staff",
+                  "automation",
+                  "vendor",
+                  null
+                ],
+                "description": "The door it was cancelled through: `ai_agent` (the AI agent, asked in a conversation), `patient_link` (the patient on her own link), `reminder_reply` (she answered the reminder), `staff_phone` / `staff_whatsapp` / `staff_in_person` (the desk, saying how she told them), `staff` (the desk, channel not said), `automation` (an automation, or a reservation whose abono never came), `vendor` (cancelled in the clinic's own system: Dentalink, Medilink, Reservo). Citas cancelled before it was recorded are derived from their history; null when unknown."
+              },
+              "via_channel": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "With `via: ai_agent`, the conversation's channel (`whatsapp`, `instagram`, `web`…); null otherwise."
               }
             },
             "required": [
               "by",
-              "reason"
+              "reason",
+              "via",
+              "via_channel"
             ]
           },
           "service": {
@@ -45408,10 +45578,29 @@
                 "actor"
               ]
             }
+          },
+          "reschedules": {
+            "type": "object",
+            "properties": {
+              "this_appointment": {
+                "type": "integer",
+                "description": "How many times THIS cita was moved to another hour, across the rows its moves made (a Dentalink «Cambio de fecha» counts once)."
+              },
+              "patient_12m": {
+                "type": "integer",
+                "description": "How many times the cita's patient moved citas that start in the last 12 months (future ones included)."
+              }
+            },
+            "required": [
+              "this_appointment",
+              "patient_12m"
+            ],
+            "description": "Reschedule counts: a change of the hour is one move, however many fields it changed together."
           }
         },
         "required": [
-          "entries"
+          "entries",
+          "reschedules"
         ]
       },
       "ClinicCampaignOverbookSetting": {
@@ -130458,6 +130647,10 @@
                         },
                         "additionalProperties": false
                       },
+                      "voice_note_initiative": {
+                        "type": "boolean",
+                        "description": "«Puede empezar con una nota de voz». Default false. With `voice_note` on and a voice chosen, the agent may also send a synthesized voice note when the customer wrote text, not only to answer a customer's voice note. Every other limit stays (WhatsApp and Instagram only, about 20 seconds, no prices, addresses, hours or capacities, one voice note per turn), plus at most one such note per conversation per 24 hours. Read always returns it."
+                      },
                       "opening_marks": {
                         "type": "string",
                         "enum": [
@@ -130847,6 +131040,10 @@
                               "additionalProperties": false,
                               "description": "«Voz para notas de voz» (#6021): the ElevenLabs voice the agent's synthesized voice notes use, with its lexicon. Off by default. Read always returns every field."
                             },
+                            "voice_note_initiative": {
+                              "type": "boolean",
+                              "description": "«Puede empezar con una nota de voz». Default false. With `voice_note` on and a voice chosen, the agent may also send a synthesized voice note when the customer wrote text, not only to answer a customer's voice note. Every other limit stays (WhatsApp and Instagram only, about 20 seconds, no prices, addresses, hours or capacities, one voice note per turn), plus at most one such note per conversation per 24 hours. Read always returns it."
+                            },
                             "opening_marks": {
                               "type": "string",
                               "enum": [
@@ -130997,6 +131194,10 @@
                               "additionalProperties": false,
                               "description": "«Voz para notas de voz» (#6021): the ElevenLabs voice the agent's synthesized voice notes use, with its lexicon. Off by default. Read always returns every field."
                             },
+                            "voice_note_initiative": {
+                              "type": "boolean",
+                              "description": "«Puede empezar con una nota de voz». Default false. With `voice_note` on and a voice chosen, the agent may also send a synthesized voice note when the customer wrote text, not only to answer a customer's voice note. Every other limit stays (WhatsApp and Instagram only, about 20 seconds, no prices, addresses, hours or capacities, one voice note per turn), plus at most one such note per conversation per 24 hours. Read always returns it."
+                            },
                             "opening_marks": {
                               "type": "string",
                               "enum": [
@@ -131088,6 +131289,7 @@
                         },
                         "lexicon": []
                       },
+                      "voice_note_initiative": false,
                       "opening_marks": "inherit",
                       "register": "inherit"
                     },
@@ -131097,6 +131299,7 @@
                       "urgency_slots": true,
                       "specialist_fallback": false,
                       "silent_handoff": true,
+                      "voice_note_initiative": true,
                       "opening_marks": "inherit",
                       "register": "inherit"
                     },
@@ -141332,6 +141535,7 @@
                         "workflows:read",
                         "workflows:write",
                         "workflows:activate",
+                        "team_notices:write",
                         "followups:read",
                         "followups:write",
                         "followups:manage",
@@ -141481,7 +141685,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 226
+                    "maxItems": 227
                   },
                   "expires_at": {
                     "type": [
@@ -326292,7 +326496,19 @@
                                 "13:00"
                               ]
                             ],
-                            "overbook_limit": 1
+                            "overbook_limit": 1,
+                            "resource_windows": [
+                              {
+                                "from": "09:00",
+                                "to": "11:00",
+                                "resource_id": "7c1e0d2a-4b5f-4a6e-9d3c-2f1b8a9e0c11"
+                              },
+                              {
+                                "from": "11:00",
+                                "to": "13:00",
+                                "resource_id": "7c1e0d2a-4b5f-4a6e-9d3c-2f1b8a9e0c12"
+                              }
+                            ]
                           }
                         ],
                         "prev_open": "2026-09-23",
@@ -343751,6 +343967,167 @@
         ]
       }
     },
+    "/clinic/responsibilities": {
+      "get": {
+        "operationId": "clinic_responsibilities_list",
+        "summary": "«Lo hace la IA / te toca a ti»: who does each front-desk job",
+        "description": "For each job of the front desk — answer patients, book, remind, confirm, reschedule, cancel, recover missed citas, follow up presupuestos, treatments without a cita, controles, cobranza, after the visit, notices that did not arrive, people who asked and did not book, lost leads — who does it in this workspace right now (`done_by`: `ai_agent`, `automation`, `reception`, `nobody`), whether its automatic part runs (`active`, else `why_inactive`), and the call list in Tareas › Llamadas it falls into (`falls_to`, with `open_count`). Composed from what Automatizaciones, the WhatsApp line and the AI agent's tools already say; a job whose automation the workspace does not have is left out. Read-only. Requires `clinic:read`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Clinic Agenda"
+        ],
+        "responses": {
+          "200": {
+            "description": "Who does each job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicResponsibilities"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$",
+                      "description": "The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.",
+                      "example": "CLP"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "whatsapp_connected": true,
+                    "ai_agent_active": true,
+                    "ai_agent_tools": [
+                      "book_appointment",
+                      "cancel_appointment",
+                      "handoff"
+                    ],
+                    "jobs": [
+                      {
+                        "key": "book",
+                        "title": "Agendar citas",
+                        "description": "La IA busca horas y agenda la cita en la conversación. Lo que no puede resolver pasa al equipo en Conversaciones.",
+                        "done_by": "ai_agent",
+                        "active": true
+                      },
+                      {
+                        "key": "confirm",
+                        "title": "Confirmar citas",
+                        "description": "El recordatorio le pide confirmar por WhatsApp; si no responde, pasa a Recepción en Llamadas › Confirmar citas.",
+                        "done_by": "automation",
+                        "active": true,
+                        "workflow_id": "0b9c6f1e-6a2d-4c51-9a77-2f6c1d3e4a10",
+                        "falls_to": {
+                          "list_key": "builtin.clinic_calls.confirm_appointment",
+                          "list_title": "Confirmar citas",
+                          "href_key": "confirm_appointment",
+                          "active": true
+                        },
+                        "open_count": 4
+                      },
+                      {
+                        "key": "reschedule",
+                        "title": "Cambiar la hora de una cita",
+                        "description": "Recepción cambia la hora desde la Agenda.",
+                        "done_by": "reception",
+                        "active": false,
+                        "why_inactive": "tool_off"
+                      },
+                      {
+                        "key": "collection",
+                        "title": "Cobranza",
+                        "description": "Cuando el paciente tiene una deuda vencida. Nadie lo hace ahora: la lista «Cobranza» está apagada en Automatizaciones.",
+                        "done_by": "nobody",
+                        "active": false,
+                        "why_inactive": "paused",
+                        "workflow_id": "0b9c6f1e-6a2d-4c51-9a77-2f6c1d3e4a11",
+                        "falls_to": {
+                          "list_key": "builtin.clinic_calls.collection",
+                          "list_title": "Cobranza",
+                          "href_key": "collection",
+                          "active": false
+                        },
+                        "open_count": 0
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-connected-app": "pseudonym",
+        "x-required-scopes": [
+          [
+            "clinic:read"
+          ]
+        ]
+      }
+    },
     "/clinic/appointments/{id}": {
       "get": {
         "operationId": "clinic_appointment_get",
@@ -344015,6 +344392,15 @@
                     ],
                     "description": "`cancelled` only: who called the cita off. `patient` (she phoned or wrote to cancel) records a patient cancellation and sends NO notice, whatever `notify_patient` says: she already knows. `clinic` follows `notify_patient`."
                   },
+                  "via": {
+                    "type": "string",
+                    "enum": [
+                      "staff_phone",
+                      "staff_whatsapp",
+                      "staff_in_person"
+                    ],
+                    "description": "`cancelled` only: how the patient told the desk — `staff_phone` (she phoned), `staff_whatsapp` (she wrote on WhatsApp and a person answered), `staff_in_person` (she said so at the desk). Stored on the cita as `cancellation.via`; absent = `staff` (the desk, channel not said)."
+                  },
                   "notify_patient": {
                     "type": "boolean",
                     "description": "`cancelled` only: tell the patient that the hour was called off, through the one reach policy: WhatsApp, else e-mail, else a call in Tareas › Llamadas; a cancel less than 24 h before the cita also asks reception to phone. The answer carries `patient_notice: {sent, reason, channel, call}`; a notice that could not go out never fails the cancel. A CONNECTED APP (Claude, ChatGPT…) notifies only when it sets this to true AND holds `messages:send` (the «Mensajes a clientes» permission); otherwise nothing is sent and the answer says why in `patient_notice.withheld`."
@@ -344023,8 +344409,9 @@
                 "additionalProperties": false
               },
               "example": {
-                "cancelled_by": "clinic",
-                "reason": "Profesional con licencia",
+                "cancelled_by": "patient",
+                "via": "staff_phone",
+                "reason": "Avisó que está enferma",
                 "notify_patient": false
               }
             }
@@ -344094,8 +344481,10 @@
                     },
                     "resource": null,
                     "cancellation": {
-                      "by": "clinic",
-                      "reason": "Profesional con licencia"
+                      "by": "patient",
+                      "reason": "Avisó que está enferma",
+                      "via": "staff_phone",
+                      "via_channel": null
                     },
                     "service": null,
                     "motivo": null,
@@ -344228,7 +344617,7 @@
       "get": {
         "operationId": "clinic_agenda_feed_list",
         "summary": "Agenda for a window, any engine, by professional and branch",
-        "description": "Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason} or null) is set on a cancelled cita: who called it off and why; `cancellation.moved` marks a cita Dentalink moved to another hour, and `legend_key` is then `moved` (otherwise `visit_state.key`). With `include=schedule_exceptions` (opt-in; absent, none are returned), the window's native bloqueos (vacaciones, licencia, congreso, bloqueo) come back as rows with `kind: block` and `schedule_exception` set ({id, kind, reason, applies_to, professional_id, location_id, resource_id, starts_at, ends_at, removable}); `starts_at`/`ends_at` of the row are clipped to the window. `applies_to` `clinic` covers every lane, `location` every lane of that sucursal, `professional` her lane, `resource` that box. `removable` = the caller may remove it with `DELETE /clinic/exceptions/{id}`. They follow the professional, sucursal and box filters, and are left out when `kind` excludes `block`, `status` excludes `confirmed`, or an origin or diagnosis filter is set. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without `clinic_money:read`. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace draws them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, resolved: the clinic's pick, else `clinic` when its estados came from a vendor with their colours, else `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».",
+        "description": "Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason, via, via_channel} or null) is set on a cancelled cita: who called it off, why, and the door it was cancelled through (`via`: ai_agent, patient_link, reminder_reply, staff_phone, staff_whatsapp, staff_in_person, staff, automation, vendor; null when unknown; `via_channel` is the conversation channel when `ai_agent`); `cancelled_via=` (CSV) keeps only citas cancelled through those doors; `cancellation.moved` marks a cita Dentalink moved to another hour, and `legend_key` is then `moved` (otherwise `visit_state.key`). With `include=schedule_exceptions` (opt-in; absent, none are returned), the window's native bloqueos (vacaciones, licencia, congreso, bloqueo) come back as rows with `kind: block` and `schedule_exception` set ({id, kind, reason, applies_to, professional_id, location_id, resource_id, starts_at, ends_at, removable}); `starts_at`/`ends_at` of the row are clipped to the window. `applies_to` `clinic` covers every lane, `location` every lane of that sucursal, `professional` her lane, `resource` that box. `removable` = the caller may remove it with `DELETE /clinic/exceptions/{id}`. They follow the professional, sucursal and box filters, and are left out when `kind` excludes `block`, `status` excludes `confirmed`, or an origin or diagnosis filter is set. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without `clinic_money:read`. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace draws them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, resolved: the clinic's pick, else `clinic` when its estados came from a vendor with their colours, else `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».",
         "security": [
           {
             "BearerAuth": []
@@ -344356,6 +344745,31 @@
             },
             "required": false,
             "name": "diagnosis",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ai_agent",
+                  "patient_link",
+                  "reminder_reply",
+                  "staff_phone",
+                  "staff_whatsapp",
+                  "staff_in_person",
+                  "staff",
+                  "automation",
+                  "vendor"
+                ]
+              },
+              "minItems": 1,
+              "description": "CSV of doors: only CANCELLED citas whose `cancellation.via` is one of them (`ai_agent`, `patient_link`, `reminder_reply`, `staff_phone`, `staff_whatsapp`, `staff_in_person`, `staff`, `automation`, `vendor`). A cita whose door is unknown never passes."
+            },
+            "required": false,
+            "description": "CSV of doors: only CANCELLED citas whose `cancellation.via` is one of them (`ai_agent`, `patient_link`, `reminder_reply`, `staff_phone`, `staff_whatsapp`, `staff_in_person`, `staff`, `automation`, `vendor`). A cita whose door is unknown never passes.",
+            "name": "cancelled_via",
             "in": "query"
           },
           {
@@ -345014,7 +345428,7 @@
       "get": {
         "operationId": "clinic_agenda_days_list",
         "summary": "Agenda days: open or closed, hours and patients per day",
-        "description": "Per day of `[from, to)` (`to` EXCLUSIVE, at most 62 days): `open` and `windows` (open hours as `HH:MM` pairs; null = no hours known) for the clinic (`clinic`) and each active professional (`professionals`, each with `overbook_limit`: how many citas she may hold over her hours at once that day — her horario's «Sobrecupo», 0 = none, and the agenda draws her sobrecupo lane only above 0). A day is closed on a feriado or when nobody's horario in force covers it after bloqueos and vacaciones: the same sources the slot scan reads. The day's own `open` / `windows` are the SCOPE's: the professionals in `professional_id` (CSV of Vitrina uuids; open when any of them works) or the clinic. `prev_open` / `next_open` name the nearest open day in scope (14 days at most). `patients` counts the day's distinct patients with a standing cita, `new` (a first visit) and `returning`. Never calls the clinic API. `vendor_load` (parallel use with Dentalink only, else null): how fresh the window's agenda is with Dentalink, the same object as `GET /clinic/agenda/vendor-load` — read-only here; the client asks for the read with `POST /clinic/agenda/vendor-load`.",
+        "description": "Per day of `[from, to)` (`to` EXCLUSIVE, at most 62 days): `open` and `windows` (open hours as `HH:MM` pairs; null = no hours known) for the clinic (`clinic`) and each active professional (`professionals`, each with `overbook_limit`: how many citas she may hold over her hours at once that day — her horario's «Sobrecupo», 0 = none, and the agenda draws her sobrecupo lane only above 0, and `resource_windows`: her hours that day cut by the box her horario places her in, `{from, to, resource_id}` — what «Por box» shades; empty when she does not work the day or her hours are not known). A day is closed on a feriado or when nobody's horario in force covers it after bloqueos and vacaciones: the same sources the slot scan reads. The day's own `open` / `windows` are the SCOPE's: the professionals in `professional_id` (CSV of Vitrina uuids; open when any of them works) or the clinic. `prev_open` / `next_open` name the nearest open day in scope (14 days at most). `patients` counts the day's distinct patients with a standing cita, `new` (a first visit) and `returning`. Never calls the clinic API. `vendor_load` (parallel use with Dentalink only, else null): how fresh the window's agenda is with Dentalink, the same object as `GET /clinic/agenda/vendor-load` — read-only here; the client asks for the read with `POST /clinic/agenda/vendor-load`.",
         "security": [
           {
             "BearerAuth": []
@@ -345127,7 +345541,19 @@
                                 "13:00"
                               ]
                             ],
-                            "overbook_limit": 1
+                            "overbook_limit": 1,
+                            "resource_windows": [
+                              {
+                                "from": "09:00",
+                                "to": "11:00",
+                                "resource_id": "7c1e0d2a-4b5f-4a6e-9d3c-2f1b8a9e0c11"
+                              },
+                              {
+                                "from": "11:00",
+                                "to": "13:00",
+                                "resource_id": "7c1e0d2a-4b5f-4a6e-9d3c-2f1b8a9e0c12"
+                              }
+                            ]
                           }
                         ],
                         "prev_open": "2026-09-23",
@@ -347058,7 +347484,7 @@
       "get": {
         "operationId": "clinic_agenda_appointment_history_list",
         "summary": "A cita's «Historial de cambios»",
-        "description": "Who created the cita and from which door (`staff` in the agenda, the patient `online`, the AI agent in a conversation, an `import`, the clinic’s system), then every move (from → to), estado, profesional, box, sucursal, modalidad and comment change and the cancellation with its reason — each with who and when. WHAT changed is recorded by the database whatever wrote it; WHO is the request’s own audit row, the patient’s reminder reply, or `unknown` (never guessed). Oldest first. Read-only. Requires `clinic:read`.",
+        "description": "Who created the cita and from which door (`staff` in the agenda, the patient `online`, the AI agent in a conversation, an `import`, the clinic’s system), then every move (from → to), estado, profesional, box, sucursal, modalidad and comment change and the cancellation with its reason — each with who and when. WHAT changed is recorded by the database whatever wrote it; WHO is the request’s own audit row, the patient’s reminder reply, or `unknown` (never guessed). Oldest first. `reschedules` counts the moves to another hour: `this_appointment` (this cita, across the rows its moves made) and `patient_12m` (every cita of the same patient starting in the last 12 months). Read-only. Requires `clinic:read`.",
         "security": [
           {
             "BearerAuth": []
@@ -347129,7 +347555,11 @@
                           "via": "agenda"
                         }
                       }
-                    ]
+                    ],
+                    "reschedules": {
+                      "this_appointment": 1,
+                      "patient_12m": 3
+                    }
                   }
                 }
               }
@@ -411846,6 +412276,7 @@
                         "workflows:read",
                         "workflows:write",
                         "workflows:activate",
+                        "team_notices:write",
                         "followups:read",
                         "followups:write",
                         "followups:manage",
@@ -646934,6 +647365,325 @@
         ]
       }
     },
+    "/team-notices": {
+      "post": {
+        "operationId": "team_notices_create",
+        "summary": "Send a notice to people on the team",
+        "description": "Tells members of THIS workspace something: by member id, by role (a built-in tier or a custom role) or by team, on the bell (`bell`), the phone (`push`) or e-mail (`email`). Default channels `[\"bell\", \"push\"]`. Each person receives it according to their own notification choices for «Avisos de tu equipo»; a channel they turned off is not sent. The recipients are always members, resolved by the server: never a customer, a phone number or an address. The caller is never notified of their own notice.\n\n`link` makes the notice open a record (`conversation`, `contact`, `lead`, `appointment`); it must be one the caller can read (the read scope of its kind and the caller’s row visibility), else `404`.\n\nAnswers who received it and on which channels (`delivered`), and who did not and why (`skipped`). At most 30 notices per caller per hour (`429 RATE_LIMITED`, `details.retry_after_s`) and 200 people per notice. Every notice is audited.\n\nRequires `team_notices:write` (owners and admins by default). A connected app reaches it only through its own write pack «Avisos al equipo», off unless the person connecting turns it on.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "TeamNotices"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "member_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "maxItems": 50,
+                        "description": "Members of this workspace, by user id (`GET /memberships`)."
+                      },
+                      "roles": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 10,
+                        "description": "Every active member holding one of these roles: a built-in tier (`owner`, `admin`, `supervisor`, `agent`, `marketing`, `accountant`) or a custom role id (`GET /roles`)."
+                      },
+                      "team_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "maxItems": 10,
+                        "description": "Every member of these teams (`GET /teams`)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120,
+                    "description": "One line: the bell row, the push title, the e-mail subject."
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "description": "The notice. Plain text; shown as written."
+                  },
+                  "channels": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "bell",
+                        "push",
+                        "email"
+                      ]
+                    },
+                    "minItems": 1,
+                    "description": "Where it goes: `bell` (Vitrina), `push` (the phone), `email`. Default `[\"bell\", \"push\"]`. Each person's own notification choices for «Avisos de tu equipo» still apply."
+                  },
+                  "link": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "conversation",
+                          "contact",
+                          "lead",
+                          "appointment"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id"
+                    ],
+                    "additionalProperties": false,
+                    "description": "A record the notice opens. It must be one the caller can read (the read scope of its kind and the caller's row visibility), else 404."
+                  }
+                },
+                "required": [
+                  "to",
+                  "title",
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "to": {
+                  "roles": [
+                    "owner",
+                    "admin"
+                  ]
+                },
+                "title": "Paciente molesto en recepción",
+                "body": "La paciente de las 11:00 lleva 20 minutos esperando y pide hablar con administración.",
+                "channels": [
+                  "bell",
+                  "push"
+                ],
+                "link": {
+                  "kind": "conversation",
+                  "id": "3c8f5a10-0000-4000-8000-000000000001"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Who received it, and who did not",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "delivered": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "member_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "channels": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "bell",
+                                    "push",
+                                    "email"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "member_id",
+                              "channels"
+                            ]
+                          }
+                        },
+                        "skipped": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "member_id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "not_a_member",
+                                  "is_sender",
+                                  "channels_off",
+                                  "not_delivered"
+                                ],
+                                "description": "`not_a_member`: the id is not a member of this workspace. `is_sender`: the caller is never told about their own notice. `channels_off`: the person turned off every chosen channel for «Avisos de tu equipo». `not_delivered`: nothing went out (no phone with notifications on, no e-mail on the account, or the send failed)."
+                              }
+                            },
+                            "required": [
+                              "member_id",
+                              "reason"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "delivered",
+                        "skipped"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "delivered": [
+                      {
+                        "member_id": "6f1c2a40-0000-4000-8000-000000000001",
+                        "channels": [
+                          "bell",
+                          "push"
+                        ]
+                      },
+                      {
+                        "member_id": "6f1c2a40-0000-4000-8000-000000000002",
+                        "channels": [
+                          "bell"
+                        ]
+                      }
+                    ],
+                    "skipped": [
+                      {
+                        "member_id": "6f1c2a40-0000-4000-8000-000000000003",
+                        "reason": "channels_off"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "x-required-scopes": [
+          [
+            "team_notices:write"
+          ]
+        ]
+      }
+    },
     "/digest/config": {
       "get": {
         "operationId": "digest_config_list",
@@ -669443,7 +670193,8 @@
                     "maxLength": 240
                   },
                   "agenda_online": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "«Agenda online»: patients may book this professional on their own (the AI agent, booking pages). Off = only the clinic's team books them; reception always sees them. Absent = true, as the «Nuevo profesional» form."
                   },
                   "intervalo_minutes": {
                     "type": [
@@ -675950,6 +676701,15 @@
                       "clinic"
                     ],
                     "description": "`cancelled` only: who called the cita off. `patient` (she phoned or wrote to cancel) records a patient cancellation and sends NO notice, whatever `notify_patient` says: she already knows. `clinic` follows `notify_patient`."
+                  },
+                  "via": {
+                    "type": "string",
+                    "enum": [
+                      "staff_phone",
+                      "staff_whatsapp",
+                      "staff_in_person"
+                    ],
+                    "description": "`cancelled` only: how the patient told the desk — `staff_phone` (she phoned), `staff_whatsapp` (she wrote on WhatsApp and a person answered), `staff_in_person` (she said so at the desk). Stored on the cita as `cancellation.via`; absent = `staff` (the desk, channel not said)."
                   },
                   "notify_patient": {
                     "type": "boolean",
