@@ -64213,6 +64213,8 @@ export interface components {
                 appointment: number | null;
                 attended: number | null;
                 close: number | null;
+                /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
+                paying_patient?: number | null;
             };
             /** @description Payments credited to the entity (CLP). Cash only. */
             cash: number | null;
@@ -64261,6 +64263,140 @@ export interface components {
              */
             unmapped?: true;
         };
+        AdsReportBranch: {
+            spend: number | null;
+            /** @description Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0. */
+            funnel: {
+                conversations: number | null;
+                replied: number | null;
+                appointments: number | null;
+                attended: number | null;
+                closes: number | null;
+            };
+            cost_per: {
+                conversation: number | null;
+                appointment: number | null;
+                attended: number | null;
+                close: number | null;
+                /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
+                paying_patient?: number | null;
+            };
+            /** @description Payments credited to the entity (CLP). Cash only. */
+            cash: number | null;
+            /** @description cash ÷ spend. `null` when no payment was recorded in the period (see `cash_recorded`) — the return is unknown then, never 0×. */
+            return: number | null;
+            /** @description The recorded value of the accepted presupuestos / closed sales of the conversations the entity opened (CLP) — pipeline, never cash. `null` = unknown. */
+            accepted_value?: number | null;
+            /** @description How many accepted presupuestos / closed sales `accepted_value` is. Totals and campaign rows: the engine-credited list Resumen sums. */
+            accepted_count?: number | null;
+            /** @description D60 · «Con diagnóstico»: people whose conversation the entity opened and who got a presupuesto presented. Absent = unknown. */
+            diagnosed?: number | null;
+            /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
+            accepted_return?: number | null;
+            patient_return?: components["schemas"]["AdsPatientReturn"];
+            /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
+            collected?: {
+                amount: number;
+                /** @description Of `amount`, recorded by the clinic software. */
+                software: number;
+                /** @description Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once. */
+                bank: number;
+            } | null;
+            /** @description «Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio. */
+            collected_return?: number | null;
+            /** @description Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s. */
+            meta: {
+                conversations_started: number | null;
+                cost_per_conversation: number | null;
+            };
+            /** @description Platform id; `null` for the unmapped bucket. */
+            external_id: string | null;
+            /** @enum {string} */
+            level: "campaign" | "ad_set" | "ad";
+            name: string;
+            /** @description An ad’s ad set / an ad set’s campaign; `null` for a campaign. */
+            parent: {
+                external_id: string | null;
+                name: string | null;
+            } | null;
+            thumbnail_url: string | null;
+            /** @description Daily spend, oldest first; `null` unread. */
+            spark: number[] | null;
+            /**
+             * @description Ads that opened conversations but have no row at this level yet.
+             * @enum {boolean}
+             */
+            unmapped?: true;
+            /** @description `view=tree`: the rows one level down (an ad set’s ads). */
+            children?: components["schemas"]["AdsReportRow"][];
+        };
+        AdsReportTreeRow: {
+            spend: number | null;
+            /** @description Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0. */
+            funnel: {
+                conversations: number | null;
+                replied: number | null;
+                appointments: number | null;
+                attended: number | null;
+                closes: number | null;
+            };
+            cost_per: {
+                conversation: number | null;
+                appointment: number | null;
+                attended: number | null;
+                close: number | null;
+                /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
+                paying_patient?: number | null;
+            };
+            /** @description Payments credited to the entity (CLP). Cash only. */
+            cash: number | null;
+            /** @description cash ÷ spend. `null` when no payment was recorded in the period (see `cash_recorded`) — the return is unknown then, never 0×. */
+            return: number | null;
+            /** @description The recorded value of the accepted presupuestos / closed sales of the conversations the entity opened (CLP) — pipeline, never cash. `null` = unknown. */
+            accepted_value?: number | null;
+            /** @description How many accepted presupuestos / closed sales `accepted_value` is. Totals and campaign rows: the engine-credited list Resumen sums. */
+            accepted_count?: number | null;
+            /** @description D60 · «Con diagnóstico»: people whose conversation the entity opened and who got a presupuesto presented. Absent = unknown. */
+            diagnosed?: number | null;
+            /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
+            accepted_return?: number | null;
+            patient_return?: components["schemas"]["AdsPatientReturn"];
+            /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
+            collected?: {
+                amount: number;
+                /** @description Of `amount`, recorded by the clinic software. */
+                software: number;
+                /** @description Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once. */
+                bank: number;
+            } | null;
+            /** @description «Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio. */
+            collected_return?: number | null;
+            /** @description Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s. */
+            meta: {
+                conversations_started: number | null;
+                cost_per_conversation: number | null;
+            };
+            /** @description Platform id; `null` for the unmapped bucket. */
+            external_id: string | null;
+            /** @enum {string} */
+            level: "campaign" | "ad_set" | "ad";
+            name: string;
+            /** @description An ad’s ad set / an ad set’s campaign; `null` for a campaign. */
+            parent: {
+                external_id: string | null;
+                name: string | null;
+            } | null;
+            thumbnail_url: string | null;
+            /** @description Daily spend, oldest first; `null` unread. */
+            spark: number[] | null;
+            /**
+             * @description Ads that opened conversations but have no row at this level yet.
+             * @enum {boolean}
+             */
+            unmapped?: true;
+            /** @description `view=tree`: the rows one level down (a campaign’s ad sets, each with its ads; an ad set’s ads). Absent on a leaf and in `flat`. */
+            children?: components["schemas"]["AdsReportBranch"][];
+        };
         AdsReport: {
             /** @enum {string} */
             level: "campaign" | "ad_set" | "ad";
@@ -64270,7 +64406,7 @@ export interface components {
                 to: string;
             };
             coverage?: components["schemas"]["AdsCoverage"];
-            rows: components["schemas"]["AdsReportRow"][];
+            rows: components["schemas"]["AdsReportTreeRow"][];
             /** @description «Sin anuncio»: the period’s conversations with no ad behind them. `null` = unknown. */
             tail: {
                 /** @enum {string} */
@@ -64292,6 +64428,8 @@ export interface components {
                     appointment: number | null;
                     attended: number | null;
                     close: number | null;
+                    /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
+                    paying_patient?: number | null;
                 };
                 /** @description Payments credited to the entity (CLP). Cash only. */
                 cash: number | null;
@@ -64386,6 +64524,8 @@ export interface components {
                     appointment: number | null;
                     attended: number | null;
                     close: number | null;
+                    /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
+                    paying_patient?: number | null;
                 };
                 /** @description Payments credited to the entity (CLP). Cash only. */
                 cash: number | null;
@@ -318447,8 +318587,14 @@ export interface operations {
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
                 sample?: "1" | "true";
-                /** @description Campaña, conjunto (ad set) or anuncio. Default `campaign`. */
+                /** @description Campaña, conjunto (ad set) or anuncio. Default `campaign`. With `view=tree` it is the level the tree starts at. */
                 level?: "campaign" | "ad_set" | "ad";
+                /** @description `flat` (default): the rows of `level`. `tree`: the rows of `level`, each with its `children` one level down, to the ad (campaign ▸ ad set ▸ ad). Every node carries exactly the figures of the same row in the flat view of its level; `totals` are the flat totals of `level`. A row whose parent has no row one level up hangs under that level’s unmapped row. */
+                view?: "flat" | "tree";
+                /** @description Sort the rows by any figure of the row, named by its path: `spend`, `name`, `funnel.appointments`, `cost_per.appointment`, `patient_return.value`, `meta.conversations_started`… In a tree each level’s siblings sort among themselves. Unknown values and the unmapped row go last in both directions; ties sort by name. Absent: by spend, highest first. */
+                sort?: string;
+                /** @description Direction of `sort`. Default `desc`. */
+                dir?: "asc" | "desc";
             };
             header?: never;
             path?: never;
@@ -318692,8 +318838,16 @@ export interface operations {
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
                 sample?: "1" | "true";
-                /** @description Campaña, conjunto (ad set) or anuncio. Default `campaign`. */
+                /** @description Campaña, conjunto (ad set) or anuncio. Default `campaign`. With `view=tree` it is the level the tree starts at. */
                 level?: "campaign" | "ad_set" | "ad";
+                /** @description `flat` (default): the rows of `level`. `tree`: the rows of `level`, each with its `children` one level down, to the ad (campaign ▸ ad set ▸ ad). Every node carries exactly the figures of the same row in the flat view of its level; `totals` are the flat totals of `level`. A row whose parent has no row one level up hangs under that level’s unmapped row. */
+                view?: "flat" | "tree";
+                /** @description Sort the rows by any figure of the row, named by its path: `spend`, `name`, `funnel.appointments`, `cost_per.appointment`, `patient_return.value`, `meta.conversations_started`… In a tree each level’s siblings sort among themselves. Unknown values and the unmapped row go last in both directions; ties sort by name. Absent: by spend, highest first. */
+                sort?: string;
+                /** @description Direction of `sort`. Default `desc`. */
+                dir?: "asc" | "desc";
+                /** @description With `view=tree`: the open nodes, as comma-separated `<level>:<external_id>` (`<level>:unmapped` for the unmapped row), so the file holds the rows on screen: the root rows plus the children of each open node. Absent: every node is open. */
+                expanded?: string;
                 /** @description `csv`: `;`-separated, Spanish headers, `dd-mm-aaaa` dates, a preamble with the period, the model and «Retorno = caja». `xlsx`: the same table plus a «Notas» sheet. Aggregates only — no person rows. */
                 format?: "csv" | "xlsx";
             };

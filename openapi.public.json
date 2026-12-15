@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.34.0",
+    "version": "24.35.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -79749,6 +79749,13 @@
                   "number",
                   "null"
                 ]
+              },
+              "paying_patient": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid."
               }
             },
             "required": [
@@ -79942,6 +79949,586 @@
           "spark"
         ]
       },
+      "AdsReportBranch": {
+        "type": "object",
+        "properties": {
+          "spend": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "funnel": {
+            "type": "object",
+            "properties": {
+              "conversations": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "replied": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "appointments": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "attended": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "closes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "required": [
+              "conversations",
+              "replied",
+              "appointments",
+              "attended",
+              "closes"
+            ],
+            "description": "Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0."
+          },
+          "cost_per": {
+            "type": "object",
+            "properties": {
+              "conversation": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "appointment": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "attended": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "close": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "paying_patient": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid."
+              }
+            },
+            "required": [
+              "conversation",
+              "appointment",
+              "attended",
+              "close"
+            ]
+          },
+          "cash": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Payments credited to the entity (CLP). Cash only."
+          },
+          "return": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "cash ÷ spend. `null` when no payment was recorded in the period (see `cash_recorded`) — the return is unknown then, never 0×."
+          },
+          "accepted_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The recorded value of the accepted presupuestos / closed sales of the conversations the entity opened (CLP) — pipeline, never cash. `null` = unknown."
+          },
+          "accepted_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many accepted presupuestos / closed sales `accepted_value` is. Totals and campaign rows: the engine-credited list Resumen sums."
+          },
+          "diagnosed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "D60 · «Con diagnóstico»: people whose conversation the entity opened and who got a presupuesto presented. Absent = unknown."
+          },
+          "accepted_return": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend."
+          },
+          "patient_return": {
+            "$ref": "#/components/schemas/AdsPatientReturn"
+          },
+          "collected": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "software": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, recorded by the clinic software."
+              },
+              "bank": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once."
+              }
+            },
+            "required": [
+              "amount",
+              "software",
+              "bank"
+            ],
+            "description": "«Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets."
+          },
+          "collected_return": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "«Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio."
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "conversations_started": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cost_per_conversation": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "conversations_started",
+              "cost_per_conversation"
+            ],
+            "description": "Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s."
+          },
+          "external_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Platform id; `null` for the unmapped bucket."
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "campaign",
+              "ad_set",
+              "ad"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "external_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "external_id",
+              "name"
+            ],
+            "description": "An ad’s ad set / an ad set’s campaign; `null` for a campaign."
+          },
+          "thumbnail_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spark": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            },
+            "description": "Daily spend, oldest first; `null` unread."
+          },
+          "unmapped": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Ads that opened conversations but have no row at this level yet."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdsReportRow"
+            },
+            "description": "`view=tree`: the rows one level down (an ad set’s ads)."
+          }
+        },
+        "required": [
+          "spend",
+          "funnel",
+          "cost_per",
+          "cash",
+          "return",
+          "meta",
+          "external_id",
+          "level",
+          "name",
+          "parent",
+          "thumbnail_url",
+          "spark"
+        ]
+      },
+      "AdsReportTreeRow": {
+        "type": "object",
+        "properties": {
+          "spend": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "funnel": {
+            "type": "object",
+            "properties": {
+              "conversations": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "replied": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "appointments": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "attended": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "closes": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "required": [
+              "conversations",
+              "replied",
+              "appointments",
+              "attended",
+              "closes"
+            ],
+            "description": "Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0."
+          },
+          "cost_per": {
+            "type": "object",
+            "properties": {
+              "conversation": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "appointment": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "attended": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "close": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "paying_patient": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid."
+              }
+            },
+            "required": [
+              "conversation",
+              "appointment",
+              "attended",
+              "close"
+            ]
+          },
+          "cash": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Payments credited to the entity (CLP). Cash only."
+          },
+          "return": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "cash ÷ spend. `null` when no payment was recorded in the period (see `cash_recorded`) — the return is unknown then, never 0×."
+          },
+          "accepted_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The recorded value of the accepted presupuestos / closed sales of the conversations the entity opened (CLP) — pipeline, never cash. `null` = unknown."
+          },
+          "accepted_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many accepted presupuestos / closed sales `accepted_value` is. Totals and campaign rows: the engine-credited list Resumen sums."
+          },
+          "diagnosed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "D60 · «Con diagnóstico»: people whose conversation the entity opened and who got a presupuesto presented. Absent = unknown."
+          },
+          "accepted_return": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend."
+          },
+          "patient_return": {
+            "$ref": "#/components/schemas/AdsPatientReturn"
+          },
+          "collected": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "software": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, recorded by the clinic software."
+              },
+              "bank": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once."
+              }
+            },
+            "required": [
+              "amount",
+              "software",
+              "bank"
+            ],
+            "description": "«Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets."
+          },
+          "collected_return": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "«Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio."
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "conversations_started": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cost_per_conversation": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "conversations_started",
+              "cost_per_conversation"
+            ],
+            "description": "Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s."
+          },
+          "external_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Platform id; `null` for the unmapped bucket."
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "campaign",
+              "ad_set",
+              "ad"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "external_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "external_id",
+              "name"
+            ],
+            "description": "An ad’s ad set / an ad set’s campaign; `null` for a campaign."
+          },
+          "thumbnail_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "spark": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            },
+            "description": "Daily spend, oldest first; `null` unread."
+          },
+          "unmapped": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Ads that opened conversations but have no row at this level yet."
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdsReportBranch"
+            },
+            "description": "`view=tree`: the rows one level down (a campaign’s ad sets, each with its ads; an ad set’s ads). Absent on a leaf and in `flat`."
+          }
+        },
+        "required": [
+          "spend",
+          "funnel",
+          "cost_per",
+          "cash",
+          "return",
+          "meta",
+          "external_id",
+          "level",
+          "name",
+          "parent",
+          "thumbnail_url",
+          "spark"
+        ]
+      },
       "AdsReport": {
         "type": "object",
         "properties": {
@@ -79975,7 +80562,7 @@
           "rows": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AdsReportRow"
+              "$ref": "#/components/schemas/AdsReportTreeRow"
             }
           },
           "tail": {
@@ -80089,6 +80676,13 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "paying_patient": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid."
                   }
                 },
                 "required": [
@@ -80532,6 +81126,13 @@
                       "number",
                       "null"
                     ]
+                  },
+                  "paying_patient": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid."
                   }
                 },
                 "required": [
@@ -482557,11 +483158,53 @@
                 "ad"
               ],
               "default": "campaign",
-              "description": "Campaña, conjunto (ad set) or anuncio. Default `campaign`."
+              "description": "Campaña, conjunto (ad set) or anuncio. Default `campaign`. With `view=tree` it is the level the tree starts at."
             },
             "required": false,
-            "description": "Campaña, conjunto (ad set) or anuncio. Default `campaign`.",
+            "description": "Campaña, conjunto (ad set) or anuncio. Default `campaign`. With `view=tree` it is the level the tree starts at.",
             "name": "level",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "flat",
+                "tree"
+              ],
+              "default": "flat",
+              "description": "`flat` (default): the rows of `level`. `tree`: the rows of `level`, each with its `children` one level down, to the ad (campaign ▸ ad set ▸ ad). Every node carries exactly the figures of the same row in the flat view of its level; `totals` are the flat totals of `level`. A row whose parent has no row one level up hangs under that level’s unmapped row."
+            },
+            "required": false,
+            "description": "`flat` (default): the rows of `level`. `tree`: the rows of `level`, each with its `children` one level down, to the ad (campaign ▸ ad set ▸ ad). Every node carries exactly the figures of the same row in the flat view of its level; `totals` are the flat totals of `level`. A row whose parent has no row one level up hangs under that level’s unmapped row.",
+            "name": "view",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){0,3}$",
+              "description": "Sort the rows by any figure of the row, named by its path: `spend`, `name`, `funnel.appointments`, `cost_per.appointment`, `patient_return.value`, `meta.conversations_started`… In a tree each level’s siblings sort among themselves. Unknown values and the unmapped row go last in both directions; ties sort by name. Absent: by spend, highest first."
+            },
+            "required": false,
+            "description": "Sort the rows by any figure of the row, named by its path: `spend`, `name`, `funnel.appointments`, `cost_per.appointment`, `patient_return.value`, `meta.conversations_started`… In a tree each level’s siblings sort among themselves. Unknown values and the unmapped row go last in both directions; ties sort by name. Absent: by spend, highest first.",
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc",
+              "description": "Direction of `sort`. Default `desc`."
+            },
+            "required": false,
+            "description": "Direction of `sort`. Default `desc`.",
+            "name": "dir",
             "in": "query"
           }
         ],
@@ -482895,11 +483538,65 @@
                 "ad"
               ],
               "default": "campaign",
-              "description": "Campaña, conjunto (ad set) or anuncio. Default `campaign`."
+              "description": "Campaña, conjunto (ad set) or anuncio. Default `campaign`. With `view=tree` it is the level the tree starts at."
             },
             "required": false,
-            "description": "Campaña, conjunto (ad set) or anuncio. Default `campaign`.",
+            "description": "Campaña, conjunto (ad set) or anuncio. Default `campaign`. With `view=tree` it is the level the tree starts at.",
             "name": "level",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "flat",
+                "tree"
+              ],
+              "default": "flat",
+              "description": "`flat` (default): the rows of `level`. `tree`: the rows of `level`, each with its `children` one level down, to the ad (campaign ▸ ad set ▸ ad). Every node carries exactly the figures of the same row in the flat view of its level; `totals` are the flat totals of `level`. A row whose parent has no row one level up hangs under that level’s unmapped row."
+            },
+            "required": false,
+            "description": "`flat` (default): the rows of `level`. `tree`: the rows of `level`, each with its `children` one level down, to the ad (campaign ▸ ad set ▸ ad). Every node carries exactly the figures of the same row in the flat view of its level; `totals` are the flat totals of `level`. A row whose parent has no row one level up hangs under that level’s unmapped row.",
+            "name": "view",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){0,3}$",
+              "description": "Sort the rows by any figure of the row, named by its path: `spend`, `name`, `funnel.appointments`, `cost_per.appointment`, `patient_return.value`, `meta.conversations_started`… In a tree each level’s siblings sort among themselves. Unknown values and the unmapped row go last in both directions; ties sort by name. Absent: by spend, highest first."
+            },
+            "required": false,
+            "description": "Sort the rows by any figure of the row, named by its path: `spend`, `name`, `funnel.appointments`, `cost_per.appointment`, `patient_return.value`, `meta.conversations_started`… In a tree each level’s siblings sort among themselves. Unknown values and the unmapped row go last in both directions; ties sort by name. Absent: by spend, highest first.",
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc",
+              "description": "Direction of `sort`. Default `desc`."
+            },
+            "required": false,
+            "description": "Direction of `sort`. Default `desc`.",
+            "name": "dir",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 20000,
+              "pattern": "^[a-z_]+:[A-Za-z0-9_-]+(,[a-z_]+:[A-Za-z0-9_-]+)*$",
+              "description": "With `view=tree`: the open nodes, as comma-separated `<level>:<external_id>` (`<level>:unmapped` for the unmapped row), so the file holds the rows on screen: the root rows plus the children of each open node. Absent: every node is open."
+            },
+            "required": false,
+            "description": "With `view=tree`: the open nodes, as comma-separated `<level>:<external_id>` (`<level>:unmapped` for the unmapped row), so the file holds the rows on screen: the root rows plus the children of each open node. Absent: every node is open.",
+            "name": "expanded",
             "in": "query"
           },
           {
