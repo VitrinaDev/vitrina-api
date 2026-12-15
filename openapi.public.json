@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.41.1",
+    "version": "24.42.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -157256,7 +157256,7 @@
       "get": {
         "operationId": "vehicles_list",
         "summary": "Search the tenant vehicle stock (filters + free text)",
-        "description": "FIELD-LEVEL COST OMISSION (ERP S3-6): the per-unit money position — `floor_price_clp` (precio piso) — is withheld unless the caller holds `dealership_economics:read`. The key is ABSENT from the response object, not null: a caller who checks `'floor_price_clp' in body` sees it was never offered. `price_clp` (the asking price) is unaffected — it is the one money figure about a unit that is meant to be seen. The scope is NOT an alternative to `marketplace:read` (requireScope ORs its varargs, which would widen this route rather than narrow the field); it is an addition.\n\n**`left_dealership`.** Booleano: `true` cuando el auto ya salió de la automotora: vendido, o un auto en consignación devuelto a su dueño (su último contrato terminó `devuelto`) que la automotora no volvió a comprar ni a recibir en parte de pago. Es la misma regla con la que `POST /vehicles` libera la patente: escribir la patente de un auto con `left_dealership: true` crea un auto nuevo. Un auto devuelto sigue `disponible`, así que este campo es lo que lo distingue de uno en stock. Lo calcula la misma consulta de la página, nunca una lectura por fila.\n\n**`returned_to_owner`.** Booleano: `true` cuando el auto es un auto en consignación devuelto a su dueño (el caso de `left_dealership` que no es una venta). La devolución lo deja inactivo y sigue en Stock como historial; mientras siga así no se puede activar ni publicar (409, `details.reason: vehicle_returned_to_owner`). Lo calcula la misma consulta.\n\n**«No es de la automotora».** Every vehicle row carries `not_dealership_owned` (boolean) with `not_dealership_owned_at` and `not_dealership_owned_by` (when and who marked it), and `not_dealership_owned_off_lot` (boolean: the marked car is with its owner, off the lot; always `false` without the mark). The mark is set and removed with `not_dealership_owned: true|false` on `PUT /vehicles/{id}`, the flag with `not_dealership_owned_off_lot`; the database clears both when the car gets a consignment contract or a Costo de compra. `not_dealership_owned=true|false` filters the list (and the export). The car’s `tenencia` stays `propio`.\n\n**Off the lot.** Every row carries `not_on_lot`: `true` for a car with an ACTIVE `modalidad=virtual` consignment contract, OR marked «No es de la automotora» with `not_dealership_owned_off_lot: true`. `not_on_lot=true|false` filters the list (and the export) by that same predicate; with `active=false` its length equals `GET /vehicles/stats` `by_tenencia.consignacion_virtual`.\n\nTENENCIA. `tenencia` filters the vehicle-level discriminator (`propio` | `consignacion`); `consignacion_modalidad` narrows a consignación by its ACTIVE contract — `en_local`, `virtual` (the car stays with its dueño) or `sin_contrato` (consigned with no contract in `estado=activo` on file). `consignacion_modalidad` is REFUSED with 400 unless `tenencia=consignacion` came with it: it names a kind of consignación, so it is only answerable about one.\n\nEvery row carries `tenencia` and `not_on_lot` — the latter true iff an ACTIVE contract with `modalidad=virtual` exists, resolved in ONE batched query for the page (never per row). `not_on_lot` is the flag a test-drive or walking-sheet surface acts on; `tenencia` alone cannot answer it, because the modalidad lives on the contract.\n\nPOSIBLE DUPLICADO. Every row carries `possible_duplicate`: true when an open duplicate candidate names the car (same photos and specs as another car, plates one character apart or an implausible VIN). The pairs are at `GET /vehicles/{id}/duplicate-candidates`.\n\nOWN BY DEFAULT. A car with no consignment contract is the dealership's own: `tenencia=propio` returns every own car, whether or not anybody declared it, and that is the filter a «Propio» view sends. It becomes `consignacion` when a consignment contract is created for it, and goes back to `propio` when that contract ends with the car returned to its owner (`devuelto`).\n\n`tenencia_source` (`document` | `declared` | `default` | `decided`) stays for existing clients and COMPOSES with `tenencia` (ANDed): it says how the tenencia was recorded, never whether the car is own. `default` is not something the dealer must resolve, so a dealer-facing view does not send it.\n\nSIN COSTO. A car that entered without a compra (nota de compra), a consignación (contrato) or a parte de pago (nota de venta) has no acquisition, so nothing records what it cost. Every row carries `sin_costo: true` for such a unit (any status), and `view=sin_costo` lists the ones still on the floor — active, not vendido, no acquisition, not marked «No es de la automotora» — as a filter the dealer may choose. A marked car keeps `sin_costo: true` on its row (it has no cost basis) but is not a car missing its cost: show the mark, not «Sin costo». Nothing flags these cars while they are in stock: no alert, and the `sin_costo` count on `GET /vehicles/stats` is always 0. It is never a gate: bulk imports and migrations land cars here on purpose. `sin_costo` is a statement about the cost basis and follows the cost omission above: ABSENT without `dealership_economics:read`.\n\nMANDATO SIN FIRMAR. `view=mandato_sin_firmar` lists the cars whose consignación (activa or vendida) has an emitted mandato and no signed copy filed in the expediente — the SAME predicate as the `mandato_sin_firmar` count on `GET /vehicles/stats`. Never a gate, and no longer a dealer alert (retired 2026-11-10: it is a filter you open, not a to-do).",
+        "description": "FIELD-LEVEL COST OMISSION (ERP S3-6): the per-unit money position — `floor_price_clp` (precio piso) — is withheld unless the caller holds `dealership_economics:read`. The key is ABSENT from the response object, not null: a caller who checks `'floor_price_clp' in body` sees it was never offered. `price_clp` (the asking price) is unaffected — it is the one money figure about a unit that is meant to be seen. The scope is NOT an alternative to `marketplace:read` (requireScope ORs its varargs, which would widen this route rather than narrow the field); it is an addition.\n\n**`left_dealership`.** Booleano: `true` cuando el auto ya salió de la automotora: vendido, o un auto en consignación devuelto a su dueño (su último contrato terminó `devuelto`) que la automotora no volvió a comprar ni a recibir en parte de pago. Es la misma regla con la que `POST /vehicles` libera la patente: escribir la patente de un auto con `left_dealership: true` crea un auto nuevo. Un auto devuelto sigue `disponible`, así que este campo es lo que lo distingue de uno en stock. Lo calcula la misma consulta de la página, nunca una lectura por fila.\n\n**`returned_to_owner`.** Booleano: `true` cuando el auto es un auto en consignación devuelto a su dueño (el caso de `left_dealership` que no es una venta). La devolución lo deja inactivo y sigue en Stock como historial; mientras siga así no se puede activar ni publicar (409, `details.reason: vehicle_returned_to_owner`). Lo calcula la misma consulta.\n\n**«No es de la automotora».** Every vehicle row carries `not_dealership_owned` (boolean) with `not_dealership_owned_at` and `not_dealership_owned_by` (when and who marked it), and `not_dealership_owned_off_lot` (boolean: the marked car is with its owner, off the lot; always `false` without the mark). The mark is set and removed with `not_dealership_owned: true|false` on `PUT /vehicles/{id}`, the flag with `not_dealership_owned_off_lot`; the database clears both when the car gets a consignment contract or a Costo de compra. `not_dealership_owned=true|false` filters the list (and the export). The car’s `tenencia` stays `propio`.\n\n**Off the lot.** Every row carries `not_on_lot`: `true` for a car with an ACTIVE `modalidad=virtual` consignment contract, OR marked «No es de la automotora» with `not_dealership_owned_off_lot: true`. `not_on_lot=true|false` filters the list (and the export) by that same predicate; with `active=false` its length equals `GET /vehicles/stats` `by_tenencia.consignacion_virtual`.\n\nTENENCIA. `tenencia` filters the vehicle-level discriminator (`propio` | `consignacion`); `consignacion_modalidad` narrows a consignación by its ACTIVE contract — `en_local`, `virtual` (the car stays with its dueño) or `sin_contrato` (consigned with no contract in `estado=activo` on file). `consignacion_modalidad` is REFUSED with 400 unless `tenencia=consignacion` came with it: it names a kind of consignación, so it is only answerable about one.\n\nEvery row carries `tenencia` and `not_on_lot` — the latter true iff an ACTIVE contract with `modalidad=virtual` exists, resolved in ONE batched query for the page (never per row). `not_on_lot` is the flag a test-drive or walking-sheet surface acts on; `tenencia` alone cannot answer it, because the modalidad lives on the contract.\n\nPOSIBLE DUPLICADO. Every row carries `possible_duplicate`: true when an open duplicate candidate names the car (same photos and specs as another car, plates one character apart or an implausible VIN). The pairs are at `GET /vehicles/{id}/duplicate-candidates`.\n\nOWN BY DEFAULT. A car with no consignment contract is the dealership's own: `tenencia=propio` returns every own car, whether or not anybody declared it, and that is the filter a «Propio» view sends. It becomes `consignacion` when a consignment contract is created for it, and goes back to `propio` when that contract ends with the car returned to its owner (`devuelto`).\n\n`tenencia_source` (`document` | `declared` | `default` | `decided`) stays for existing clients and COMPOSES with `tenencia` (ANDed): it says how the tenencia was recorded, never whether the car is own. `default` is not something the dealer must resolve, so a dealer-facing view does not send it.\n\nSIN COSTO. A car that entered without a compra (nota de compra), a consignación (contrato) or a parte de pago (nota de venta) has no acquisition, so nothing records what it cost. Every row carries `sin_costo: true` for such a unit (any status), and `view=sin_costo` lists the ones still on the floor — active, not vendido, no acquisition, not marked «No es de la automotora» — as a filter the dealer may choose. A marked car keeps `sin_costo: true` on its row (it has no cost basis) but is not a car missing its cost: show the mark, not «Sin costo». Nothing flags these cars while they are in stock: no alert, and the `sin_costo` count on `GET /vehicles/stats` is always 0. It is never a gate: bulk imports and migrations land cars here on purpose. `sin_costo` is a statement about the cost basis and follows the cost omission above: ABSENT without `dealership_economics:read`.\n\n**En stock / Vendidos.** `lot=in_stock|sold` narrows the list and `meta.total` to one half of the lot: `sold` is `status=vendido` (imported past sales included), `in_stock` is every other status. Every other filter still applies, `active` too: send `active=false` to include the deactivated cars (past sales always are). With `lot`, `meta.by_lot` counts the SAME filters and search on both halves, so a plate search for a sold car answers `{ \"in_stock\": 0, \"sold\": 1 }` on either one; without `lot` it is absent. `sort=sold_desc` puts the most recently sold first and the cars with no `sold_at` last; like every sort, it orders the cars inside each estado (disponible, reservado, vendido).\n\nMANDATO SIN FIRMAR. `view=mandato_sin_firmar` lists the cars whose consignación (activa or vendida) has an emitted mandato and no signed copy filed in the expediente — the SAME predicate as the `mandato_sin_firmar` count on `GET /vehicles/stats`. Never a gate, and no longer a dealer alert (retired 2026-11-10: it is a filter you open, not a to-do).",
         "security": [
           {
             "BearerAuth": []
@@ -157272,6 +157272,19 @@
             },
             "required": false,
             "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in_stock",
+                "sold"
+              ],
+              "description": "Which half of the lot: `sold` = `status` is `vendido` (imported past sales included), `in_stock` = every other status. Omitted = both. It does not touch `active`."
+            },
+            "required": false,
+            "name": "lot",
             "in": "query"
           },
           {
@@ -157656,7 +157669,8 @@
                 "interest_desc",
                 "estacionamiento",
                 "name_asc",
-                "name_desc"
+                "name_desc",
+                "sold_desc"
               ]
             },
             "required": false,
@@ -157713,7 +157727,30 @@
                     },
                     "meta": {
                       "type": "object",
-                      "additionalProperties": {}
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "by_lot": {
+                          "type": "object",
+                          "properties": {
+                            "in_stock": {
+                              "type": "integer"
+                            },
+                            "sold": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "in_stock",
+                            "sold"
+                          ],
+                          "description": "Only with `lot`: the same filters and search counted on both halves of the lot. `by_lot[lot]` equals `total`."
+                        }
+                      },
+                      "required": [
+                        "total"
+                      ]
                     }
                   },
                   "required": [
@@ -158578,7 +158615,7 @@
       "get": {
         "operationId": "vehicles_export_list",
         "summary": "Export the Stock list as a PDF hoja de patio or an Excel table",
-        "description": "Exports exactly what the Stock screen shows, under the SAME filters and the same `marketplace:read` scope as GET /vehicles — no new access path. `format` picks the artifact: `pdf` is the printed walking sheet (grouped by Sucursal, ordered by sucursal + estacionamiento so it follows the patio on foot), `xlsx` is the full table. The two differ in ONE default: `include_inactive` defaults to true for pdf (an inactivo is not published but is still parked in the patio, so a walking sheet must list it) and false for xlsx. Passing `ids` scopes the export to that selection and makes `include_inactive` moot — a selected vehicle is always exported. Internal prices (piso / mínimo del dueño / target) are opt-in via `include_internal_prices` and NEVER appear on the pdf. ⚠ SINCE ERP S3-6 THE OPT-IN IS NECESSARY BUT NOT SUFFICIENT: piso and mínimo del dueño are per-unit money figures that disclose the dealership cost position, so the whole internal-price block is withheld unless the recipient of the file also holds `dealership_economics:read`. The columns are ABSENT from the sheet, not blank. Above 2000 matching rows (STOCK_EXPORT_ROW_CAP in stock-export.service.ts — not imported here, since this file deliberately depends on schemas only and that service pulls in the pdf/xlsx renderers) the export is refused with 413 rather than truncated silently. `tenencia` / `consignacion_modalidad` narrow the sheet exactly as they narrow the screen, and carry the same 400 when the modalidad arrives without `tenencia=consignacion`.",
+        "description": "Exports exactly what the Stock screen shows, under the SAME filters and the same `marketplace:read` scope as GET /vehicles — no new access path. `format` picks the artifact: `pdf` is the printed walking sheet (grouped by Sucursal, ordered by sucursal + estacionamiento so it follows the patio on foot), `xlsx` is the full table. The two differ in ONE default: `include_inactive` defaults to true for pdf (an inactivo is not published but is still parked in the patio, so a walking sheet must list it) and false for xlsx. Passing `ids` scopes the export to that selection and makes `include_inactive` moot — a selected vehicle is always exported. Internal prices (piso / mínimo del dueño / target) are opt-in via `include_internal_prices` and NEVER appear on the pdf. ⚠ SINCE ERP S3-6 THE OPT-IN IS NECESSARY BUT NOT SUFFICIENT: piso and mínimo del dueño are per-unit money figures that disclose the dealership cost position, so the whole internal-price block is withheld unless the recipient of the file also holds `dealership_economics:read`. The columns are ABSENT from the sheet, not blank. Above 2000 matching rows (STOCK_EXPORT_ROW_CAP in stock-export.service.ts — not imported here, since this file deliberately depends on schemas only and that service pulls in the pdf/xlsx renderers) the export is refused with 413 rather than truncated silently. `tenencia` / `consignacion_modalidad` narrow the sheet exactly as they narrow the screen, and carry the same 400 when the modalidad arrives without `tenencia=consignacion`. `lot=in_stock|sold` narrows it to the cars in stock or the sold ones, as on GET /vehicles; send `include_inactive=true` with it to match a list read with `active=false`.",
         "security": [
           {
             "BearerAuth": []
@@ -158607,6 +158644,19 @@
             },
             "required": false,
             "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in_stock",
+                "sold"
+              ],
+              "description": "Which half of the lot: `sold` = `status` is `vendido` (imported past sales included), `in_stock` = every other status. Omitted = both. It does not touch `active`."
+            },
+            "required": false,
+            "name": "lot",
             "in": "query"
           },
           {
@@ -158840,7 +158890,8 @@
                 "interest_desc",
                 "estacionamiento",
                 "name_asc",
-                "name_desc"
+                "name_desc",
+                "sold_desc"
               ]
             },
             "required": false,
@@ -649728,7 +649779,7 @@
       "get": {
         "operationId": "vehicles_stats_list",
         "summary": "Aggregate counts for the whole lot",
-        "description": "The stock health header — counts across the workspace’s inventory, not a page of vehicles.\n\n`by_tenencia` splits the lot four ways: `propio`, `consignacion_en_local`, `consignacion_virtual` and `consignacion_sin_contrato` (consigned on the vehicle row with NO contract in `estado=activo`). Each equals the length of the list its chip opens: `GET /vehicles?active=false&tenencia=…[&consignacion_modalidad=…]`, the same predicate builder serving both — except `consignacion_virtual`, which counts every car OFF THE LOT: an ACTIVE `modalidad=virtual` contract, OR the «No es de la automotora» mark with `not_dealership_owned_off_lot: true`. It equals the length of `GET /vehicles?active=false&not_on_lot=true`. Such a marked car keeps `tenencia=propio` and is ALSO in `propio`, so the four sum to `total` plus the number of those cars; without them they PARTITION the lot. Like `by_location` and `total`, they count the WHOLE lot rather than active stock only, which is what the Stock screen shows (it sends `active=false`).\n\n`propio_sin_clasificar` is a SUB-COUNT of `propio` (the own cars nobody declared, `tenencia_source=default`), NOT a fifth bucket. Kept for the clients that read it. A car with no consignment contract is the dealership's own with nothing to declare, so this is not a pending task and a dealer-facing screen does not show it; `propio` already counts these cars.\n\n`sin_costo` is always 0 since ADR 0162: a car in stock without Costo de compra is not flagged until it is sold. The list `GET /vehicles?view=sin_costo` still works as a filter; only its count is gone. Kept for the clients that read it, and still ABSENT for a caller without `dealership_economics:read`.\n\n`by_tenencia.not_dealership_owned` is another SUB-COUNT of `propio`, not a bucket: the cars marked «No es de la automotora» (shown for someone else, no consignment contract yet; their tenencia stays `propio`). Opens with `GET /vehicles?active=false&not_dealership_owned=true`. The ones of them with `not_dealership_owned_off_lot: true` are also counted in `consignacion_virtual`.\n\n`mandato_sin_firmar` counts the cars whose consignación (activa, or vendida) has an emitted mandato and no signed copy filed in the expediente. Opens with `GET /vehicles?view=mandato_sin_firmar`, the same predicate.\n\nThe «Datos por completar» and «Pendientes» facet counts of the Stock filters — each is the length of the list it opens, built from the same predicate, over the whole lot like `total`:\n- `needs_review` — «Revisar marca/modelo»: the marca or modelo did not match the catalogue on save and waits for a person. Opens with `GET /vehicles?active=false&needs_review=true`.\n- `sin_sucursal` — «Sin sucursal»: no sucursal assigned. Opens with `GET /vehicles?active=false&sin_sucursal=true`. Always 0 for a member who only sees their own sucursales.\n- `sin_estacionamiento` — «Sin estacionamiento»: no estacionamiento in the patio. Opens with `GET /vehicles?active=false&sin_estacionamiento=true`.\n- `source_deactivated` — «Retirados del portal»: the portal withdrew the car, it is deactivated and still `disponible`, so nobody has said whether it was sold. Opens with `GET /vehicles?view=source_deactivated`.\n- `papers_expired` — «Papeles vencidos»: cars in stock (active, not vendido) holding a paper (SOAP, permiso de circulación, revisión técnica or a named paper) whose «Vence» day has passed and that no later paper of the same kind replaces. Opens with `GET /vehicles?papers_expired=true`.\n- `papers_expiring` — «Papeles por vencer»: cars in stock holding a paper whose «Vence» day is today or within the next 30 days. Opens with `GET /vehicles?papers_expiring=true`. A car can be in both.\n\nEvery count respects the caller’s sucursal scope, the same ceiling the list applies. Automotive-vertical only: a workspace on another vertical gets 403 here however its scopes are set.",
+        "description": "The stock health header — counts across the workspace’s inventory, not a page of vehicles.\n\n`by_tenencia` splits the lot four ways: `propio`, `consignacion_en_local`, `consignacion_virtual` and `consignacion_sin_contrato` (consigned on the vehicle row with NO contract in `estado=activo`). Each equals the length of the list its chip opens: `GET /vehicles?active=false&tenencia=…[&consignacion_modalidad=…]`, the same predicate builder serving both — except `consignacion_virtual`, which counts every car OFF THE LOT: an ACTIVE `modalidad=virtual` contract, OR the «No es de la automotora» mark with `not_dealership_owned_off_lot: true`. It equals the length of `GET /vehicles?active=false&not_on_lot=true`. Such a marked car keeps `tenencia=propio` and is ALSO in `propio`, so the four sum to `total` plus the number of those cars; without them they PARTITION the lot. Like `by_location` and `total`, they count the WHOLE lot rather than active stock only, which is what the Stock screen shows (it sends `active=false`).\n\n`propio_sin_clasificar` is a SUB-COUNT of `propio` (the own cars nobody declared, `tenencia_source=default`), NOT a fifth bucket. Kept for the clients that read it. A car with no consignment contract is the dealership's own with nothing to declare, so this is not a pending task and a dealer-facing screen does not show it; `propio` already counts these cars.\n\n`sin_costo` is always 0 since ADR 0162: a car in stock without Costo de compra is not flagged until it is sold. The list `GET /vehicles?view=sin_costo` still works as a filter; only its count is gone. Kept for the clients that read it, and still ABSENT for a caller without `dealership_economics:read`.\n\n`by_tenencia.not_dealership_owned` is another SUB-COUNT of `propio`, not a bucket: the cars marked «No es de la automotora» (shown for someone else, no consignment contract yet; their tenencia stays `propio`). Opens with `GET /vehicles?active=false&not_dealership_owned=true`. The ones of them with `not_dealership_owned_off_lot: true` are also counted in `consignacion_virtual`.\n\n`mandato_sin_firmar` counts the cars whose consignación (activa, or vendida) has an emitted mandato and no signed copy filed in the expediente. Opens with `GET /vehicles?view=mandato_sin_firmar`, the same predicate.\n\nThe «Datos por completar» and «Pendientes» facet counts of the Stock filters — each is the length of the list it opens, built from the same predicate, over the whole lot like `total`:\n- `needs_review` — «Revisar marca/modelo»: the marca or modelo did not match the catalogue on save and waits for a person. Opens with `GET /vehicles?active=false&needs_review=true`.\n- `sin_sucursal` — «Sin sucursal»: no sucursal assigned. Opens with `GET /vehicles?active=false&sin_sucursal=true`. Always 0 for a member who only sees their own sucursales.\n- `sin_estacionamiento` — «Sin estacionamiento»: no estacionamiento in the patio. Opens with `GET /vehicles?active=false&sin_estacionamiento=true`.\n- `source_deactivated` — «Retirados del portal»: the portal withdrew the car, it is deactivated and still `disponible`, so nobody has said whether it was sold. Opens with `GET /vehicles?view=source_deactivated`.\n- `papers_expired` — «Papeles vencidos»: cars in stock (active, not vendido) holding a paper (SOAP, permiso de circulación, revisión técnica or a named paper) whose «Vence» day has passed and that no later paper of the same kind replaces. Opens with `GET /vehicles?papers_expired=true`.\n- `papers_expiring` — «Papeles por vencer»: cars in stock holding a paper whose «Vence» day is today or within the next 30 days. Opens with `GET /vehicles?papers_expiring=true`. A car can be in both.\n\n`lot=in_stock|sold` narrows every count to the cars in stock or to the sold ones (`sold` is `status=vendido`, `in_stock` every other status, active or not), so each one equals its list read with the same `lot`. `by_status` is the exception: it always covers the whole lot, so one call answers both totals (`vendido` against the rest). Without `lot`, everything counts the whole lot.\n\nEvery count respects the caller’s sucursal scope, the same ceiling the list applies. Automotive-vertical only: a workspace on another vertical gets 403 here however its scopes are set.",
         "security": [
           {
             "BearerAuth": []
@@ -649736,6 +649787,21 @@
         ],
         "tags": [
           "Vehicles"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in_stock",
+                "sold"
+              ],
+              "description": "Which half of the lot: `sold` = `status` is `vendido` (imported past sales included), `in_stock` = every other status. Omitted = both. It does not touch `active`."
+            },
+            "required": false,
+            "name": "lot",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {

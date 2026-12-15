@@ -2624,6 +2624,8 @@ export interface paths {
          *
          *     SIN COSTO. A car that entered without a compra (nota de compra), a consignación (contrato) or a parte de pago (nota de venta) has no acquisition, so nothing records what it cost. Every row carries `sin_costo: true` for such a unit (any status), and `view=sin_costo` lists the ones still on the floor — active, not vendido, no acquisition, not marked «No es de la automotora» — as a filter the dealer may choose. A marked car keeps `sin_costo: true` on its row (it has no cost basis) but is not a car missing its cost: show the mark, not «Sin costo». Nothing flags these cars while they are in stock: no alert, and the `sin_costo` count on `GET /vehicles/stats` is always 0. It is never a gate: bulk imports and migrations land cars here on purpose. `sin_costo` is a statement about the cost basis and follows the cost omission above: ABSENT without `dealership_economics:read`.
          *
+         *     **En stock / Vendidos.** `lot=in_stock|sold` narrows the list and `meta.total` to one half of the lot: `sold` is `status=vendido` (imported past sales included), `in_stock` is every other status. Every other filter still applies, `active` too: send `active=false` to include the deactivated cars (past sales always are). With `lot`, `meta.by_lot` counts the SAME filters and search on both halves, so a plate search for a sold car answers `{ "in_stock": 0, "sold": 1 }` on either one; without `lot` it is absent. `sort=sold_desc` puts the most recently sold first and the cars with no `sold_at` last; like every sort, it orders the cars inside each estado (disponible, reservado, vendido).
+         *
          *     MANDATO SIN FIRMAR. `view=mandato_sin_firmar` lists the cars whose consignación (activa or vendida) has an emitted mandato and no signed copy filed in the expediente — the SAME predicate as the `mandato_sin_firmar` count on `GET /vehicles/stats`. Never a gate, and no longer a dealer alert (retired 2026-11-10: it is a filter you open, not a to-do).
          */
         get: operations["vehicles_list"];
@@ -2664,7 +2666,7 @@ export interface paths {
         };
         /**
          * Export the Stock list as a PDF hoja de patio or an Excel table
-         * @description Exports exactly what the Stock screen shows, under the SAME filters and the same `marketplace:read` scope as GET /vehicles — no new access path. `format` picks the artifact: `pdf` is the printed walking sheet (grouped by Sucursal, ordered by sucursal + estacionamiento so it follows the patio on foot), `xlsx` is the full table. The two differ in ONE default: `include_inactive` defaults to true for pdf (an inactivo is not published but is still parked in the patio, so a walking sheet must list it) and false for xlsx. Passing `ids` scopes the export to that selection and makes `include_inactive` moot — a selected vehicle is always exported. Internal prices (piso / mínimo del dueño / target) are opt-in via `include_internal_prices` and NEVER appear on the pdf. ⚠ SINCE ERP S3-6 THE OPT-IN IS NECESSARY BUT NOT SUFFICIENT: piso and mínimo del dueño are per-unit money figures that disclose the dealership cost position, so the whole internal-price block is withheld unless the recipient of the file also holds `dealership_economics:read`. The columns are ABSENT from the sheet, not blank. Above 2000 matching rows (STOCK_EXPORT_ROW_CAP in stock-export.service.ts — not imported here, since this file deliberately depends on schemas only and that service pulls in the pdf/xlsx renderers) the export is refused with 413 rather than truncated silently. `tenencia` / `consignacion_modalidad` narrow the sheet exactly as they narrow the screen, and carry the same 400 when the modalidad arrives without `tenencia=consignacion`.
+         * @description Exports exactly what the Stock screen shows, under the SAME filters and the same `marketplace:read` scope as GET /vehicles — no new access path. `format` picks the artifact: `pdf` is the printed walking sheet (grouped by Sucursal, ordered by sucursal + estacionamiento so it follows the patio on foot), `xlsx` is the full table. The two differ in ONE default: `include_inactive` defaults to true for pdf (an inactivo is not published but is still parked in the patio, so a walking sheet must list it) and false for xlsx. Passing `ids` scopes the export to that selection and makes `include_inactive` moot — a selected vehicle is always exported. Internal prices (piso / mínimo del dueño / target) are opt-in via `include_internal_prices` and NEVER appear on the pdf. ⚠ SINCE ERP S3-6 THE OPT-IN IS NECESSARY BUT NOT SUFFICIENT: piso and mínimo del dueño are per-unit money figures that disclose the dealership cost position, so the whole internal-price block is withheld unless the recipient of the file also holds `dealership_economics:read`. The columns are ABSENT from the sheet, not blank. Above 2000 matching rows (STOCK_EXPORT_ROW_CAP in stock-export.service.ts — not imported here, since this file deliberately depends on schemas only and that service pulls in the pdf/xlsx renderers) the export is refused with 413 rather than truncated silently. `tenencia` / `consignacion_modalidad` narrow the sheet exactly as they narrow the screen, and carry the same 400 when the modalidad arrives without `tenencia=consignacion`. `lot=in_stock|sold` narrows it to the cars in stock or the sold ones, as on GET /vehicles; send `include_inactive=true` with it to match a list read with `active=false`.
          */
         get: operations["vehicles_export_list"];
         put?: never;
@@ -41243,6 +41245,8 @@ export interface paths {
          *     - `source_deactivated` — «Retirados del portal»: the portal withdrew the car, it is deactivated and still `disponible`, so nobody has said whether it was sold. Opens with `GET /vehicles?view=source_deactivated`.
          *     - `papers_expired` — «Papeles vencidos»: cars in stock (active, not vendido) holding a paper (SOAP, permiso de circulación, revisión técnica or a named paper) whose «Vence» day has passed and that no later paper of the same kind replaces. Opens with `GET /vehicles?papers_expired=true`.
          *     - `papers_expiring` — «Papeles por vencer»: cars in stock holding a paper whose «Vence» day is today or within the next 30 days. Opens with `GET /vehicles?papers_expiring=true`. A car can be in both.
+         *
+         *     `lot=in_stock|sold` narrows every count to the cars in stock or to the sold ones (`sold` is `status=vendido`, `in_stock` every other status, active or not), so each one equals its list read with the same `lot`. `by_status` is the exception: it always covers the whole lot, so one call answers both totals (`vendido` against the rest). Without `lot`, everything counts the whole lot.
          *
          *     Every count respects the caller’s sucursal scope, the same ceiling the list applies. Automotive-vertical only: a workspace on another vertical gets 403 here however its scopes are set.
          */
@@ -95866,6 +95870,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                lot?: "in_stock" | "sold";
                 make?: string;
                 model?: string;
                 min_price?: number | null;
@@ -95899,7 +95904,7 @@ export interface operations {
                 no_inquiry_days?: number;
                 view?: "published" | "unpublished" | "error" | "stale" | "source_deactivated" | "sin_costo" | "mandato_sin_firmar";
                 active?: boolean | string;
-                sort?: "price_asc" | "price_desc" | "year_desc" | "year_asc" | "km_asc" | "km_desc" | "recent" | "created_desc" | "days_desc" | "interest_desc" | "estacionamiento" | "name_asc" | "name_desc";
+                sort?: "price_asc" | "price_desc" | "year_desc" | "year_asc" | "km_asc" | "km_desc" | "recent" | "created_desc" | "days_desc" | "interest_desc" | "estacionamiento" | "name_asc" | "name_desc" | "sold_desc";
                 limit?: number;
                 offset?: number | null;
             };
@@ -96018,7 +96023,12 @@ export interface operations {
                             [key: string]: unknown;
                         })[];
                         meta?: {
-                            [key: string]: unknown;
+                            total: number;
+                            /** @description Only with `lot`: the same filters and search counted on both halves of the lot. `by_lot[lot]` equals `total`. */
+                            by_lot?: {
+                                in_stock: number;
+                                sold: number;
+                            };
                         };
                     };
                 };
@@ -96451,6 +96461,7 @@ export interface operations {
             query?: {
                 format?: "xlsx" | "pdf";
                 q?: string;
+                lot?: "in_stock" | "sold";
                 view?: "published" | "unpublished" | "error" | "stale" | "source_deactivated" | "sin_costo" | "mandato_sin_firmar";
                 location_id?: string;
                 status?: "disponible" | "reservado" | "vendido";
@@ -96467,7 +96478,7 @@ export interface operations {
                 not_dealership_owned?: boolean | string;
                 not_on_lot?: boolean | string;
                 historical?: boolean | string;
-                sort?: "price_asc" | "price_desc" | "year_desc" | "year_asc" | "km_asc" | "km_desc" | "recent" | "published_asc" | "published_desc" | "created_asc" | "created_desc" | "days_desc" | "interest_desc" | "estacionamiento" | "name_asc" | "name_desc";
+                sort?: "price_asc" | "price_desc" | "year_desc" | "year_asc" | "km_asc" | "km_desc" | "recent" | "published_asc" | "published_desc" | "created_asc" | "created_desc" | "days_desc" | "interest_desc" | "estacionamiento" | "name_asc" | "name_desc" | "sold_desc";
                 ids?: string;
                 include_inactive?: boolean | null;
                 include_internal_prices?: boolean | null;
@@ -419846,7 +419857,9 @@ export interface operations {
     };
     vehicles_stats_list: {
         parameters: {
-            query?: never;
+            query?: {
+                lot?: "in_stock" | "sold";
+            };
             header?: never;
             path?: never;
             cookie?: never;
