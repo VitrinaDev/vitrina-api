@@ -44437,6 +44437,8 @@ export interface components {
             keep_customer_seller?: boolean | null;
             /** @description The physical store can get any catalog product. `true`: the agent's stock search reports every ACTIVE product as available at the store (`available_at_store: true`) whatever its quantities say, except a product marked «Agotado en tienda» (`out_at_store`), which stays out: the mark always wins. Online units, checkout and every stock figure are untouched; the search keeps returning the real online quantity in `in_stock`. `false` / null (default): availability follows the quantities, as before. */
             store_gets_any_product?: boolean | null;
+            /** @description «Identificar por nombre completo» (clinics only): when true and the patient's full name matches exactly ONE ficha that has no RUT, the AI agent treats the patient as identified and may read, confirm, move or cancel their upcoming citas (never their record, history or balances); two or more fichas with that name go to reception, and a valid RUT the patient gives is saved onto that ficha. Default false. */
+            clinic_identify_by_unique_name?: boolean;
             /** @description Workspace display name. */
             name?: string;
             /** @description The workspace country, ISO 3166-1 alpha-2 (e.g. `CL`, `MX`, `CO`, `AR`). It supplies the defaults for time zone, currency, phone parsing, national holidays, form of address and patient document whenever those are not set explicitly. Absent until set; `locale_resolved` gives what applies. */
@@ -44757,6 +44759,8 @@ export interface components {
                 /** @description true (or absent): when someone on the team promises a customer something (to confirm tomorrow, to call today), Vitrina creates the Tarea (a Llamada when the promise is a call) for whoever handles the conversation and moves its day when the promise is repeated with a new one; a promise the AI agent made is suggested under the message instead. When a later message looks like it kept the promise, Vitrina asks the person whether to close the Tarea; it never closes one by itself. false: Vitrina no longer creates or changes those Tareas by itself; it only suggests one under the message, and still asks. Tareas it already made stay open. */
                 enabled?: boolean;
             };
+            /** @description «Identificar por nombre completo» (clinics only): when true and the patient's full name matches exactly ONE ficha that has no RUT, the AI agent treats the patient as identified and may read, confirm, move or cancel their upcoming citas (never their record, history or balances); two or more fichas with that name go to reception, and a valid RUT the patient gives is saved onto that ficha. Default false. */
+            clinic_identify_by_unique_name?: boolean;
         };
         LiveUsage: {
             as_of: string;

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.26.0",
+    "version": "24.29.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -2451,6 +2451,10 @@
             ],
             "description": "The physical store can get any catalog product. `true`: the agent's stock search reports every ACTIVE product as available at the store (`available_at_store: true`) whatever its quantities say, except a product marked «Agotado en tienda» (`out_at_store`), which stays out: the mark always wins. Online units, checkout and every stock figure are untouched; the search keeps returning the real online quantity in `in_stock`. `false` / null (default): availability follows the quantities, as before."
           },
+          "clinic_identify_by_unique_name": {
+            "type": "boolean",
+            "description": "«Identificar por nombre completo» (clinics only): when true and the patient's full name matches exactly ONE ficha that has no RUT, the AI agent treats the patient as identified and may read, confirm, move or cancel their upcoming citas (never their record, history or balances); two or more fichas with that name go to reception, and a valid RUT the patient gives is saved onto that ficha. Default false."
+          },
           "name": {
             "type": "string",
             "description": "Workspace display name."
@@ -3426,6 +3430,10 @@
             },
             "additionalProperties": false,
             "description": "«Crear tareas de lo que se promete». Absent = ON for every workspace and plan; only `enabled: false` turns it off."
+          },
+          "clinic_identify_by_unique_name": {
+            "type": "boolean",
+            "description": "«Identificar por nombre completo» (clinics only): when true and the patient's full name matches exactly ONE ficha that has no RUT, the AI agent treats the patient as identified and may read, confirm, move or cancel their upcoming citas (never their record, history or balances); two or more fichas with that name go to reception, and a valid RUT the patient gives is saved onto that ficha. Default false."
           }
         }
       },
