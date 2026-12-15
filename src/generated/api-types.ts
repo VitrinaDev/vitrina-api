@@ -25544,6 +25544,8 @@ export interface paths {
          *     Carries `ad_origin` exactly as `GET /conversations` rows do.
          *
          *     `reply_via` (THIS ROUTE ONLY): non-null on a conversation that cannot carry a reply (a website form or a Yapo lead) — the WhatsApp thread to answer in, or `conversation_id: null` when the contact has none open yet.
+         *
+         *     `?include=next_step` (opt-in, it walks the follow-up ladder) adds `next_step`: `null` when no automation holds the conversation and nothing is scheduled, else `{ workflow: { id, name, run_id, status } | null, path: { key, label, step, steps_total } | null, scope: "conversation" | "contact" | null, action: { kind: ai_message | template | email | task, state: planned | draft | queued | held, channel, at, at_label, what, autonomy, sentence } | null }`. `action` is the Recontacto engine’s own next step (the contact page’s «Próximo seguimiento»), so the sentence and time match every other surface. Never on the list.
          */
         get: operations["conversation_get"];
         put?: never;
@@ -266390,6 +266392,7 @@ export interface operations {
         parameters: {
             query?: {
                 exclude?: "messages";
+                include?: string;
             };
             header?: never;
             path: {
