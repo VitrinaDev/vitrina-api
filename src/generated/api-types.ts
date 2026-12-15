@@ -9953,6 +9953,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/ads-portfolio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Informe of every clinic I work for as its agency
+         * @description . One row per clinic workspace where the caller holds an ACTIVE membership on the agency tier (`agency`, «rol de agencia») that grants `ads:read`; a workspace where the caller is owner, admin or any other role is not listed (its Informe stays in that workspace). Each row is that clinic’s own `GET /ads/report` totals for the window (campaign level), never its ad rows or people; `totals` sums the `measured` clinics and `counted` says how many. A clinic whose figures are unknown is `totals: null`, never zeros. Needs `my_clinics:read` (every built-in role holds it). Credentials: a signed-in session reads every clinic it is the agency of; a personal token or a connected app (MCP) reads ONLY the workspace it is bound to, and only with `ads:read` in its own grant; an API key gets 403. Membership is read at request time with no cache: a removed agency seat loses the row on the next call. Answers within a few seconds whatever the number of clinics: a clinic not read yet is `pending` (ask again while `pending` > 0); clinics are read one at a time per server (the heavy pool keeps two connections for everything else), each through its own heavy-read line; a clinic’s totals may be up to 15 minutes old (`read_at`).
+         */
+        get: operations["me_ads_portfolio_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinic/budget-followups/today": {
         parameters: {
             query?: never;
@@ -47960,6 +47980,225 @@ export interface components {
                 enqueued: boolean;
             };
         };
+        /** @description «Retorno»: the payments of the period counted toward ad return whose counting ad (the ad-opened conversation within the 12 months before the payment) is this ad or one of this campaign’s ads. Not set on ad sets. `null` = unknown. */
+        AdsPatientReturn: {
+            /** @description Ad people with at least one counted payment in the period. */
+            patients: number;
+            payments: number;
+            /** @description Their payments in the period (CLP): first + later. */
+            value: number;
+            /** @description Of `value`, each person’s first payment. */
+            first_value: number;
+            /** @description Of `value`, the later payments (cuotas, more treatment). */
+            later_value: number;
+            /** @description Of `value`, the payments of people whose FIRST message came from an ad («llegaron por un anuncio»). `arrived_value + returned_value = value`. Absent on the sample. */
+            arrived_value?: number;
+            /** @description Of `value`, the payments counted through a LATER conversation an ad opened (re-engagement, retargeting — «volvieron por un anuncio»). Absent on the sample. */
+            returned_value?: number;
+            /** @description Of `patients`, the people counted as «llegaron»; `arrived_patients + returned_patients = patients`. */
+            arrived_patients?: number;
+            /** @description Of `patients`, the people counted as «volvieron». */
+            returned_patients?: number;
+            /** @description `value ÷ spend`; `null` when spend is unknown or 0. */
+            roas: number | null;
+        } | null;
+        AdsFunnelStepValue: {
+            /** @enum {string} */
+            key: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "collected" | "return";
+            /** @description People at this step; `null` = unknown or not measured. */
+            count: number | null;
+            /** @description CLP: the accepted value (`quote_accepted`) or the cash (`collected`); `null` otherwise. */
+            amount: number | null;
+            /** @description `return` only: collected ÷ spend; `null` otherwise. */
+            ratio: number | null;
+            /** @description count ÷ contacts (0..1, four decimals); `null` when unknown. */
+            share: number | null;
+            /** @description The funnel spend ÷ count, rounded; `null` when unknown or the count is 0. */
+            cost_per: number | null;
+        };
+        AdsPortfolioClinic: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            /** @description Opens the clinic’s own Informe: `/w/{slug}/anuncios/reporte`. */
+            slug: string;
+            logo_url: string | null;
+            /**
+             * @description `measured`: the clinic’s real Informe totals. `sample`: a sandbox clinic, whose own Informe is the «Ejemplo» sample. `pending`: being read now; ask again in a few seconds. `not_entitled`: Vitrina Ads is not on for the clinic. `unavailable`: its read failed; the figures are unknown, never zeros.
+             * @enum {string}
+             */
+            state: "measured" | "sample" | "pending" | "not_entitled" | "unavailable";
+            /** @description The clinic’s `GET /ads/report` totals for the window; `null` unless `measured` or `sample`. */
+            totals: {
+                spend: number | null;
+                /** @description Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0. */
+                funnel: {
+                    conversations: number | null;
+                    replied: number | null;
+                    appointments: number | null;
+                    /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
+                    confirmed: number | null;
+                    attended: number | null;
+                    closes: number | null;
+                };
+                cost_per: {
+                    conversation: number | null;
+                    appointment: number | null;
+                    confirmed: number | null;
+                    attended: number | null;
+                    close: number | null;
+                    /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
+                    paying_patient?: number | null;
+                };
+                /** @description Payments credited to the entity (CLP). Cash only. */
+                cash: number | null;
+                /** @description cash ÷ spend. `null` when no payment was recorded in the period (see `cash_recorded`) — the return is unknown then, never 0×. */
+                return: number | null;
+                /** @description The recorded value of the accepted presupuestos / closed sales of the conversations the entity opened (CLP) — pipeline, never cash. `null` = unknown. */
+                accepted_value?: number | null;
+                /** @description How many accepted presupuestos / closed sales `accepted_value` is. Totals and campaign rows: the engine-credited list Resumen sums. */
+                accepted_count?: number | null;
+                /** @description D60 · «Con diagnóstico»: people whose conversation the entity opened and who got a presupuesto presented. Absent = unknown. */
+                diagnosed?: number | null;
+                /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
+                accepted_return?: number | null;
+                patient_return?: components["schemas"]["AdsPatientReturn"];
+                /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
+                collected?: {
+                    amount: number;
+                    /** @description Of `amount`, recorded by the clinic software. */
+                    software: number;
+                    /** @description Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once. */
+                    bank: number;
+                } | null;
+                /** @description «Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio. */
+                collected_return?: number | null;
+                /** @description Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s. */
+                meta: {
+                    conversations_started: number | null;
+                    cost_per_conversation: number | null;
+                };
+                /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
+                funnel_spend?: number | null;
+                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                steps?: components["schemas"]["AdsFunnelStepValue"][];
+                ghl_steps?: {
+                    booked: number | null;
+                    attended: number | null;
+                    quote_accepted: number | null;
+                    treatment_started: number | null;
+                    quote_value: number | null;
+                } | null;
+            } | null;
+            cash_recorded: boolean | null;
+            /** @description The day the clinic’s figures are counted from (its coverage clip). */
+            counted_from: string | null;
+            /** @description Parts of the clinic’s Informe that could not be read that time. */
+            read_gaps: {
+                part: string;
+                /** @enum {string} */
+                cause: "timeout" | "error";
+            }[];
+            /** @description When the totals were read (ISO); they may be up to 15 minutes old. */
+            read_at: string | null;
+            /** @description A clinic (healthcare) workspace. Only a clinic carries the clinic-only figures: elsewhere `totals.funnel.confirmed` and `totals.cost_per.confirmed` are `null`, `totals.ghl_steps` is absent and every `step_sources` entry is `none`. `null` = unknown. */
+            clinic: boolean | null;
+            /** @description Where each clinic step’s count comes from, as the clinic’s Informe says: `software`, `ghl` (its `totals.ghl_steps`) or `none`. `null` without totals. */
+            step_sources: {
+                /** @enum {string} */
+                booked: "software" | "ghl" | "none";
+                /** @enum {string} */
+                attended: "software" | "ghl" | "none";
+                /** @enum {string} */
+                quote_accepted: "software" | "ghl" | "none";
+                /** @enum {string} */
+                treatment_started: "software" | "ghl" | "none";
+            } | null;
+        };
+        AdsPortfolio: {
+            window: {
+                from: string;
+                to: string;
+            };
+            clinics: components["schemas"]["AdsPortfolioClinic"][];
+            /** @description The sum over the `measured` clinics only (never a sample). A figure any counted clinic does not know is `null`; «Confirmaron» (`funnel.confirmed`, `cost_per.confirmed`) sums the clinics only (`clinic: true`); a cost per step is `null` when a clinic divides another window’s spend. `null` when no clinic was measured. */
+            totals: {
+                spend: number | null;
+                /** @description Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0. */
+                funnel: {
+                    conversations: number | null;
+                    replied: number | null;
+                    appointments: number | null;
+                    /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
+                    confirmed: number | null;
+                    attended: number | null;
+                    closes: number | null;
+                };
+                cost_per: {
+                    conversation: number | null;
+                    appointment: number | null;
+                    confirmed: number | null;
+                    attended: number | null;
+                    close: number | null;
+                    /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
+                    paying_patient?: number | null;
+                };
+                /** @description Payments credited to the entity (CLP). Cash only. */
+                cash: number | null;
+                /** @description cash ÷ spend. `null` when no payment was recorded in the period (see `cash_recorded`) — the return is unknown then, never 0×. */
+                return: number | null;
+                /** @description The recorded value of the accepted presupuestos / closed sales of the conversations the entity opened (CLP) — pipeline, never cash. `null` = unknown. */
+                accepted_value?: number | null;
+                /** @description How many accepted presupuestos / closed sales `accepted_value` is. Totals and campaign rows: the engine-credited list Resumen sums. */
+                accepted_count?: number | null;
+                /** @description D60 · «Con diagnóstico»: people whose conversation the entity opened and who got a presupuesto presented. Absent = unknown. */
+                diagnosed?: number | null;
+                /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
+                accepted_return?: number | null;
+                patient_return?: components["schemas"]["AdsPatientReturn"];
+                /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
+                collected?: {
+                    amount: number;
+                    /** @description Of `amount`, recorded by the clinic software. */
+                    software: number;
+                    /** @description Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once. */
+                    bank: number;
+                } | null;
+                /** @description «Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio. */
+                collected_return?: number | null;
+                /** @description Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s. */
+                meta: {
+                    conversations_started: number | null;
+                    cost_per_conversation: number | null;
+                };
+                /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
+                funnel_spend?: number | null;
+                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                steps?: components["schemas"]["AdsFunnelStepValue"][];
+                ghl_steps?: {
+                    booked: number | null;
+                    attended: number | null;
+                    quote_accepted: number | null;
+                    treatment_started: number | null;
+                    quote_value: number | null;
+                } | null;
+            } | null;
+            /** @description Per step, from the counted clinics that have a source (`none` is ignored): all `ghl` → `ghl`, all `software` → `software`, both → `mixed`, none → `none`. `totals.ghl_steps` sums each step only over the clinics whose source for it is `ghl`. `null` when no clinic was measured. */
+            step_sources: {
+                /** @enum {string} */
+                booked: "software" | "ghl" | "mixed" | "none";
+                /** @enum {string} */
+                attended: "software" | "ghl" | "mixed" | "none";
+                /** @enum {string} */
+                quote_accepted: "software" | "ghl" | "mixed" | "none";
+                /** @enum {string} */
+                treatment_started: "software" | "ghl" | "mixed" | "none";
+            } | null;
+            /** @description How many clinics `totals` adds up. */
+            counted: number;
+            /** @description How many clinics are still being read: ask again while > 0. */
+            pending: number;
+        };
         TeamNote: {
             /** Format: uuid */
             id: string;
@@ -64357,42 +64596,6 @@ export interface components {
             accepted_recorded?: boolean;
             /** @description `true` when the measurement start could not be read: every ratio (return, primer pago, MER, accepted plans) is unknown — show «—», never a return over days nobody measured. */
             start_unknown?: boolean;
-        };
-        /** @description «Retorno»: the payments of the period counted toward ad return whose counting ad (the ad-opened conversation within the 12 months before the payment) is this ad or one of this campaign’s ads. Not set on ad sets. `null` = unknown. */
-        AdsPatientReturn: {
-            /** @description Ad people with at least one counted payment in the period. */
-            patients: number;
-            payments: number;
-            /** @description Their payments in the period (CLP): first + later. */
-            value: number;
-            /** @description Of `value`, each person’s first payment. */
-            first_value: number;
-            /** @description Of `value`, the later payments (cuotas, more treatment). */
-            later_value: number;
-            /** @description Of `value`, the payments of people whose FIRST message came from an ad («llegaron por un anuncio»). `arrived_value + returned_value = value`. Absent on the sample. */
-            arrived_value?: number;
-            /** @description Of `value`, the payments counted through a LATER conversation an ad opened (re-engagement, retargeting — «volvieron por un anuncio»). Absent on the sample. */
-            returned_value?: number;
-            /** @description Of `patients`, the people counted as «llegaron»; `arrived_patients + returned_patients = patients`. */
-            arrived_patients?: number;
-            /** @description Of `patients`, the people counted as «volvieron». */
-            returned_patients?: number;
-            /** @description `value ÷ spend`; `null` when spend is unknown or 0. */
-            roas: number | null;
-        } | null;
-        AdsFunnelStepValue: {
-            /** @enum {string} */
-            key: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "collected" | "return";
-            /** @description People at this step; `null` = unknown or not measured. */
-            count: number | null;
-            /** @description CLP: the accepted value (`quote_accepted`) or the cash (`collected`); `null` otherwise. */
-            amount: number | null;
-            /** @description `return` only: collected ÷ spend; `null` otherwise. */
-            ratio: number | null;
-            /** @description count ÷ contacts (0..1, four decimals); `null` when unknown. */
-            share: number | null;
-            /** @description The funnel spend ÷ count, rounded; `null` when unknown or the count is 0. */
-            cost_per: number | null;
         };
         AdsReportRow: {
             spend: number | null;
@@ -149095,6 +149298,177 @@ export interface operations {
             };
             /** @description Conflict (incl. Idempotency-Key reuse with different body) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_portfolio_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description The attribution model. Defaults to `last_touch`. */
+                model?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller’s agency portfolio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "window": {
+                     *           "from": "2026-11-15",
+                     *           "to": "2026-12-14"
+                     *         },
+                     *         "clinics": [
+                     *           {
+                     *             "tenant_id": "3f1c2a9e-5b7d-4c11-9e2a-1d0b6f7a8c90",
+                     *             "name": "Clínica Providencia",
+                     *             "slug": "clinica-providencia",
+                     *             "logo_url": null,
+                     *             "state": "measured",
+                     *             "totals": {
+                     *               "spend": 1250000,
+                     *               "funnel": {
+                     *                 "conversations": 184,
+                     *                 "replied": 150,
+                     *                 "appointments": 61,
+                     *                 "attended": 48,
+                     *                 "closes": 22
+                     *               },
+                     *               "cost_per": {
+                     *                 "conversation": 6793,
+                     *                 "appointment": 20492,
+                     *                 "attended": 26042,
+                     *                 "close": 56818
+                     *               },
+                     *               "cash": 4380000,
+                     *               "return": 3.5,
+                     *               "patient_return": {
+                     *                 "patients": 22,
+                     *                 "payments": 27,
+                     *                 "value": 4380000,
+                     *                 "first_value": 3100000,
+                     *                 "later_value": 1280000,
+                     *                 "roas": 3.5
+                     *               },
+                     *               "meta": {
+                     *                 "conversations_started": 190,
+                     *                 "cost_per_conversation": 6579
+                     *               }
+                     *             },
+                     *             "cash_recorded": true,
+                     *             "counted_from": "2026-11-15",
+                     *             "read_gaps": [],
+                     *             "read_at": "2026-12-14T06:00:00.000Z"
+                     *           },
+                     *           {
+                     *             "tenant_id": "8a4d7e21-0c3f-4b9a-b6e5-2f9c1d3a7b54",
+                     *             "name": "Clínica Ñuñoa",
+                     *             "slug": "clinica-nunoa",
+                     *             "logo_url": null,
+                     *             "state": "pending",
+                     *             "totals": null,
+                     *             "cash_recorded": null,
+                     *             "counted_from": null,
+                     *             "read_gaps": [],
+                     *             "read_at": null
+                     *           }
+                     *         ],
+                     *         "totals": {
+                     *           "spend": 1250000,
+                     *           "funnel": {
+                     *             "conversations": 184,
+                     *             "replied": 150,
+                     *             "appointments": 61,
+                     *             "attended": 48,
+                     *             "closes": 22
+                     *           },
+                     *           "cost_per": {
+                     *             "conversation": 6793,
+                     *             "appointment": 20492,
+                     *             "attended": 26042,
+                     *             "close": 56818
+                     *           },
+                     *           "cash": 4380000,
+                     *           "return": 3.5,
+                     *           "patient_return": {
+                     *             "patients": 22,
+                     *             "payments": 27,
+                     *             "value": 4380000,
+                     *             "first_value": 3100000,
+                     *             "later_value": 1280000,
+                     *             "roas": 3.5
+                     *           },
+                     *           "meta": {
+                     *             "conversations_started": 190,
+                     *             "cost_per_conversation": 6579
+                     *           }
+                     *         },
+                     *         "counted": 1,
+                     *         "pending": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AdsPortfolio"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
