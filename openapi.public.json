@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.37.0",
+    "version": "24.39.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -80182,6 +80182,56 @@
               "null"
             ]
           },
+          "ghl_steps": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "booked": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "attended": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "quote_accepted": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "treatment_started": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "quote_value": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "booked",
+              "attended",
+              "quote_accepted",
+              "treatment_started",
+              "quote_value"
+            ],
+            "description": "Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not)."
+          },
           "spark": {
             "type": [
               "array",
@@ -80478,6 +80528,56 @@
               "string",
               "null"
             ]
+          },
+          "ghl_steps": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "booked": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "attended": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "quote_accepted": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "treatment_started": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "quote_value": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "booked",
+              "attended",
+              "quote_accepted",
+              "treatment_started",
+              "quote_value"
+            ],
+            "description": "Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not)."
           },
           "spark": {
             "type": [
@@ -80782,6 +80882,56 @@
               "string",
               "null"
             ]
+          },
+          "ghl_steps": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "booked": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "attended": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "quote_accepted": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "treatment_started": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "quote_value": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "booked",
+              "attended",
+              "quote_accepted",
+              "treatment_started",
+              "quote_value"
+            ],
+            "description": "Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not)."
           },
           "spark": {
             "type": [
@@ -81158,6 +81308,55 @@
                   "$ref": "#/components/schemas/AdsFunnelStepValue"
                 },
                 "description": "Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0."
+              },
+              "ghl_steps": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "booked": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "attended": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "quote_accepted": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "treatment_started": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "quote_value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "booked",
+                  "attended",
+                  "quote_accepted",
+                  "treatment_started",
+                  "quote_value"
+                ]
               }
             },
             "required": [
@@ -81168,6 +81367,50 @@
               "return",
               "meta"
             ]
+          },
+          "step_sources": {
+            "type": "object",
+            "properties": {
+              "booked": {
+                "type": "string",
+                "enum": [
+                  "software",
+                  "ghl",
+                  "none"
+                ]
+              },
+              "attended": {
+                "type": "string",
+                "enum": [
+                  "software",
+                  "ghl",
+                  "none"
+                ]
+              },
+              "quote_accepted": {
+                "type": "string",
+                "enum": [
+                  "software",
+                  "ghl",
+                  "none"
+                ]
+              },
+              "treatment_started": {
+                "type": "string",
+                "enum": [
+                  "software",
+                  "ghl",
+                  "none"
+                ]
+              }
+            },
+            "required": [
+              "booked",
+              "attended",
+              "quote_accepted",
+              "treatment_started"
+            ],
+            "description": "Absent = `software` on every step (an older server). Where each clinic step’s count comes from: `software` (a connected clinic system or Vitrina Clínica’s agenda; it always wins, GoHighLevel feeds nothing then), `ghl` (no clinic software: the step comes from GoHighLevel opportunity stages by the outcome they declare) or `none`."
           },
           "pipeline": {
             "type": [

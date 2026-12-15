@@ -64381,6 +64381,14 @@ export interface components {
                 name: string | null;
             } | null;
             thumbnail_url: string | null;
+            /** @description Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not). */
+            ghl_steps?: {
+                booked: number | null;
+                attended: number | null;
+                quote_accepted: number | null;
+                treatment_started: number | null;
+                quote_value: number | null;
+            } | null;
             /** @description Daily spend, oldest first; `null` unread. */
             spark: number[] | null;
             /**
@@ -64450,6 +64458,14 @@ export interface components {
                 name: string | null;
             } | null;
             thumbnail_url: string | null;
+            /** @description Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not). */
+            ghl_steps?: {
+                booked: number | null;
+                attended: number | null;
+                quote_accepted: number | null;
+                treatment_started: number | null;
+                quote_value: number | null;
+            } | null;
             /** @description Daily spend, oldest first; `null` unread. */
             spark: number[] | null;
             /**
@@ -64521,6 +64537,14 @@ export interface components {
                 name: string | null;
             } | null;
             thumbnail_url: string | null;
+            /** @description Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not). */
+            ghl_steps?: {
+                booked: number | null;
+                attended: number | null;
+                quote_accepted: number | null;
+                treatment_started: number | null;
+                quote_value: number | null;
+            } | null;
             /** @description Daily spend, oldest first; `null` unread. */
             spark: number[] | null;
             /**
@@ -64611,6 +64635,24 @@ export interface components {
                 funnel_spend?: number | null;
                 /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
                 steps?: components["schemas"]["AdsFunnelStepValue"][];
+                ghl_steps?: {
+                    booked: number | null;
+                    attended: number | null;
+                    quote_accepted: number | null;
+                    treatment_started: number | null;
+                    quote_value: number | null;
+                } | null;
+            };
+            /** @description Absent = `software` on every step (an older server). Where each clinic step’s count comes from: `software` (a connected clinic system or Vitrina Clínica’s agenda; it always wins, GoHighLevel feeds nothing then), `ghl` (no clinic software: the step comes from GoHighLevel opportunity stages by the outcome they declare) or `none`. */
+            step_sources?: {
+                /** @enum {string} */
+                booked: "software" | "ghl" | "none";
+                /** @enum {string} */
+                attended: "software" | "ghl" | "none";
+                /** @enum {string} */
+                quote_accepted: "software" | "ghl" | "none";
+                /** @enum {string} */
+                treatment_started: "software" | "ghl" | "none";
             };
             /** @description Closes credited to an ad and their recorded value — PIPELINE, never in `return`. */
             pipeline: {
