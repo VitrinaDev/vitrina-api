@@ -18302,6 +18302,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appointments/reminders/plan/confirm-both-send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Declare that the clinic system and Vitrina both send reminders
+         * @description Records who declared that the clinic's own agenda system keeps sending its reminders AND Vitrina sends too (`sender: "both"`), and the hours before the appointment at which the clinic system sends (`vendor_reminder_hours`, declared by the clinic: no vendor API exposes them). The ladder then runs for every patient, with the non-blocking warning `both_send_double_message`; `vendor_sends_reminders` stays true and a single-sender declaration is replaced. 400 `rung_collides_with_clinic_system` when a before-start rung is within 2 h of a declared time (nothing is changed), `vendor_reminder_hours_required`, `both_send_needs_clinic_system` (a clinic on Vitrina's own agenda has no other sender). Calling it again replaces the hours and keeps the original declaration time and person. Off for every workspace until a person declares it. Reversible with POST /appointments/reminders/plan/revoke-both-send.
+         */
+        post: operations["appointments_reminders_plan_confirm_both_send_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/appointments/reminders/plan/revoke-both-send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the both-send declaration back
+         * @description Clears the declaration and deactivates the ladder in the same write, so it stops for everyone except a pilot audience. The declared clinic send times are kept.
+         */
+        post: operations["appointments_reminders_plan_revoke_both_send_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/appointments/reminders/plan/template": {
         parameters: {
             query?: never;
@@ -208781,6 +208821,9 @@ export interface operations {
                      *         "active": true,
                      *         "single_sender_confirmed_at": "2026-10-11T12:00:00.000Z",
                      *         "single_sender_confirmed_by": null,
+                     *         "both_send_confirmed_at": null,
+                     *         "both_send_confirmed_by": null,
+                     *         "vendor_reminder_hours": [],
                      *         "vendor_sends_reminders": false,
                      *         "sender": "vitrina",
                      *         "own_agenda": false,
@@ -208876,9 +208919,12 @@ export interface operations {
                             edited_in_automation: boolean;
                             single_sender_confirmed_at: string | null;
                             single_sender_confirmed_by: string | null;
+                            both_send_confirmed_at: string | null;
+                            both_send_confirmed_by: string | null;
+                            vendor_reminder_hours: number[];
                             vendor_sends_reminders: boolean;
                             /** @enum {string} */
-                            sender: "vitrina" | "clinic_system";
+                            sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
                             vendor: "healthatom" | "reservo" | null;
@@ -208986,7 +209032,7 @@ export interface operations {
                             warnings: {
                                 rung_key: string;
                                 /** @enum {string} */
-                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
+                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "both_send_double_message" | "rung_collides_with_clinic_system" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
                                 message: string;
                             }[];
                         };
@@ -209253,6 +209299,9 @@ export interface operations {
                      *         "active": true,
                      *         "single_sender_confirmed_at": "2026-10-11T12:00:00.000Z",
                      *         "single_sender_confirmed_by": null,
+                     *         "both_send_confirmed_at": null,
+                     *         "both_send_confirmed_by": null,
+                     *         "vendor_reminder_hours": [],
                      *         "vendor_sends_reminders": false,
                      *         "sender": "vitrina",
                      *         "own_agenda": false,
@@ -209348,9 +209397,12 @@ export interface operations {
                             edited_in_automation: boolean;
                             single_sender_confirmed_at: string | null;
                             single_sender_confirmed_by: string | null;
+                            both_send_confirmed_at: string | null;
+                            both_send_confirmed_by: string | null;
+                            vendor_reminder_hours: number[];
                             vendor_sends_reminders: boolean;
                             /** @enum {string} */
-                            sender: "vitrina" | "clinic_system";
+                            sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
                             vendor: "healthatom" | "reservo" | null;
@@ -209458,7 +209510,7 @@ export interface operations {
                             warnings: {
                                 rung_key: string;
                                 /** @enum {string} */
-                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
+                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "both_send_double_message" | "rung_collides_with_clinic_system" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
                                 message: string;
                             }[];
                         };
@@ -209746,6 +209798,9 @@ export interface operations {
                      *         "active": true,
                      *         "single_sender_confirmed_at": "2026-10-11T12:00:00.000Z",
                      *         "single_sender_confirmed_by": null,
+                     *         "both_send_confirmed_at": null,
+                     *         "both_send_confirmed_by": null,
+                     *         "vendor_reminder_hours": [],
                      *         "vendor_sends_reminders": false,
                      *         "sender": "vitrina",
                      *         "own_agenda": false,
@@ -209841,9 +209896,12 @@ export interface operations {
                             edited_in_automation: boolean;
                             single_sender_confirmed_at: string | null;
                             single_sender_confirmed_by: string | null;
+                            both_send_confirmed_at: string | null;
+                            both_send_confirmed_by: string | null;
+                            vendor_reminder_hours: number[];
                             vendor_sends_reminders: boolean;
                             /** @enum {string} */
-                            sender: "vitrina" | "clinic_system";
+                            sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
                             vendor: "healthatom" | "reservo" | null;
@@ -209951,7 +210009,7 @@ export interface operations {
                             warnings: {
                                 rung_key: string;
                                 /** @enum {string} */
-                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
+                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "both_send_double_message" | "rung_collides_with_clinic_system" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
                                 message: string;
                             }[];
                         };
@@ -210124,6 +210182,9 @@ export interface operations {
                      *         "active": true,
                      *         "single_sender_confirmed_at": "2026-10-11T12:00:00.000Z",
                      *         "single_sender_confirmed_by": null,
+                     *         "both_send_confirmed_at": null,
+                     *         "both_send_confirmed_by": null,
+                     *         "vendor_reminder_hours": [],
                      *         "vendor_sends_reminders": false,
                      *         "sender": "vitrina",
                      *         "own_agenda": false,
@@ -210219,9 +210280,12 @@ export interface operations {
                             edited_in_automation: boolean;
                             single_sender_confirmed_at: string | null;
                             single_sender_confirmed_by: string | null;
+                            both_send_confirmed_at: string | null;
+                            both_send_confirmed_by: string | null;
+                            vendor_reminder_hours: number[];
                             vendor_sends_reminders: boolean;
                             /** @enum {string} */
-                            sender: "vitrina" | "clinic_system";
+                            sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
                             vendor: "healthatom" | "reservo" | null;
@@ -210329,7 +210393,788 @@ export interface operations {
                             warnings: {
                                 rung_key: string;
                                 /** @enum {string} */
-                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
+                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "both_send_double_message" | "rung_collides_with_clinic_system" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    appointments_reminders_plan_confirm_both_send_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "vendor_reminder_hours": [
+                 *         24
+                 *       ]
+                 *     }
+                 */
+                "application/json": {
+                    vendor_reminder_hours: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Reminder plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "enabled": true,
+                     *         "summary": "2 recordatorios: 24 horas antes y 2 horas antes, por WhatsApp.",
+                     *         "workflow_id": "0198f3c2-6d1e-7a52-9c5b-3f1d2e7a4b99",
+                     *         "id": "0198f3c2-6d1e-7a52-9c5b-3f1d2e7a4b10",
+                     *         "name": "Recordatorios de cita",
+                     *         "rungs": [
+                     *           {
+                     *             "key": "welcome",
+                     *             "event": "booked",
+                     *             "offset_hours": 0,
+                     *             "channel": "whatsapp",
+                     *             "email": "also",
+                     *             "template_name": null,
+                     *             "templates": {
+                     *               "demo": "demo_confirmada_v1"
+                     *             },
+                     *             "asks_confirmation": false,
+                     *             "template": null,
+                     *             "derived": {
+                     *               "asks_confirmation": false,
+                     *               "includes_link": true
+                     *             }
+                     *           },
+                     *           {
+                     *             "key": "h24",
+                     *             "offset_hours": 24,
+                     *             "channel": "whatsapp",
+                     *             "email": "fallback",
+                     *             "template_name": "recordatorio_24h",
+                     *             "asks_confirmation": true,
+                     *             "template": {
+                     *               "name": "recordatorio_24h",
+                     *               "language": "es",
+                     *               "status": "APPROVED",
+                     *               "category": "UTILITY",
+                     *               "body_preview": "Hola {{nombre}}, te recordamos tu cita del {{fecha}} a las {{hora}}. ¿Nos confirmas?",
+                     *               "variables": [
+                     *                 "nombre",
+                     *                 "fecha",
+                     *                 "hora"
+                     *               ],
+                     *               "buttons": [
+                     *                 {
+                     *                   "type": "QUICK_REPLY",
+                     *                   "text": "Confirmo"
+                     *                 },
+                     *                 {
+                     *                   "type": "QUICK_REPLY",
+                     *                   "text": "No puedo asistir"
+                     *                 }
+                     *               ],
+                     *               "usable": true,
+                     *               "reasons": []
+                     *             },
+                     *             "derived": {
+                     *               "asks_confirmation": true,
+                     *               "includes_link": false
+                     *             }
+                     *           },
+                     *           {
+                     *             "key": "h2",
+                     *             "offset_hours": 2,
+                     *             "channel": "whatsapp",
+                     *             "template_name": "recordatorio_2h",
+                     *             "asks_confirmation": false,
+                     *             "template": null,
+                     *             "derived": {
+                     *               "asks_confirmation": false,
+                     *               "includes_link": true
+                     *             }
+                     *           },
+                     *           {
+                     *             "key": "no_show",
+                     *             "event": "no_show",
+                     *             "offset_hours": 0.17,
+                     *             "channel": "whatsapp",
+                     *             "email": "fallback",
+                     *             "template_name": "reagendar",
+                     *             "asks_confirmation": false,
+                     *             "template": null,
+                     *             "derived": {
+                     *               "asks_confirmation": false,
+                     *               "includes_link": true
+                     *             }
+                     *           }
+                     *         ],
+                     *         "active": true,
+                     *         "single_sender_confirmed_at": "2026-10-11T12:00:00.000Z",
+                     *         "single_sender_confirmed_by": null,
+                     *         "both_send_confirmed_at": null,
+                     *         "both_send_confirmed_by": null,
+                     *         "vendor_reminder_hours": [],
+                     *         "vendor_sends_reminders": false,
+                     *         "sender": "vitrina",
+                     *         "own_agenda": false,
+                     *         "vendor": "reservo",
+                     *         "live": true,
+                     *         "blocked_reason": null,
+                     *         "readiness": "ready",
+                     *         "recommended_template": {
+                     *           "name": "recordatorio_cita_v3",
+                     *           "body": "Hola {{nombre}}, te recordamos esta hora:\nPaciente: {{paciente}}\nCuándo: {{fecha}} a las {{hora}}\nCon: {{profesional}}\nDónde: {{lugar}}\n¿Nos confirmas la asistencia? Si necesitas cambiarla, entra aquí: {{enlace}} Gracias.",
+                     *           "category": "UTILITY",
+                     *           "status": "approved"
+                     *         },
+                     *         "defaults": [],
+                     *         "updated_at": "2026-10-11T12:00:00.000Z",
+                     *         "confirm_status_id": null,
+                     *         "confirm_status": null,
+                     *         "create_contacts_from_patient_phone": true,
+                     *         "messaging_account_id": "0198f3c2-6d1e-7a52-9c5b-3f1d2e7a4b20",
+                     *         "accounts": [
+                     *           {
+                     *             "id": "0198f3c2-6d1e-7a52-9c5b-3f1d2e7a4b20",
+                     *             "name": "Recepción",
+                     *             "phone_number": "+56922223333",
+                     *             "display": "Recepción · +56922223333",
+                     *             "enabled": true
+                     *           }
+                     *         ],
+                     *         "warnings": [
+                     *           {
+                     *             "rung_key": "welcome",
+                     *             "code": "template_missing",
+                     *             "message": "Plantilla (demo): no existe una plantilla «demo_confirmada_v1» en este número de WhatsApp; fuera de la ventana de 24 h no saldrá nada."
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            enabled: boolean;
+                            summary: string;
+                            /** Format: uuid */
+                            workflow_id: string | null;
+                            none_sentence: string | null;
+                            automations: {
+                                /** Format: uuid */
+                                workflow_id: string;
+                                name: string;
+                                path_key: string;
+                                path_name: string;
+                            }[];
+                            /** Format: uuid */
+                            id: string | null;
+                            name: string;
+                            rungs: {
+                                key: string;
+                                name?: string;
+                                /** @enum {string} */
+                                event?: "before_start" | "booked" | "no_show" | "host_changed";
+                                /** @enum {string} */
+                                email?: "never" | "fallback" | "also";
+                                /** @enum {string} */
+                                applies_to?: "all" | "telehealth";
+                                templates?: {
+                                    [key: string]: string;
+                                };
+                                offset_hours: number;
+                                channel: string;
+                                template_name: string | null;
+                                asks_confirmation: boolean;
+                                template: {
+                                    name: string;
+                                    language: string;
+                                    status: string;
+                                    category: string;
+                                    body_preview: string;
+                                    variables: string[];
+                                    buttons: {
+                                        /** @enum {string} */
+                                        type: "QUICK_REPLY" | "URL" | "PHONE_NUMBER" | "FLOW";
+                                        text: string;
+                                    }[];
+                                    usable: boolean;
+                                    reasons: ("template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported")[];
+                                } | null;
+                                derived: {
+                                    asks_confirmation: boolean;
+                                    includes_link: boolean;
+                                };
+                            }[];
+                            active: boolean;
+                            edited_in_automation: boolean;
+                            single_sender_confirmed_at: string | null;
+                            single_sender_confirmed_by: string | null;
+                            both_send_confirmed_at: string | null;
+                            both_send_confirmed_by: string | null;
+                            vendor_reminder_hours: number[];
+                            vendor_sends_reminders: boolean;
+                            /** @enum {string} */
+                            sender: "vitrina" | "clinic_system" | "both";
+                            own_agenda: boolean;
+                            /** @enum {string|null} */
+                            vendor: "healthatom" | "reservo" | null;
+                            live: boolean;
+                            /** @enum {string|null} */
+                            blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
+                            /** @enum {string|null} */
+                            whatsapp_problem: "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
+                            /** @enum {string} */
+                            readiness: "ready" | "email_only" | "needs_whatsapp" | "needs_template" | "template_pending" | "template_rejected" | "off";
+                            /** @enum {string|null} */
+                            sends_by: "whatsapp" | "email" | null;
+                            recommended_template: {
+                                name: string;
+                                body: string;
+                                /** @enum {string} */
+                                category: "UTILITY";
+                                /** @enum {string} */
+                                status: "missing" | "pending" | "approved" | "rejected";
+                            };
+                            defaults: {
+                                key: string;
+                                name?: string;
+                                /** @enum {string} */
+                                event?: "before_start" | "booked" | "no_show" | "host_changed";
+                                /** @enum {string} */
+                                email?: "never" | "fallback" | "also";
+                                /** @enum {string} */
+                                applies_to?: "all" | "telehealth";
+                                templates?: {
+                                    [key: string]: string;
+                                };
+                                offset_hours: number;
+                                channel: string;
+                                template_name: string | null;
+                                asks_confirmation: boolean;
+                                template: {
+                                    name: string;
+                                    language: string;
+                                    status: string;
+                                    category: string;
+                                    body_preview: string;
+                                    variables: string[];
+                                    buttons: {
+                                        /** @enum {string} */
+                                        type: "QUICK_REPLY" | "URL" | "PHONE_NUMBER" | "FLOW";
+                                        text: string;
+                                    }[];
+                                    usable: boolean;
+                                    reasons: ("template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported")[];
+                                } | null;
+                                derived: {
+                                    asks_confirmation: boolean;
+                                    includes_link: boolean;
+                                };
+                            }[];
+                            updated_at: string | null;
+                            /** Format: uuid */
+                            confirm_status_id: string | null;
+                            confirm_status: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                external_id: string | null;
+                                /** @enum {string} */
+                                source: "configured" | "heuristic";
+                            } | null;
+                            create_contacts_from_patient_phone: boolean;
+                            audience: {
+                                contact_ids: string[];
+                                professional_ids: string[];
+                            } | null;
+                            pilot: boolean;
+                            late_decline: {
+                                enabled: boolean;
+                                /** @enum {string} */
+                                action: "notify_reception" | "mark_no_show";
+                                /** Format: uuid */
+                                status_id: string | null;
+                                text: string | null;
+                            };
+                            late_cancel_hours: number | null;
+                            late_cancel_hours_default: number;
+                            skip_confirmed: boolean;
+                            confirm_status_options: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                bucket: "pending_hold" | "confirmed" | "cancelled" | "completed" | "no_show";
+                                source: string;
+                                usable: boolean;
+                                can_use_as_confirmed: boolean;
+                            }[];
+                            /** Format: uuid */
+                            messaging_account_id: string | null;
+                            accounts: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone_number: string | null;
+                                display: string;
+                                enabled: boolean;
+                            }[];
+                            warnings: {
+                                rung_key: string;
+                                /** @enum {string} */
+                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "both_send_double_message" | "rung_collides_with_clinic_system" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
+                                message: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    appointments_reminders_plan_revoke_both_send_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reminder plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "enabled": true,
+                     *         "summary": "2 recordatorios: 24 horas antes y 2 horas antes, por WhatsApp.",
+                     *         "workflow_id": "0198f3c2-6d1e-7a52-9c5b-3f1d2e7a4b99",
+                     *         "id": "0198f3c2-6d1e-7a52-9c5b-3f1d2e7a4b10",
+                     *         "name": "Recordatorios de cita",
+                     *         "rungs": [
+                     *           {
+                     *             "key": "welcome",
+                     *             "event": "booked",
+                     *             "offset_hours": 0,
+                     *             "channel": "whatsapp",
+                     *             "email": "also",
+                     *             "template_name": null,
+                     *             "templates": {
+                     *               "demo": "demo_confirmada_v1"
+                     *             },
+                     *             "asks_confirmation": false,
+                     *             "template": null,
+                     *             "derived": {
+                     *               "asks_confirmation": false,
+                     *               "includes_link": true
+                     *             }
+                     *           },
+                     *           {
+                     *             "key": "h24",
+                     *             "offset_hours": 24,
+                     *             "channel": "whatsapp",
+                     *             "email": "fallback",
+                     *             "template_name": "recordatorio_24h",
+                     *             "asks_confirmation": true,
+                     *             "template": {
+                     *               "name": "recordatorio_24h",
+                     *               "language": "es",
+                     *               "status": "APPROVED",
+                     *               "category": "UTILITY",
+                     *               "body_preview": "Hola {{nombre}}, te recordamos tu cita del {{fecha}} a las {{hora}}. ¿Nos confirmas?",
+                     *               "variables": [
+                     *                 "nombre",
+                     *                 "fecha",
+                     *                 "hora"
+                     *               ],
+                     *               "buttons": [
+                     *                 {
+                     *                   "type": "QUICK_REPLY",
+                     *                   "text": "Confirmo"
+                     *                 },
+                     *                 {
+                     *                   "type": "QUICK_REPLY",
+                     *                   "text": "No puedo asistir"
+                     *                 }
+                     *               ],
+                     *               "usable": true,
+                     *               "reasons": []
+                     *             },
+                     *             "derived": {
+                     *               "asks_confirmation": true,
+                     *               "includes_link": false
+                     *             }
+                     *           },
+                     *           {
+                     *             "key": "h2",
+                     *             "offset_hours": 2,
+                     *             "channel": "whatsapp",
+                     *             "template_name": "recordatorio_2h",
+                     *             "asks_confirmation": false,
+                     *             "template": null,
+                     *             "derived": {
+                     *               "asks_confirmation": false,
+                     *               "includes_link": true
+                     *             }
+                     *           },
+                     *           {
+                     *             "key": "no_show",
+                     *             "event": "no_show",
+                     *             "offset_hours": 0.17,
+                     *             "channel": "whatsapp",
+                     *             "email": "fallback",
+                     *             "template_name": "reagendar",
+                     *             "asks_confirmation": false,
+                     *             "template": null,
+                     *             "derived": {
+                     *               "asks_confirmation": false,
+                     *               "includes_link": true
+                     *             }
+                     *           }
+                     *         ],
+                     *         "active": true,
+                     *         "single_sender_confirmed_at": "2026-10-11T12:00:00.000Z",
+                     *         "single_sender_confirmed_by": null,
+                     *         "both_send_confirmed_at": null,
+                     *         "both_send_confirmed_by": null,
+                     *         "vendor_reminder_hours": [],
+                     *         "vendor_sends_reminders": false,
+                     *         "sender": "vitrina",
+                     *         "own_agenda": false,
+                     *         "vendor": "reservo",
+                     *         "live": true,
+                     *         "blocked_reason": null,
+                     *         "readiness": "ready",
+                     *         "recommended_template": {
+                     *           "name": "recordatorio_cita_v3",
+                     *           "body": "Hola {{nombre}}, te recordamos esta hora:\nPaciente: {{paciente}}\nCuándo: {{fecha}} a las {{hora}}\nCon: {{profesional}}\nDónde: {{lugar}}\n¿Nos confirmas la asistencia? Si necesitas cambiarla, entra aquí: {{enlace}} Gracias.",
+                     *           "category": "UTILITY",
+                     *           "status": "approved"
+                     *         },
+                     *         "defaults": [],
+                     *         "updated_at": "2026-10-11T12:00:00.000Z",
+                     *         "confirm_status_id": null,
+                     *         "confirm_status": null,
+                     *         "create_contacts_from_patient_phone": true,
+                     *         "messaging_account_id": "0198f3c2-6d1e-7a52-9c5b-3f1d2e7a4b20",
+                     *         "accounts": [
+                     *           {
+                     *             "id": "0198f3c2-6d1e-7a52-9c5b-3f1d2e7a4b20",
+                     *             "name": "Recepción",
+                     *             "phone_number": "+56922223333",
+                     *             "display": "Recepción · +56922223333",
+                     *             "enabled": true
+                     *           }
+                     *         ],
+                     *         "warnings": [
+                     *           {
+                     *             "rung_key": "welcome",
+                     *             "code": "template_missing",
+                     *             "message": "Plantilla (demo): no existe una plantilla «demo_confirmada_v1» en este número de WhatsApp; fuera de la ventana de 24 h no saldrá nada."
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            enabled: boolean;
+                            summary: string;
+                            /** Format: uuid */
+                            workflow_id: string | null;
+                            none_sentence: string | null;
+                            automations: {
+                                /** Format: uuid */
+                                workflow_id: string;
+                                name: string;
+                                path_key: string;
+                                path_name: string;
+                            }[];
+                            /** Format: uuid */
+                            id: string | null;
+                            name: string;
+                            rungs: {
+                                key: string;
+                                name?: string;
+                                /** @enum {string} */
+                                event?: "before_start" | "booked" | "no_show" | "host_changed";
+                                /** @enum {string} */
+                                email?: "never" | "fallback" | "also";
+                                /** @enum {string} */
+                                applies_to?: "all" | "telehealth";
+                                templates?: {
+                                    [key: string]: string;
+                                };
+                                offset_hours: number;
+                                channel: string;
+                                template_name: string | null;
+                                asks_confirmation: boolean;
+                                template: {
+                                    name: string;
+                                    language: string;
+                                    status: string;
+                                    category: string;
+                                    body_preview: string;
+                                    variables: string[];
+                                    buttons: {
+                                        /** @enum {string} */
+                                        type: "QUICK_REPLY" | "URL" | "PHONE_NUMBER" | "FLOW";
+                                        text: string;
+                                    }[];
+                                    usable: boolean;
+                                    reasons: ("template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported")[];
+                                } | null;
+                                derived: {
+                                    asks_confirmation: boolean;
+                                    includes_link: boolean;
+                                };
+                            }[];
+                            active: boolean;
+                            edited_in_automation: boolean;
+                            single_sender_confirmed_at: string | null;
+                            single_sender_confirmed_by: string | null;
+                            both_send_confirmed_at: string | null;
+                            both_send_confirmed_by: string | null;
+                            vendor_reminder_hours: number[];
+                            vendor_sends_reminders: boolean;
+                            /** @enum {string} */
+                            sender: "vitrina" | "clinic_system" | "both";
+                            own_agenda: boolean;
+                            /** @enum {string|null} */
+                            vendor: "healthatom" | "reservo" | null;
+                            live: boolean;
+                            /** @enum {string|null} */
+                            blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
+                            /** @enum {string|null} */
+                            whatsapp_problem: "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
+                            /** @enum {string} */
+                            readiness: "ready" | "email_only" | "needs_whatsapp" | "needs_template" | "template_pending" | "template_rejected" | "off";
+                            /** @enum {string|null} */
+                            sends_by: "whatsapp" | "email" | null;
+                            recommended_template: {
+                                name: string;
+                                body: string;
+                                /** @enum {string} */
+                                category: "UTILITY";
+                                /** @enum {string} */
+                                status: "missing" | "pending" | "approved" | "rejected";
+                            };
+                            defaults: {
+                                key: string;
+                                name?: string;
+                                /** @enum {string} */
+                                event?: "before_start" | "booked" | "no_show" | "host_changed";
+                                /** @enum {string} */
+                                email?: "never" | "fallback" | "also";
+                                /** @enum {string} */
+                                applies_to?: "all" | "telehealth";
+                                templates?: {
+                                    [key: string]: string;
+                                };
+                                offset_hours: number;
+                                channel: string;
+                                template_name: string | null;
+                                asks_confirmation: boolean;
+                                template: {
+                                    name: string;
+                                    language: string;
+                                    status: string;
+                                    category: string;
+                                    body_preview: string;
+                                    variables: string[];
+                                    buttons: {
+                                        /** @enum {string} */
+                                        type: "QUICK_REPLY" | "URL" | "PHONE_NUMBER" | "FLOW";
+                                        text: string;
+                                    }[];
+                                    usable: boolean;
+                                    reasons: ("template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported")[];
+                                } | null;
+                                derived: {
+                                    asks_confirmation: boolean;
+                                    includes_link: boolean;
+                                };
+                            }[];
+                            updated_at: string | null;
+                            /** Format: uuid */
+                            confirm_status_id: string | null;
+                            confirm_status: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                external_id: string | null;
+                                /** @enum {string} */
+                                source: "configured" | "heuristic";
+                            } | null;
+                            create_contacts_from_patient_phone: boolean;
+                            audience: {
+                                contact_ids: string[];
+                                professional_ids: string[];
+                            } | null;
+                            pilot: boolean;
+                            late_decline: {
+                                enabled: boolean;
+                                /** @enum {string} */
+                                action: "notify_reception" | "mark_no_show";
+                                /** Format: uuid */
+                                status_id: string | null;
+                                text: string | null;
+                            };
+                            late_cancel_hours: number | null;
+                            late_cancel_hours_default: number;
+                            skip_confirmed: boolean;
+                            confirm_status_options: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                /** @enum {string} */
+                                bucket: "pending_hold" | "confirmed" | "cancelled" | "completed" | "no_show";
+                                source: string;
+                                usable: boolean;
+                                can_use_as_confirmed: boolean;
+                            }[];
+                            /** Format: uuid */
+                            messaging_account_id: string | null;
+                            accounts: {
+                                /** Format: uuid */
+                                id: string;
+                                name: string;
+                                phone_number: string | null;
+                                display: string;
+                                enabled: boolean;
+                            }[];
+                            warnings: {
+                                rung_key: string;
+                                /** @enum {string} */
+                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "both_send_double_message" | "rung_collides_with_clinic_system" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
                                 message: string;
                             }[];
                         };
@@ -210502,6 +211347,9 @@ export interface operations {
                      *         "active": true,
                      *         "single_sender_confirmed_at": "2026-10-11T12:00:00.000Z",
                      *         "single_sender_confirmed_by": null,
+                     *         "both_send_confirmed_at": null,
+                     *         "both_send_confirmed_by": null,
+                     *         "vendor_reminder_hours": [],
                      *         "vendor_sends_reminders": false,
                      *         "sender": "vitrina",
                      *         "own_agenda": false,
@@ -210597,9 +211445,12 @@ export interface operations {
                             edited_in_automation: boolean;
                             single_sender_confirmed_at: string | null;
                             single_sender_confirmed_by: string | null;
+                            both_send_confirmed_at: string | null;
+                            both_send_confirmed_by: string | null;
+                            vendor_reminder_hours: number[];
                             vendor_sends_reminders: boolean;
                             /** @enum {string} */
-                            sender: "vitrina" | "clinic_system";
+                            sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
                             vendor: "healthatom" | "reservo" | null;
@@ -210707,7 +211558,7 @@ export interface operations {
                             warnings: {
                                 rung_key: string;
                                 /** @enum {string} */
-                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
+                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "both_send_double_message" | "rung_collides_with_clinic_system" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
                                 message: string;
                             }[];
                         };
@@ -210880,6 +211731,9 @@ export interface operations {
                      *         "active": true,
                      *         "single_sender_confirmed_at": "2026-10-11T12:00:00.000Z",
                      *         "single_sender_confirmed_by": null,
+                     *         "both_send_confirmed_at": null,
+                     *         "both_send_confirmed_by": null,
+                     *         "vendor_reminder_hours": [],
                      *         "vendor_sends_reminders": false,
                      *         "sender": "vitrina",
                      *         "own_agenda": false,
@@ -210975,9 +211829,12 @@ export interface operations {
                             edited_in_automation: boolean;
                             single_sender_confirmed_at: string | null;
                             single_sender_confirmed_by: string | null;
+                            both_send_confirmed_at: string | null;
+                            both_send_confirmed_by: string | null;
+                            vendor_reminder_hours: number[];
                             vendor_sends_reminders: boolean;
                             /** @enum {string} */
-                            sender: "vitrina" | "clinic_system";
+                            sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
                             vendor: "healthatom" | "reservo" | null;
@@ -211085,7 +211942,7 @@ export interface operations {
                             warnings: {
                                 rung_key: string;
                                 /** @enum {string} */
-                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
+                                code: "no_template_outside_window" | "template_missing" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "pilot_double_send" | "both_send_double_message" | "rung_collides_with_clinic_system" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen";
                                 message: string;
                             }[];
                         };
