@@ -16768,6 +16768,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinic/budgets/{id}/cuotas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * «Cambiar cuotas» on an accepted presupuesto
+         * @description An accepted presupuesto en cuotas owes ONE debt per cuota, each with its own due date; this changes how many and when, and only what is NOT paid changes: the fully paid cuotas at the head stay as they are, the rest of what is owed is split over `installments − paid` cuotas (rounded up to the peso, the last absorbing the remainder, like the paper), unpaid cuotas are rewritten in place (same id, same number), new ones appended, surplus ones cancelled. Every cuota has a due date: without `first_due`, an unpaid cuota keeps its own and one with none falls due today (workspace time zone), the rest monthly. The money already received is moved to the earliest cuotas — each payment keeping its amount and its date — so the total owed, every payment and every boleta are unchanged. A presupuesto accepted WITHOUT cuotas may be put in cuotas the same way (its line debts become the cuotas). Only `accepted` with an open cobro: else 409 `budget_not_accepted`; nothing owed 409 `nothing_to_replan`. The reason is required only when the clinic asks for reasons (`clinic_edit_reasons`). `dry_run: true` computes the same answer and writes nothing (no reason needed, nothing audited). Answers `{ dry_run, budget, total_clp, cuotas, kept_lines, cancelled_cuotas, converted_lines, credit_clp }`: `kept_lines` are line debts left OUT of the cuotas (Skip money on them, or an open payment link names them), still owed as lines; the presupuesto's `installment_schedule` lists the cuotas as now owed. Audited (`clinic.budget.cuotas_replanned`). Nothing is sent to the patient.
+         *
+         *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
+         */
+        post: operations["clinic_budget_cuotas_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinic/budgets/{id}/reject": {
         parameters: {
             query?: never;
@@ -24699,7 +24721,7 @@ export interface paths {
         };
         /**
          * Cobros pendientes: only what still owes money, aged
-         * @description `payments:read`. Open receivables whose live allocations do NOT cover them — a settled cobro keeps `status = open` (paid is derived), so a `state=open` list is the whole history. Oldest debt first (`due_on` ascending, deadline-less last); each row carries `age_bucket` and `overdue_days`, and a line of a presupuesto agreed in cuotas carries `cuota` (`n`, `of`, `due_on`: the next unpaid cuota of its schedule; null otherwise). `meta.pagination.total` counts the rows matching `bucket` + `q`; `meta.summary` totals every age column over the whole set narrowed by `q` only, so the header never sums a page.
+         * @description `payments:read`. Open receivables whose live allocations do NOT cover them — a settled cobro keeps `status = open` (paid is derived), so a `state=open` list is the whole history. Oldest debt first (`due_on` ascending, deadline-less last); each row carries `age_bucket` and `overdue_days` and `due_status` (`overdue` | `due_today` | `upcoming` | `no_date`). A presupuesto agreed in cuotas owes one row PER CUOTA, each with its own `due_on`, and the row carries `cuota` (`n`, `of`, `due_on`, `amount_clp` = what that cuota still lacks); a line of a presupuesto accepted before the backfill carries its group's next unpaid cuota instead; null otherwise. `meta.pagination.total` counts the rows matching `bucket` + `due` + `q`; `meta.summary` totals every age column and every `due_status` (`by_due`) over the whole set narrowed by `q` only, so the header never sums a page.
          */
         get: operations["obligations_receivables_list"];
         put?: never;
@@ -54129,6 +54151,27 @@ export interface components {
                 pending: number;
             };
         };
+        ClinicBudgetCuota: {
+            /** @description 1-based. */
+            n: number;
+            amount_clp: number;
+            /** @description `YYYY-MM-DD`. */
+            due_on: string | null;
+            /** @description What this cuota received (earliest first). */
+            paid_clp: number;
+            /** @description What it still lacks. */
+            pending_clp: number;
+            /**
+             * @description `paid`, `overdue` (its day passed, part paid or none), `due_today`, `partial` (some money, ahead of its day) or `pending`, on the workspace’s calendar day.
+             * @enum {string}
+             */
+            state: "paid" | "partial" | "overdue" | "due_today" | "pending";
+            /**
+             * Format: uuid
+             * @description The cuota’s own debt once stored (an accepted presupuesto en cuotas); null on a paper’s schedule.
+             */
+            obligation_id: string | null;
+        };
         ClinicBudget: {
             /** Format: uuid */
             id: string;
@@ -54228,8 +54271,8 @@ export interface components {
                 lines_without_cost: number;
             } | null;
             days_left: number | null;
-            /** @description The cuotas with what each has been paid. */
-            installment_schedule: unknown[];
+            /** @description The cuotas with what each has been paid. On an accepted presupuesto en cuotas they are its stored debts; before acceptance, the paper’s schedule. */
+            installment_schedule: components["schemas"]["ClinicBudgetCuota"][];
             accepted_clp: number;
             version: number;
             lineage_size: number;
@@ -54253,6 +54296,50 @@ export interface components {
         ClinicBudgetCommercialDiscountBody: {
             /** @description The percent, 0.01–100 with up to two decimals (`10`, `7.5`); `null` or `0` clears it. */
             pct: number | null;
+        };
+        ClinicBudgetCuotasReplanResult: {
+            dry_run: boolean;
+            budget: components["schemas"]["ClinicBudget"] & unknown;
+            /** @description What the cuotas divide. */
+            total_clp: number;
+            cuotas: {
+                n: number;
+                amount_clp: number;
+                /** @description `YYYY-MM-DD`. */
+                due_on: string | null;
+                /**
+                 * Format: uuid
+                 * @description The cuota it rewrites; null for a new one (or on a dry run).
+                 */
+                obligation_id: string | null;
+                /** @description A fully paid cuota left as it was. */
+                kept: boolean;
+            }[];
+            /** @description Line debts left OUT of the cuotas (Skip money on them, or an open payment link names them); still owed as lines. */
+            kept_lines: {
+                /** Format: uuid */
+                obligation_id: string;
+                label: string;
+                expected_clp: number;
+                /** @enum {string} */
+                reason: "skip_money" | "open_checkout";
+            }[];
+            /** @description Unpaid cuotas the new schedule no longer has. */
+            cancelled_cuotas: string[];
+            /** @description Line debts now owed through the cuotas. */
+            converted_lines: string[];
+            /** @description Money no cuota needs any more, now the patient’s credit (0 in a re-plan, whose total does not change). */
+            credit_clp: number;
+        };
+        ClinicBudgetCuotasReplanBody: {
+            /** @description Cuotas in all, the ones already paid included. 1 = what is left in one payment. */
+            installments: number;
+            /** @description Due day (`YYYY-MM-DD`) of the first cuota not yet paid; the rest fall monthly on the same day (clamped to month end). Omitted = each unpaid cuota keeps its date, new ones fall a month after the one before, and an unpaid cuota with no date at all falls due today (workspace time zone). Every cuota has a date. */
+            first_due?: string;
+            /** @description Why. Required (3+ characters) only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`); otherwise optional (omit, `null` or blank stores none), and kept in the history when sent. */
+            reason?: string | null;
+            /** @description `true` = compute and answer what the re-plan WOULD do (the schedule, the total it divides, the lines left out) and write nothing; no reason needed. */
+            dry_run?: boolean;
         };
         ClinicTreatmentPlan: {
             /** Format: uuid */
@@ -58929,6 +59016,107 @@ export interface components {
             instrument: "efectivo" | "transferencia" | "cheque" | "vale_vista" | "tarjeta" | "tarjeta_debito" | "tarjeta_credito" | "bono" | "otro" | "mercadopago" | "webpay" | "fintoc" | "flow" | "khipu" | "bancame" | "gift_card" | "skip";
             /** @description Fields that must be non-blank for this instrument. Empty = only paid_on and amount_clp. */
             required_fields: ("bank" | "account_number" | "document_number" | "note")[];
+        };
+        /** @description On a row that IS a presupuesto cuota, that cuota; on a line of a presupuesto accepted before the backfill, its group’s next unpaid cuota; null otherwise. */
+        ReceivableCuota: {
+            /** @description 1-based number of the cuota. */
+            n: number;
+            /** @description How many cuotas the schedule has. */
+            of: number;
+            /** @description `YYYY-MM-DD`, a calendar day. */
+            due_on: string | null;
+            /** @description What THIS cuota still lacks. */
+            amount_clp: number;
+        } | null;
+        Receivable: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            contact_id: string | null;
+            /** @enum {string} */
+            kind: "appointment_deposit" | "service" | "pack" | "product" | "vehicle_reservation_deposit" | "sale_note" | "consignment_settlement" | "real_estate_reserva" | "real_estate_pie" | "real_estate_credit" | "installment" | "gift_card" | "other";
+            /** @enum {string} */
+            direction: "receivable" | "payable";
+            label: string;
+            expected_clp: number;
+            allocated_clp: number;
+            outstanding_clp: number;
+            overpaid_clp: number;
+            /** @enum {string} */
+            state: "pending" | "partial" | "paid" | "overpaid" | "overdue" | "overdue_partial" | "cancelled" | "waived";
+            /** @enum {string|null} */
+            provenance: "verified" | "manual" | null;
+            is_overdue: boolean;
+            /** @enum {string} */
+            status: "open" | "cancelled" | "waived";
+            /** @enum {string|null} */
+            disposition: "aplicado" | "devuelto" | "perdido" | null;
+            /** @description `YYYY-MM-DD`, a calendar day. */
+            opened_on: string;
+            /** @description `YYYY-MM-DD`, a calendar day. */
+            due_on: string | null;
+            closed_at: string | null;
+            closed_reason: string | null;
+            /** Format: uuid */
+            group_id: string | null;
+            /** @enum {string} */
+            source: "booking" | "agent_hold" | "staff" | "sync" | "matcher" | "migration";
+            document: {
+                /** @enum {string} */
+                kind: "appointment" | "reservation" | "sale_note";
+                /** Format: uuid */
+                id: string;
+            } | null;
+            allocations: components["schemas"]["PaymentAllocation"][];
+            /** @enum {string} */
+            age_bucket: "not_due" | "d1_7" | "d8_15" | "d16_30" | "d31_60" | "d60_plus";
+            /** @description Days past `due_on`; ≤ 0 = still ahead; null = no deadline. */
+            overdue_days: number | null;
+            cuota: components["schemas"]["ReceivableCuota"];
+            /**
+             * @description «Vencido» (`overdue`), «Vence hoy» (`due_today`), «Próximos» (`upcoming`), or `no_date`.
+             * @enum {string}
+             */
+            due_status: "overdue" | "due_today" | "upcoming" | "no_date";
+        };
+        ReceivablesSummary: {
+            buckets: {
+                /** @enum {string} */
+                bucket: "not_due" | "d1_7" | "d8_15" | "d16_30" | "d31_60" | "d60_plus";
+                count: number;
+                outstanding_clp: number;
+            }[];
+            overdue: {
+                count: number;
+                outstanding_clp: number;
+            };
+            not_due: {
+                count: number;
+                outstanding_clp: number;
+            };
+            total: {
+                count: number;
+                outstanding_clp: number;
+            };
+            /** @description The totals by `due_status`, over the whole set. */
+            by_due: {
+                overdue: {
+                    count: number;
+                    outstanding_clp: number;
+                };
+                due_today: {
+                    count: number;
+                    outstanding_clp: number;
+                };
+                upcoming: {
+                    count: number;
+                    outstanding_clp: number;
+                };
+                no_date: {
+                    count: number;
+                    outstanding_clp: number;
+                };
+            };
         };
         ContactLedgerSkipFields: {
             skip_attention?: components["schemas"]["SkipUncredited"][];
@@ -198110,6 +198298,293 @@ export interface operations {
             };
         };
     };
+    clinic_budget_cuotas_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "installments": 4,
+                 *       "first_due": "2027-02-05",
+                 *       "reason": "La paciente pidió una cuota más"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ClinicBudgetCuotasReplanBody"];
+            };
+        };
+        responses: {
+            /** @description The re-plan (or, with dry_run, what it would do) and the presupuesto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "dry_run": false,
+                     *         "budget": {
+                     *           "id": "81e4a552-0000-4000-8000-000000000001",
+                     *           "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
+                     *           "source": "native",
+                     *           "external_id": null,
+                     *           "display_seq": 1,
+                     *           "display_id": "E-1",
+                     *           "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
+                     *           "contact_id": "1a73af9e-0000-4000-8000-000000000001",
+                     *           "treatment_plan_id": "1ccffee2-0000-4000-8000-000000000001",
+                     *           "lead_id": null,
+                     *           "lineage_id": "81e4a552-0000-4000-8000-000000000001",
+                     *           "reissued_from_id": null,
+                     *           "conversation_id": null,
+                     *           "professional_id": "18342d1b-0000-4000-8000-000000000001",
+                     *           "location_id": "b1b1b1b1-0000-4000-8000-000000000002",
+                     *           "price_list_id": null,
+                     *           "agreement_id": null,
+                     *           "legal_entity_id": null,
+                     *           "status": "draft",
+                     *           "subtotal_clp": 147000,
+                     *           "discount_clp": 5000,
+                     *           "total_clp": 142000,
+                     *           "commercial_discount_pct": null,
+                     *           "commercial_discount_clp": 0,
+                     *           "line_discount_clp": 5000,
+                     *           "commercial_discount_label": null,
+                     *           "tax_treatment": "afecto",
+                     *           "valid_until": "2026-12-31",
+                     *           "installments": 3,
+                     *           "installments_first_due": null,
+                     *           "first_viewed_at": null,
+                     *           "last_viewed_at": null,
+                     *           "notes": "Incluye los cuatro controles del primer semestre",
+                     *           "obligation_group_id": null,
+                     *           "rendered_document_id": null,
+                     *           "created_by_user_id": null,
+                     *           "sent_at": null,
+                     *           "accepted_at": null,
+                     *           "accepted_via": null,
+                     *           "rejected_at": null,
+                     *           "rejected_reason": null,
+                     *           "expired_at": null,
+                     *           "voided_at": null,
+                     *           "voided_by": null,
+                     *           "voided_reason": null,
+                     *           "created_at": "2026-09-22T22:21:15.369Z",
+                     *           "updated_at": "2026-09-22T22:21:15.412Z",
+                     *           "patient_name": "María José Fuentes Lagos",
+                     *           "professional_name": "Ana Rojas Vidal",
+                     *           "items": [
+                     *             {
+                     *               "id": "3a7d9767-0000-4000-8000-000000000004",
+                     *               "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
+                     *               "budget_id": "81e4a552-0000-4000-8000-000000000001",
+                     *               "clinic_service_id": "4cf5bc59-0000-4000-8000-000000000001",
+                     *               "pack_id": null,
+                     *               "label": "Control de ortodoncia",
+                     *               "quantity": 4,
+                     *               "unit_price_clp": 28000,
+                     *               "discount_clp": 0,
+                     *               "total_clp": 112000,
+                     *               "commercial_share_clp": 0,
+                     *               "price_explain": [
+                     *                 {
+                     *                   "kind": null,
+                     *                   "label": "Arancel particular 2026",
+                     *                   "order": 1,
+                     *                   "value": null,
+                     *                   "source": "price_list",
+                     *                   "rule_id": null,
+                     *                   "modifier": null,
+                     *                   "delta_clp": 0,
+                     *                   "amount_after_clp": 28000,
+                     *                   "amount_before_clp": null
+                     *                 }
+                     *               ],
+                     *               "tax_treatment": "afecto",
+                     *               "phase": 1,
+                     *               "tooth_or_zone": null,
+                     *               "where_label": null,
+                     *               "note": null,
+                     *               "sort_order": 0,
+                     *               "created_at": "2026-09-22T22:21:15.392Z",
+                     *               "updated_at": "2026-09-22T22:21:15.392Z",
+                     *               "service_name": "Control de ortodoncia"
+                     *             },
+                     *             {
+                     *               "id": "3a7d9767-0000-4000-8000-000000000005",
+                     *               "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
+                     *               "budget_id": "81e4a552-0000-4000-8000-000000000001",
+                     *               "clinic_service_id": "4cf5bc59-0000-4000-8000-000000000002",
+                     *               "pack_id": null,
+                     *               "label": "Limpieza dental",
+                     *               "quantity": 1,
+                     *               "unit_price_clp": 35000,
+                     *               "discount_clp": 5000,
+                     *               "total_clp": 30000,
+                     *               "commercial_share_clp": 0,
+                     *               "price_explain": [
+                     *                 {
+                     *                   "kind": null,
+                     *                   "label": "Arancel particular 2026",
+                     *                   "order": 1,
+                     *                   "value": null,
+                     *                   "source": "price_list",
+                     *                   "rule_id": null,
+                     *                   "modifier": null,
+                     *                   "delta_clp": 0,
+                     *                   "amount_after_clp": 35000,
+                     *                   "amount_before_clp": null
+                     *                 }
+                     *               ],
+                     *               "tax_treatment": "afecto",
+                     *               "phase": 2,
+                     *               "tooth_or_zone": null,
+                     *               "where_label": null,
+                     *               "note": null,
+                     *               "sort_order": 1,
+                     *               "created_at": "2026-09-22T22:21:15.410Z",
+                     *               "updated_at": "2026-09-22T22:21:15.410Z",
+                     *               "service_name": "Limpieza dental"
+                     *             }
+                     *           ],
+                     *           "is_live": true,
+                     *           "lab_total": null,
+                     *           "days_left": 100,
+                     *           "installment_schedule": [],
+                     *           "accepted_clp": 0,
+                     *           "version": 1,
+                     *           "lineage_size": 1,
+                     *           "reissued_by_id": null,
+                     *           "payer_pending": false,
+                     *           "edit_mode": "in_place",
+                     *           "imported_from": null,
+                     *           "origin": "native",
+                     *           "owned_by_copy": false,
+                     *           "acts": [
+                     *             "edit",
+                     *             "send",
+                     *             "accept",
+                     *             "void",
+                     *             "delete"
+                     *           ]
+                     *         },
+                     *         "total_clp": 625000,
+                     *         "cuotas": [
+                     *           {
+                     *             "n": 1,
+                     *             "amount_clp": 208334,
+                     *             "due_on": "2026-11-15",
+                     *             "obligation_id": "b44936d0-0000-4000-8000-000000000011",
+                     *             "kept": true
+                     *           },
+                     *           {
+                     *             "n": 2,
+                     *             "amount_clp": 138889,
+                     *             "due_on": "2027-02-05",
+                     *             "obligation_id": "b44936d0-0000-4000-8000-000000000012",
+                     *             "kept": false
+                     *           },
+                     *           {
+                     *             "n": 3,
+                     *             "amount_clp": 138889,
+                     *             "due_on": "2027-03-05",
+                     *             "obligation_id": "b44936d0-0000-4000-8000-000000000013",
+                     *             "kept": false
+                     *           },
+                     *           {
+                     *             "n": 4,
+                     *             "amount_clp": 138888,
+                     *             "due_on": "2027-04-05",
+                     *             "obligation_id": null,
+                     *             "kept": false
+                     *           }
+                     *         ],
+                     *         "kept_lines": [],
+                     *         "cancelled_cuotas": [],
+                     *         "converted_lines": [],
+                     *         "credit_clp": 0
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicBudgetCuotasReplanResult"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     clinic_budget_reject_create: {
         parameters: {
             query?: never;
@@ -260772,6 +261247,8 @@ export interface operations {
         parameters: {
             query?: {
                 bucket?: "not_due" | "d1_7" | "d8_15" | "d16_30" | "d31_60" | "d60_plus";
+                /** @description Only rows whose deadline is past (`overdue`), today (`due_today`), ahead (`upcoming`) or absent (`no_date`). */
+                due?: "overdue" | "due_today" | "upcoming" | "no_date";
                 q?: string;
                 limit?: number;
                 offset?: number | null;
@@ -260794,9 +261271,9 @@ export interface operations {
                      *         {
                      *           "id": "b44936d0-0000-4000-8000-000000000004",
                      *           "contact_id": "1a73af9e-0000-4000-8000-000000000001",
-                     *           "kind": "service",
+                     *           "kind": "installment",
                      *           "direction": "receivable",
-                     *           "label": "Ortodoncia — primera cuota",
+                     *           "label": "Cuota 1 · Presupuesto E-12",
                      *           "expected_clp": 112000,
                      *           "allocated_clp": 40000,
                      *           "outstanding_clp": 72000,
@@ -260810,12 +261287,19 @@ export interface operations {
                      *           "due_on": "2026-10-10",
                      *           "closed_at": null,
                      *           "closed_reason": null,
-                     *           "group_id": null,
+                     *           "group_id": "6c0d6c0d-0000-4000-8000-000000000001",
                      *           "source": "staff",
                      *           "document": null,
                      *           "allocations": [],
                      *           "age_bucket": "d16_30",
-                     *           "overdue_days": 25
+                     *           "overdue_days": 25,
+                     *           "cuota": {
+                     *             "n": 1,
+                     *             "of": 3,
+                     *             "due_on": "2026-10-10",
+                     *             "amount_clp": 72000
+                     *           },
+                     *           "due_status": "overdue"
                      *         }
                      *       ],
                      *       "meta": {
@@ -260868,15 +261352,38 @@ export interface operations {
                      *           "total": {
                      *             "count": 4,
                      *             "outstanding_clp": 317000
+                     *           },
+                     *           "by_due": {
+                     *             "overdue": {
+                     *               "count": 1,
+                     *               "outstanding_clp": 72000
+                     *             },
+                     *             "due_today": {
+                     *               "count": 0,
+                     *               "outstanding_clp": 0
+                     *             },
+                     *             "upcoming": {
+                     *               "count": 2,
+                     *               "outstanding_clp": 224000
+                     *             },
+                     *             "no_date": {
+                     *               "count": 1,
+                     *               "outstanding_clp": 21000
+                     *             }
                      *           }
                      *         }
                      *       }
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
-                        meta?: {
-                            [key: string]: unknown;
+                        data: components["schemas"]["Receivable"][];
+                        meta: {
+                            pagination: {
+                                limit: number;
+                                offset: number;
+                                total: number;
+                            };
+                            summary: components["schemas"]["ReceivablesSummary"];
                         };
                         /**
                          * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
