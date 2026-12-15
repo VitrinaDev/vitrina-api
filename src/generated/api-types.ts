@@ -48059,7 +48059,12 @@ export interface components {
                     /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
                     confirmed: number | null;
                     attended: number | null;
+                    /** @description «Aceptaron presupuesto» at a clinic (a closed sale elsewhere): the conversations with an accepted presupuesto / closed sale recorded against them. */
                     closes: number | null;
+                    /** @description A clinic's «Aceptaron presupuesto» value: the recorded value of the `closes` (CLP, pipeline, never cash), from the same conversations, so ads add up to their ad set and campaign. `null` outside clinics (every other family reads `accepted_value`), or when unknown or not measured. */
+                    quote_accepted_value?: number | null;
+                    /** @description «Iniciaron tratamiento»: people whose first payment or first performed prestación in the clinic software (whichever came first, once per person, ever) is credited to these conversations (their latest ad conversation started on or before that day). `null` = not measured (no clinic software) or unknown, never 0. */
+                    treatment_started?: number | null;
                 };
                 cost_per: {
                     conversation: number | null;
@@ -48067,6 +48072,8 @@ export interface components {
                     confirmed: number | null;
                     attended: number | null;
                     close: number | null;
+                    /** @description Spend ÷ `treatment_started`; `null` = none or unknown. */
+                    treatment_started?: number | null;
                     /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
                     paying_patient?: number | null;
                 };
@@ -48083,6 +48090,7 @@ export interface components {
                 /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
                 accepted_return?: number | null;
                 patient_return?: components["schemas"]["AdsPatientReturn"];
+                ad_set_patient_return?: components["schemas"]["AdsPatientReturn"] & unknown;
                 /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
                 collected?: {
                     amount: number;
@@ -48152,7 +48160,12 @@ export interface components {
                     /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
                     confirmed: number | null;
                     attended: number | null;
+                    /** @description «Aceptaron presupuesto» at a clinic (a closed sale elsewhere): the conversations with an accepted presupuesto / closed sale recorded against them. */
                     closes: number | null;
+                    /** @description A clinic's «Aceptaron presupuesto» value: the recorded value of the `closes` (CLP, pipeline, never cash), from the same conversations, so ads add up to their ad set and campaign. `null` outside clinics (every other family reads `accepted_value`), or when unknown or not measured. */
+                    quote_accepted_value?: number | null;
+                    /** @description «Iniciaron tratamiento»: people whose first payment or first performed prestación in the clinic software (whichever came first, once per person, ever) is credited to these conversations (their latest ad conversation started on or before that day). `null` = not measured (no clinic software) or unknown, never 0. */
+                    treatment_started?: number | null;
                 };
                 cost_per: {
                     conversation: number | null;
@@ -48160,6 +48173,8 @@ export interface components {
                     confirmed: number | null;
                     attended: number | null;
                     close: number | null;
+                    /** @description Spend ÷ `treatment_started`; `null` = none or unknown. */
+                    treatment_started?: number | null;
                     /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
                     paying_patient?: number | null;
                 };
@@ -48176,6 +48191,7 @@ export interface components {
                 /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
                 accepted_return?: number | null;
                 patient_return?: components["schemas"]["AdsPatientReturn"];
+                ad_set_patient_return?: components["schemas"]["AdsPatientReturn"] & unknown;
                 /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
                 collected?: {
                     amount: number;
@@ -64627,7 +64643,12 @@ export interface components {
                 /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
                 confirmed: number | null;
                 attended: number | null;
+                /** @description «Aceptaron presupuesto» at a clinic (a closed sale elsewhere): the conversations with an accepted presupuesto / closed sale recorded against them. */
                 closes: number | null;
+                /** @description A clinic's «Aceptaron presupuesto» value: the recorded value of the `closes` (CLP, pipeline, never cash), from the same conversations, so ads add up to their ad set and campaign. `null` outside clinics (every other family reads `accepted_value`), or when unknown or not measured. */
+                quote_accepted_value?: number | null;
+                /** @description «Iniciaron tratamiento»: people whose first payment or first performed prestación in the clinic software (whichever came first, once per person, ever) is credited to these conversations (their latest ad conversation started on or before that day). `null` = not measured (no clinic software) or unknown, never 0. */
+                treatment_started?: number | null;
             };
             cost_per: {
                 conversation: number | null;
@@ -64635,6 +64656,8 @@ export interface components {
                 confirmed: number | null;
                 attended: number | null;
                 close: number | null;
+                /** @description Spend ÷ `treatment_started`; `null` = none or unknown. */
+                treatment_started?: number | null;
                 /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
                 paying_patient?: number | null;
             };
@@ -64651,6 +64674,7 @@ export interface components {
             /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
             accepted_return?: number | null;
             patient_return?: components["schemas"]["AdsPatientReturn"];
+            ad_set_patient_return?: components["schemas"]["AdsPatientReturn"] & unknown;
             /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
             collected?: {
                 amount: number;
@@ -64707,7 +64731,12 @@ export interface components {
                 /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
                 confirmed: number | null;
                 attended: number | null;
+                /** @description «Aceptaron presupuesto» at a clinic (a closed sale elsewhere): the conversations with an accepted presupuesto / closed sale recorded against them. */
                 closes: number | null;
+                /** @description A clinic's «Aceptaron presupuesto» value: the recorded value of the `closes` (CLP, pipeline, never cash), from the same conversations, so ads add up to their ad set and campaign. `null` outside clinics (every other family reads `accepted_value`), or when unknown or not measured. */
+                quote_accepted_value?: number | null;
+                /** @description «Iniciaron tratamiento»: people whose first payment or first performed prestación in the clinic software (whichever came first, once per person, ever) is credited to these conversations (their latest ad conversation started on or before that day). `null` = not measured (no clinic software) or unknown, never 0. */
+                treatment_started?: number | null;
             };
             cost_per: {
                 conversation: number | null;
@@ -64715,6 +64744,8 @@ export interface components {
                 confirmed: number | null;
                 attended: number | null;
                 close: number | null;
+                /** @description Spend ÷ `treatment_started`; `null` = none or unknown. */
+                treatment_started?: number | null;
                 /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
                 paying_patient?: number | null;
             };
@@ -64731,6 +64762,7 @@ export interface components {
             /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
             accepted_return?: number | null;
             patient_return?: components["schemas"]["AdsPatientReturn"];
+            ad_set_patient_return?: components["schemas"]["AdsPatientReturn"] & unknown;
             /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
             collected?: {
                 amount: number;
@@ -64789,7 +64821,12 @@ export interface components {
                 /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
                 confirmed: number | null;
                 attended: number | null;
+                /** @description «Aceptaron presupuesto» at a clinic (a closed sale elsewhere): the conversations with an accepted presupuesto / closed sale recorded against them. */
                 closes: number | null;
+                /** @description A clinic's «Aceptaron presupuesto» value: the recorded value of the `closes` (CLP, pipeline, never cash), from the same conversations, so ads add up to their ad set and campaign. `null` outside clinics (every other family reads `accepted_value`), or when unknown or not measured. */
+                quote_accepted_value?: number | null;
+                /** @description «Iniciaron tratamiento»: people whose first payment or first performed prestación in the clinic software (whichever came first, once per person, ever) is credited to these conversations (their latest ad conversation started on or before that day). `null` = not measured (no clinic software) or unknown, never 0. */
+                treatment_started?: number | null;
             };
             cost_per: {
                 conversation: number | null;
@@ -64797,6 +64834,8 @@ export interface components {
                 confirmed: number | null;
                 attended: number | null;
                 close: number | null;
+                /** @description Spend ÷ `treatment_started`; `null` = none or unknown. */
+                treatment_started?: number | null;
                 /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
                 paying_patient?: number | null;
             };
@@ -64813,6 +64852,7 @@ export interface components {
             /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
             accepted_return?: number | null;
             patient_return?: components["schemas"]["AdsPatientReturn"];
+            ad_set_patient_return?: components["schemas"]["AdsPatientReturn"] & unknown;
             /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
             collected?: {
                 amount: number;
@@ -64901,7 +64941,12 @@ export interface components {
                     /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
                     confirmed: number | null;
                     attended: number | null;
+                    /** @description «Aceptaron presupuesto» at a clinic (a closed sale elsewhere): the conversations with an accepted presupuesto / closed sale recorded against them. */
                     closes: number | null;
+                    /** @description A clinic's «Aceptaron presupuesto» value: the recorded value of the `closes` (CLP, pipeline, never cash), from the same conversations, so ads add up to their ad set and campaign. `null` outside clinics (every other family reads `accepted_value`), or when unknown or not measured. */
+                    quote_accepted_value?: number | null;
+                    /** @description «Iniciaron tratamiento»: people whose first payment or first performed prestación in the clinic software (whichever came first, once per person, ever) is credited to these conversations (their latest ad conversation started on or before that day). `null` = not measured (no clinic software) or unknown, never 0. */
+                    treatment_started?: number | null;
                 };
                 cost_per: {
                     conversation: number | null;
@@ -64909,6 +64954,8 @@ export interface components {
                     confirmed: number | null;
                     attended: number | null;
                     close: number | null;
+                    /** @description Spend ÷ `treatment_started`; `null` = none or unknown. */
+                    treatment_started?: number | null;
                     /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
                     paying_patient?: number | null;
                 };
@@ -64925,6 +64972,7 @@ export interface components {
                 /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
                 accepted_return?: number | null;
                 patient_return?: components["schemas"]["AdsPatientReturn"];
+                ad_set_patient_return?: components["schemas"]["AdsPatientReturn"] & unknown;
                 /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
                 collected?: {
                     amount: number;
@@ -65026,7 +65074,12 @@ export interface components {
                     /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
                     confirmed: number | null;
                     attended: number | null;
+                    /** @description «Aceptaron presupuesto» at a clinic (a closed sale elsewhere): the conversations with an accepted presupuesto / closed sale recorded against them. */
                     closes: number | null;
+                    /** @description A clinic's «Aceptaron presupuesto» value: the recorded value of the `closes` (CLP, pipeline, never cash), from the same conversations, so ads add up to their ad set and campaign. `null` outside clinics (every other family reads `accepted_value`), or when unknown or not measured. */
+                    quote_accepted_value?: number | null;
+                    /** @description «Iniciaron tratamiento»: people whose first payment or first performed prestación in the clinic software (whichever came first, once per person, ever) is credited to these conversations (their latest ad conversation started on or before that day). `null` = not measured (no clinic software) or unknown, never 0. */
+                    treatment_started?: number | null;
                 };
                 cost_per: {
                     conversation: number | null;
@@ -65034,6 +65087,8 @@ export interface components {
                     confirmed: number | null;
                     attended: number | null;
                     close: number | null;
+                    /** @description Spend ÷ `treatment_started`; `null` = none or unknown. */
+                    treatment_started?: number | null;
                     /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
                     paying_patient?: number | null;
                 };
@@ -65050,6 +65105,7 @@ export interface components {
                 /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
                 accepted_return?: number | null;
                 patient_return?: components["schemas"]["AdsPatientReturn"];
+                ad_set_patient_return?: components["schemas"]["AdsPatientReturn"] & unknown;
                 /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
                 collected?: {
                     amount: number;
