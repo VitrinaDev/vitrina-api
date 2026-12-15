@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.33.0",
+    "version": "24.34.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -79803,6 +79803,41 @@
           "patient_return": {
             "$ref": "#/components/schemas/AdsPatientReturn"
           },
+          "collected": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "software": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, recorded by the clinic software."
+              },
+              "bank": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once."
+              }
+            },
+            "required": [
+              "amount",
+              "software",
+              "bank"
+            ],
+            "description": "«Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets."
+          },
+          "collected_return": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "«Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio."
+          },
           "meta": {
             "type": "object",
             "properties": {
@@ -80107,6 +80142,41 @@
               },
               "patient_return": {
                 "$ref": "#/components/schemas/AdsPatientReturn"
+              },
+              "collected": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "software": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Of `amount`, recorded by the clinic software."
+                  },
+                  "bank": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once."
+                  }
+                },
+                "required": [
+                  "amount",
+                  "software",
+                  "bank"
+                ],
+                "description": "«Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets."
+              },
+              "collected_return": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "«Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio."
               },
               "meta": {
                 "type": "object",
@@ -80515,6 +80585,41 @@
               },
               "patient_return": {
                 "$ref": "#/components/schemas/AdsPatientReturn"
+              },
+              "collected": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "software": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Of `amount`, recorded by the clinic software."
+                  },
+                  "bank": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once."
+                  }
+                },
+                "required": [
+                  "amount",
+                  "software",
+                  "bank"
+                ],
+                "description": "«Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets."
+              },
+              "collected_return": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "«Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio."
               },
               "meta": {
                 "type": "object",

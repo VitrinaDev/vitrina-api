@@ -64227,6 +64227,16 @@ export interface components {
             /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
             accepted_return?: number | null;
             patient_return?: components["schemas"]["AdsPatientReturn"];
+            /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
+            collected?: {
+                amount: number;
+                /** @description Of `amount`, recorded by the clinic software. */
+                software: number;
+                /** @description Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once. */
+                bank: number;
+            } | null;
+            /** @description «Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio. */
+            collected_return?: number | null;
             /** @description Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s. */
             meta: {
                 conversations_started: number | null;
@@ -64296,6 +64306,16 @@ export interface components {
                 /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
                 accepted_return?: number | null;
                 patient_return?: components["schemas"]["AdsPatientReturn"];
+                /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
+                collected?: {
+                    amount: number;
+                    /** @description Of `amount`, recorded by the clinic software. */
+                    software: number;
+                    /** @description Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once. */
+                    bank: number;
+                } | null;
+                /** @description «Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio. */
+                collected_return?: number | null;
                 /** @description Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s. */
                 meta: {
                     conversations_started: number | null;
@@ -64380,6 +64400,16 @@ export interface components {
                 /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
                 accepted_return?: number | null;
                 patient_return?: components["schemas"]["AdsPatientReturn"];
+                /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
+                collected?: {
+                    amount: number;
+                    /** @description Of `amount`, recorded by the clinic software. */
+                    software: number;
+                    /** @description Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once. */
+                    bank: number;
+                } | null;
+                /** @description «Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio. */
+                collected_return?: number | null;
                 /** @description Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s. */
                 meta: {
                     conversations_started: number | null;
