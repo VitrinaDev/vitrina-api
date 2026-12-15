@@ -1902,13 +1902,33 @@ export interface paths {
         put?: never;
         /**
          * Invite somebody to the workspace by email
-         * @description Writes a `tenant_invitation` and sends the email; the link is also returned as `accept_url`, so a workspace with no mail provider can still onboard. A pending invitation for the same address is revoked first, so this is also "re-invite".
+         * @description Writes a `tenant_invitation` and sends the email right after the answer (a failed send is logged; resend or copy the link); the link is also returned as `accept_url`, so a workspace with no mail provider can still onboard. A pending invitation for the same address is revoked first, so this is also "re-invite".
          *
          *     `role` and `custom_role_id` are INDEPENDENT, exactly as on `POST /memberships`: `role` is the escalation rank, the custom role decides effective access on accept. Both are priced against the caller’s own ceiling here rather than at accept — the accept is a token-only request and has no admin to charge.
          *
          *     `location_ids` is the SUCURSAL DEL MIEMBRO the invitee lands posted to, copied onto `workspace_member.location_ids` when they click through, so a «Solo sus sucursales» seat is narrowed from the first login. Same rules as `PUT /memberships/{id}`: every id must name a `location` in this workspace, inactive ones included; an unknown or foreign id is a **400**; `null`/`[]` mean "posted nowhere"; and a caller who is themselves branch-scoped may only hand out branches they can see (**403**).
          */
         post: operations["memberships_invitations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/memberships/invitations/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite many people at once, with one role
+         * @description Up to 50 `emails` with ONE grant — the same `role`, `custom_role_id` and `location_ids` as `POST /memberships/invitations`, priced against the caller's own ceiling once, before anything is written (a grant the caller may not give is a **403**\/**400** for the whole request, as for one invitation). The addresses are trimmed, lowercased and de-duplicated; then EVERY address is answered on its own row and the request is a **200** even when some fail: `invited` (written; its e-mail is sent after the answer, and `accept_url` is there to copy), `already_member` (a seat here already; a deactivated one says so in `error`), `already_invited` (a live pending invitation, returned as it is and NOT re-sent — `POST /memberships/invitations/{id}/resend` re-issues it), `invalid` (not an e-mail) or `error` (`error` says why). There is no seat limit on invitations, so none applies here.
+         */
+        post: operations["memberships_invitations_bulk_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19021,7 +19041,7 @@ export interface paths {
         };
         /**
          * Agenda for a window, any engine, by professional and branch
-         * @description Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason} or null) is set on a cancelled cita: who called it off and why. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without `clinic_money:read`. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace draws them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, resolved: the clinic's pick, else `clinic` when its estados came from a vendor with their colours, else `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».
+         * @description Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason} or null) is set on a cancelled cita: who called it off and why; `cancellation.moved` marks a cita Dentalink moved to another hour, and `legend_key` is then `moved` (otherwise `visit_state.key`). With `include=schedule_exceptions` (opt-in; absent, none are returned), the window's native bloqueos (vacaciones, licencia, congreso, bloqueo) come back as rows with `kind: block` and `schedule_exception` set ({id, kind, reason, applies_to, professional_id, location_id, resource_id, starts_at, ends_at, removable}); `starts_at`/`ends_at` of the row are clipped to the window. `applies_to` `clinic` covers every lane, `location` every lane of that sucursal, `professional` her lane, `resource` that box. `removable` = the caller may remove it with `DELETE /clinic/exceptions/{id}`. They follow the professional, sucursal and box filters, and are left out when `kind` excludes `block`, `status` excludes `confirmed`, or an origin or diagnosis filter is set. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without `clinic_money:read`. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace draws them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, resolved: the clinic's pick, else `clinic` when its estados came from a vendor with their colours, else `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».
          */
         get: operations["clinic_agenda_feed_list"];
         put?: never;
@@ -19041,7 +19061,7 @@ export interface paths {
         };
         /**
          * Diagnósticos: one day of diagnosis citas with plans and abono
-         * @description The closing routine's worklist. `date` (`YYYY-MM-DD`, the clinic's clock; default today) returns that day's diagnosis citas in time order — the same `is_diagnosis` rule as `GET /clinic/agenda/feed` — each with its attendance (`attended`, `no_show`, `cancelled`, `booked`), professional, Tipo de agendamiento and Origen, and the patient's plans of the last 12 months: from the espejo de ingresos (the vendor's plan total and abonado) for a Dentalink clinic, from its presupuestos (total and what was allocated to them) for a native one; plans of $0 are not plans. At most 3 plans per patient are listed, `plans_count`, `plan_total` and `paid_total` cover all of them. `summary` counts the day (cancelled citas are counted apart and never as Meta) and `upcoming` the next 5 working days (a Sunday appears only when it holds a diagnosis cita). Plans are money: without `clinic_money:read` every `money` is null and `money_withheld` is true; `plan_created_on_day` stays. Never calls the clinic API.
+         * @description The closing routine's worklist. `date` (`YYYY-MM-DD`, the clinic's clock; default today) returns that day's diagnosis citas in time order — the same `is_diagnosis` rule as `GET /clinic/agenda/feed` — each with its attendance (`attended`, `no_show`, `cancelled`, `booked`), professional, Tipo de agendamiento and Origen, and the patient's plans of the last 12 months: from the espejo de ingresos (the vendor's plan total and abonado) for a Dentalink clinic, from its presupuestos (total and what was allocated to them) for a native one; plans of $0 are not plans. At most 3 plans per patient are listed, `plans_count`, `plan_total` and `paid_total` cover all of them. `summary` counts the day (cancelled citas are counted apart and never as Meta; a cita Dentalink moved to another hour, «Cambio de fecha», is listed but counted in neither `total` nor `cancelled`) and `upcoming` the next 5 working days (a Sunday appears only when it holds a diagnosis cita). Plans are money: without `clinic_money:read` every `money` is null and `money_withheld` is true; `plan_created_on_day` stays. Never calls the clinic API.
          */
         get: operations["clinic_agenda_diagnosticos_list"];
         put?: never;
@@ -46391,6 +46411,36 @@ export interface components {
             /** @enum {string} */
             status: "queued";
         };
+        BulkInvitationResult: {
+            /** @description The address as normalised (trimmed, lowercased). */
+            email: string;
+            /**
+             * @description `invited`: written, its e-mail sent after the answer. `already_member`: a seat here already (a deactivated one says so in `error`). `already_invited`: a live pending invitation, left as it is (resend re-issues it). `invalid`: not an e-mail. `error`: it failed; `error` says why.
+             * @enum {string}
+             */
+            status: "invited" | "already_member" | "already_invited" | "invalid" | "error";
+            /** @description The invitation, as `POST /memberships/invitations` answers it (with `accept_url`): the new one when `invited`, the live one when `already_invited`. */
+            invitation?: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                tenant_id: string;
+                invited_email: string;
+                /** @enum {string} */
+                role: "owner" | "admin" | "supervisor" | "agent" | "consultant" | "marketing" | "accountant" | "agency";
+                /** Format: uuid */
+                custom_role_id: string | null;
+                location_ids: string[] | null;
+                /** @enum {string} */
+                status: "pending" | "accepted" | "revoked" | "expired";
+                expires_at: string;
+                accept_url: string;
+            };
+            error?: string;
+        };
+        BulkInvitationResults: {
+            results: components["schemas"]["BulkInvitationResult"][];
+        };
         /** @description Only when this write took the car out of stock (sold, or `active: false`): its future visits, who was told and who to call. Absent when the write took nothing out of stock; `null` when the summary could not be read (the visits are still cancelled). */
         CancelledVisits: {
             count: number;
@@ -55121,6 +55171,37 @@ export interface components {
         CampaignTestSendBody: {
             recipients: components["schemas"]["CampaignTestSendRecipient"][];
         };
+        /** @description Set only on a NATIVE BLOQUEO row (`kind: block`, `id` = the exception id): what it is, which lanes it covers and whether this caller may remove it. Null on every appointment row, a mirrored bloqueo included. */
+        ClinicAgendaFeedScheduleException: {
+            /**
+             * Format: uuid
+             * @description `clinic_schedule_exception.id`: «Quitar bloqueo» is `DELETE /clinic/exceptions/{id}`.
+             */
+            id: string;
+            /** @enum {string} */
+            kind: "bloqueo" | "vacaciones" | "licencia" | "congreso";
+            reason: string | null;
+            /**
+             * @description Which lanes it covers: `clinic` every lane; `location` every lane of `location_id`; `professional` the lane of `professional_id`; `resource` the box lane of `resource_id` (and the professional lane too when `professional_id` is also set). The narrowest target wins, as on `GET /clinic/exceptions`.
+             * @enum {string}
+             */
+            applies_to: "clinic" | "location" | "professional" | "resource";
+            /** Format: uuid */
+            professional_id: string | null;
+            /**
+             * Format: uuid
+             * @description The sucursal: its own, else its box's; null = every sucursal.
+             */
+            location_id: string | null;
+            /** Format: uuid */
+            resource_id: string | null;
+            /** @description The exception's own start, before clipping. */
+            starts_at: string;
+            /** @description The exception's own end, before clipping. */
+            ends_at: string;
+            /** @description This caller may remove it (`clinic:write`). */
+            removable: boolean;
+        } | null;
         ClinicAgendaFeedRow: {
             /** Format: uuid */
             id: string;
@@ -55277,6 +55358,12 @@ export interface components {
                     status_label: string | null;
                 } | null;
             } | null;
+            /**
+             * @description The legend group: `visit_state.key`, except `moved` for a cita Dentalink moved to another hour («Reagendadas»; `cancellation.moved` is true and `visit_state.key` stays `cancelled`).
+             * @enum {string}
+             */
+            legend_key: "scheduled" | "confirmed" | "waiting" | "in_room" | "attended" | "no_show" | "cancelled" | "moved";
+            schedule_exception: components["schemas"]["ClinicAgendaFeedScheduleException"];
         };
         ClinicCitaStatusMove: components["schemas"]["ClinicAgendaFeedRow"] & {
             /** @description When the patient's place moved: what the clinic system said (`{ attempted, ok, status_name }`); otherwise the cita’s own `engine` (`native`, `healthatom`, `reservo`…), as on every cita row. */
@@ -90237,6 +90324,148 @@ export interface operations {
                      */
                     "application/json": {
                         data?: unknown;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    memberships_invitations_bulk_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "emails": [
+                 *         "Nuevo.Vendedor@autosdelvalle.cl ",
+                 *         "nuevo.vendedor@autosdelvalle.cl",
+                 *         "jefa.ventas@autosdelvalle.cl",
+                 *         "no-es-un-correo"
+                 *       ],
+                 *       "role": "agent",
+                 *       "custom_role_id": "d2d2d2d2-0000-4000-8000-000000000001",
+                 *       "location_ids": [
+                 *         "b1b1b1b1-0000-4000-8000-000000000001"
+                 *       ]
+                 *     }
+                 */
+                "application/json": {
+                    /** @description 1 to 50 addresses; trimmed, lowercased and de-duplicated. */
+                    emails: string[];
+                    /** @enum {string} */
+                    role: "owner" | "admin" | "supervisor" | "agent" | "consultant" | "marketing" | "accountant" | "agency";
+                    /** Format: uuid */
+                    custom_role_id?: string | null;
+                    location_ids?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description One row per address */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "results": [
+                     *           {
+                     *             "email": "nuevo.vendedor@autosdelvalle.cl",
+                     *             "status": "invited",
+                     *             "invitation": {
+                     *               "id": "e5e5e5e5-0000-4000-8000-000000000001",
+                     *               "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
+                     *               "invited_email": "nuevo.vendedor@autosdelvalle.cl",
+                     *               "role": "agent",
+                     *               "custom_role_id": "d2d2d2d2-0000-4000-8000-000000000001",
+                     *               "location_ids": [
+                     *                 "b1b1b1b1-0000-4000-8000-000000000001"
+                     *               ],
+                     *               "status": "pending",
+                     *               "expires_at": "2026-09-17T13:00:00.000Z",
+                     *               "accept_url": "https://app.vitrinadev.com/signup?invite=a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4"
+                     *             }
+                     *           },
+                     *           {
+                     *             "email": "jefa.ventas@autosdelvalle.cl",
+                     *             "status": "already_member"
+                     *           },
+                     *           {
+                     *             "email": "no-es-un-correo",
+                     *             "status": "invalid"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["BulkInvitationResults"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
                     };
                 };
             };
@@ -215632,7 +215861,9 @@ export interface operations {
                      *           "sillon": null,
                      *           "status_code": null
                      *         },
-                     *         "vitrina_only": null
+                     *         "vitrina_only": null,
+                     *         "legend_key": "confirmed",
+                     *         "schedule_exception": null
                      *       }
                      *     }
                      */
@@ -215826,6 +216057,8 @@ export interface operations {
                      *           "status_code": null
                      *         },
                      *         "vitrina_only": null,
+                     *         "legend_key": "cancelled",
+                     *         "schedule_exception": null,
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "cita_status": "cancelled"
                      *       }
@@ -215915,6 +216148,7 @@ export interface operations {
                 /** @description Narrow `origin=meta` to one Meta ad (its platform ad id). */
                 origin_ad_id?: string;
                 diagnosis?: "true" | "false";
+                include?: "schedule_exceptions";
             };
             header?: never;
             path?: never;
@@ -216022,7 +216256,88 @@ export interface operations {
                      *             "sillon": null,
                      *             "status_code": null
                      *           },
-                     *           "vitrina_only": null
+                     *           "vitrina_only": null,
+                     *           "legend_key": "confirmed",
+                     *           "schedule_exception": null
+                     *         },
+                     *         {
+                     *           "id": "1e1e1e1e-0000-4000-8000-000000000001",
+                     *           "display_id": "1e1e1e1e-0000-4000-8000-000000000001",
+                     *           "engine": "native",
+                     *           "external_id": null,
+                     *           "kind": "block",
+                     *           "status": "confirmed",
+                     *           "unconfirmed": false,
+                     *           "status_actions": {
+                     *             "current": null,
+                     *             "offered": []
+                     *           },
+                     *           "visit_state": {
+                     *             "key": "scheduled",
+                     *             "minutes": null,
+                     *             "stale": false
+                     *           },
+                     *           "owes": false,
+                     *           "overbooked": false,
+                     *           "overbook_reason": null,
+                     *           "clinic_status_id": null,
+                     *           "status_label": null,
+                     *           "status_color": null,
+                     *           "status_fill": null,
+                     *           "starts_at": "2026-09-23T18:00:00.000Z",
+                     *           "ends_at": "2026-09-23T21:00:00.000Z",
+                     *           "arrival_state": "scheduled",
+                     *           "professional": {
+                     *             "id": "ffffffff-0000-4000-8000-000000000001",
+                     *             "name": "Ana Muñoz Soto"
+                     *           },
+                     *           "location": null,
+                     *           "resource": null,
+                     *           "cancellation": null,
+                     *           "service": null,
+                     *           "motivo": null,
+                     *           "patient": null,
+                     *           "treatment_plan": null,
+                     *           "plan_session": null,
+                     *           "contact": null,
+                     *           "customer_name": null,
+                     *           "notes": "Trámite personal",
+                     *           "team_notes": null,
+                     *           "owed_clp": null,
+                     *           "patient_owed_clp": null,
+                     *           "money": null,
+                     *           "booking_kind": null,
+                     *           "origin": null,
+                     *           "is_diagnosis": false,
+                     *           "booked_via": null,
+                     *           "paid_clp": null,
+                     *           "calendar_mirror_status": null,
+                     *           "calendar_mirror_error": null,
+                     *           "calendar_mirror_attempted_at": null,
+                     *           "video": null,
+                     *           "flags": [],
+                     *           "vendor": {
+                     *             "professional_id": null,
+                     *             "professional_name": null,
+                     *             "sucursal_id": null,
+                     *             "agenda_id": null,
+                     *             "sillon": null,
+                     *             "status_code": null
+                     *           },
+                     *           "vitrina_only": null,
+                     *           "legend_key": "scheduled",
+                     *           "schedule_exception": {
+                     *             "id": "1e1e1e1e-0000-4000-8000-000000000001",
+                     *             "kind": "bloqueo",
+                     *             "reason": "Trámite personal",
+                     *             "applies_to": "professional",
+                     *             "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                     *             "location_id": null,
+                     *             "resource_id": null,
+                     *             "starts_at": "2026-09-23T18:00:00.000Z",
+                     *             "ends_at": "2026-09-23T21:00:00.000Z",
+                     *             "removable": true
+                     *           }
                      *         }
                      *       ]
                      *     }
@@ -217005,6 +217320,8 @@ export interface operations {
                      *           "status_code": null
                      *         },
                      *         "vitrina_only": null,
+                     *         "legend_key": "confirmed",
+                     *         "schedule_exception": null,
                      *         "modality": "presencial"
                      *       }
                      *     }
@@ -217215,6 +217532,8 @@ export interface operations {
                      *           "status_code": null
                      *         },
                      *         "vitrina_only": null,
+                     *         "legend_key": "waiting",
+                     *         "schedule_exception": null,
                      *         "modality": "presencial"
                      *       }
                      *     }
@@ -217411,7 +217730,9 @@ export interface operations {
                      *             "box_name": null,
                      *             "status_label": "Agendado"
                      *           }
-                     *         }
+                     *         },
+                     *         "legend_key": "confirmed",
+                     *         "schedule_exception": null
                      *       }
                      *     }
                      */
@@ -217721,6 +218042,8 @@ export interface operations {
                      *           "status_code": null
                      *         },
                      *         "vitrina_only": null,
+                     *         "legend_key": "confirmed",
+                     *         "schedule_exception": null,
                      *         "modality": "presencial"
                      *       }
                      *     }
@@ -436250,6 +436573,8 @@ export interface operations {
                      *           "status_code": null
                      *         },
                      *         "vitrina_only": null,
+                     *         "legend_key": "confirmed",
+                     *         "schedule_exception": null,
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "cita_status": "confirmed"
                      *       }
@@ -436576,6 +436901,8 @@ export interface operations {
                      *           "status_code": null
                      *         },
                      *         "vitrina_only": null,
+                     *         "legend_key": "confirmed",
+                     *         "schedule_exception": null,
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "cita_status": "confirmed",
                      *         "vendor_status": {
