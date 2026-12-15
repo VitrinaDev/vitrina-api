@@ -31070,7 +31070,7 @@ export interface paths {
         };
         /**
          * Reporte: campaigns, ad sets or ads with their funnel, costs and cash return
-         * @description One table at `level` (campaign, ad set or ad) for the window. Per row: the spend and the cash credited by the attribution engine, Vitrina’s own conversational funnel (conversations each ad opened → answered → citas → attended → closes) with the cost of each step, «Retorno» = cash ÷ spend (`null` when no payment was recorded in the period), and Meta’s own figures apart. `tail` holds the period’s conversations with no ad behind them, so from-ads + tail = the workspace total; `reconciliation` states Σ spend against `/ads/overview`. A failed read is `null`, never 0.
+         * @description One table at `level` (campaign, ad set or ad) for the window. Per row: the spend and the cash credited by the attribution engine, Vitrina’s own conversational funnel (conversations each ad opened → answered → citas → attended → closes) with the cost of each step, «Retorno» = cash ÷ spend (`null` when no payment was recorded in the period), and Meta’s own figures apart. `tail` holds the period’s conversations with no ad behind them, so from-ads + tail = the workspace total; `reconciliation` states Σ spend against `/ads/overview`. A failed read is `null`, never 0. The Informe funnel steps (`steps`, `funnel_filters`, a clinic’s `step_sources` / `ghl_steps`) are opt-in: ask with `steps=1`.
          */
         get: operations["ads_report_list"];
         put?: never;
@@ -64368,7 +64368,7 @@ export interface components {
             };
             /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
             funnel_spend?: number | null;
-            /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+            /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
             steps?: components["schemas"]["AdsFunnelStepValue"][];
             /** @description Platform id; `null` for the unmapped bucket. */
             external_id: string | null;
@@ -64445,7 +64445,7 @@ export interface components {
             };
             /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
             funnel_spend?: number | null;
-            /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+            /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
             steps?: components["schemas"]["AdsFunnelStepValue"][];
             /** @description Platform id; `null` for the unmapped bucket. */
             external_id: string | null;
@@ -64524,7 +64524,7 @@ export interface components {
             };
             /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
             funnel_spend?: number | null;
-            /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+            /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
             steps?: components["schemas"]["AdsFunnelStepValue"][];
             /** @description Platform id; `null` for the unmapped bucket. */
             external_id: string | null;
@@ -64633,7 +64633,7 @@ export interface components {
                 };
                 /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
                 funnel_spend?: number | null;
-                /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
                 steps?: components["schemas"]["AdsFunnelStepValue"][];
                 ghl_steps?: {
                     booked: number | null;
@@ -64643,7 +64643,7 @@ export interface components {
                     quote_value: number | null;
                 } | null;
             };
-            /** @description Absent = `software` on every step (an older server). Where each clinic step’s count comes from: `software` (a connected clinic system or Vitrina Clínica’s agenda; it always wins, GoHighLevel feeds nothing then), `ghl` (no clinic software: the step comes from GoHighLevel opportunity stages by the outcome they declare) or `none`. */
+            /** @description Only with `steps=1`; absent = `software` on every step. Where each clinic step’s count comes from: `software` (a connected clinic system or Vitrina Clínica’s agenda; it always wins, GoHighLevel feeds nothing then), `ghl` (no clinic software: the step comes from GoHighLevel opportunity stages by the outcome they declare) or `none`. */
             step_sources?: {
                 /** @enum {string} */
                 booked: "software" | "ghl" | "none";
@@ -64753,7 +64753,7 @@ export interface components {
                 };
                 /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
                 funnel_spend?: number | null;
-                /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
                 steps?: components["schemas"]["AdsFunnelStepValue"][];
             };
             cash_recorded: boolean;
@@ -318985,6 +318985,8 @@ export interface operations {
                 sort?: string;
                 /** @description Direction of `sort`. Default `desc`. */
                 dir?: "asc" | "desc";
+                /** @description `1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts. */
+                steps?: "0" | "1" | "true" | "false";
             };
             header?: never;
             path?: never;
@@ -319236,6 +319238,8 @@ export interface operations {
                 sort?: string;
                 /** @description Direction of `sort`. Default `desc`. */
                 dir?: "asc" | "desc";
+                /** @description `1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts. */
+                steps?: "0" | "1" | "true" | "false";
                 /** @description With `view=tree`: the open nodes, as comma-separated `<level>:<external_id>` (`<level>:unmapped` for the unmapped row), so the file holds the rows on screen: the root rows plus the children of each open node. Absent: every node is open. */
                 expanded?: string;
                 /** @description `csv`: `;`-separated, Spanish headers, `dd-mm-aaaa` dates, a preamble with the period, the model and «Retorno = caja». `xlsx`: the same table plus a «Notas» sheet. Aggregates only — no person rows. */
