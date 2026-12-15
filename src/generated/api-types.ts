@@ -854,7 +854,7 @@ export interface paths {
         };
         /**
          * Get what moves each stage of a pipeline
-         * @description «Se mueve sola cuando…». Per stage, in board order: `setting` is the stored choice (`price_delivered`, `appointment_booked`, `quote_sent`, `payment_received`, `never`, or `null` when nobody decided); `moved_by_fact` is the fact that moves a lead INTO the stage today and `source` says whether a person chose it (`setting`) or its template gives it (`template`); `suggestion` is the platform's proposal read from the stage name for a stage nobody set (deterministic, never applied: it moves nothing until saved); `unavailable` lists the facts the stage refuses, with the reason and the message to show. Moves are forward only and never touch a closed lead. Write the setting with `PUT /stages/{id}` or `PUT /stages` `{ "moved_by_fact": … }`: confirming a suggestion is that write, dismissing it is writing `never`. `applies` is false on a ticket or vehicle board (no fact moves those).
+         * @description «Se mueve sola cuando…». Per stage, in board order: `setting` is the stored choice (`price_delivered`, `appointment_booked`, `quote_sent`, `payment_received`, `never`, or `null` when nobody decided); `moved_by_fact` is the fact that moves a lead INTO the stage today and `source` says whether a person chose it (`setting`) or its template gives it (`template`); `suggestion` is the platform's proposal read from the stage name for a stage nobody set (deterministic, never applied: it moves nothing until saved); `unavailable` lists the facts the stage refuses, with the reason and the message to show. Moves are forward only and never touch a closed lead. Write the setting with `PUT /stages/{id}` or `PUT /stages` `{ "moved_by_fact": … }`: confirming a suggestion is that write, dismissing it is writing `never`. `applies` is false on a ticket or vehicle board (no fact moves those). `outcome` is the outcome the stage declares and `informe_step` the Vitrina Ads Informe column it feeds (`contacts`, `qualified`, `booked`, `attended`, `quote_accepted`, `collected`), `null` when it feeds none: the column counts the same fact that moves a lead into the stage.
          */
         get: operations["pipeline_stage_facts_list"];
         put?: never;
@@ -64306,6 +64306,20 @@ export interface components {
             /** @description `value ÷ spend`; `null` when spend is unknown or 0. */
             roas: number | null;
         } | null;
+        AdsFunnelStepValue: {
+            /** @enum {string} */
+            key: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "collected" | "return";
+            /** @description People at this step; `null` = unknown or not measured. */
+            count: number | null;
+            /** @description CLP: the accepted value (`quote_accepted`) or the cash (`collected`); `null` otherwise. */
+            amount: number | null;
+            /** @description `return` only: collected ÷ spend; `null` otherwise. */
+            ratio: number | null;
+            /** @description count ÷ contacts (0..1, four decimals); `null` when unknown. */
+            share: number | null;
+            /** @description The funnel spend ÷ count, rounded; `null` when unknown or the count is 0. */
+            cost_per: number | null;
+        };
         AdsReportRow: {
             spend: number | null;
             /** @description Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0. */
@@ -64352,6 +64366,10 @@ export interface components {
                 conversations_started: number | null;
                 cost_per_conversation: number | null;
             };
+            /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
+            funnel_spend?: number | null;
+            /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+            steps?: components["schemas"]["AdsFunnelStepValue"][];
             /** @description Platform id; `null` for the unmapped bucket. */
             external_id: string | null;
             /** @enum {string} */
@@ -64417,6 +64435,10 @@ export interface components {
                 conversations_started: number | null;
                 cost_per_conversation: number | null;
             };
+            /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
+            funnel_spend?: number | null;
+            /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+            steps?: components["schemas"]["AdsFunnelStepValue"][];
             /** @description Platform id; `null` for the unmapped bucket. */
             external_id: string | null;
             /** @enum {string} */
@@ -64484,6 +64506,10 @@ export interface components {
                 conversations_started: number | null;
                 cost_per_conversation: number | null;
             };
+            /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
+            funnel_spend?: number | null;
+            /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+            steps?: components["schemas"]["AdsFunnelStepValue"][];
             /** @description Platform id; `null` for the unmapped bucket. */
             external_id: string | null;
             /** @enum {string} */
@@ -64504,6 +64530,20 @@ export interface components {
             unmapped?: true;
             /** @description `view=tree`: the rows one level down (a campaign’s ad sets, each with its ads; an ad set’s ads). Absent on a leaf and in `flat`. */
             children?: components["schemas"]["AdsReportBranch"][];
+        };
+        AdsFunnelFilter: {
+            /** @enum {string} */
+            key: "new_patients" | "fresh_window";
+            /** @description Spanish, as the chip reads it. */
+            label: string;
+            /** @description Whether it narrows the counts of this response. */
+            active: boolean;
+            /** @description The steps it narrows. */
+            steps: ("contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "collected" | "return")[];
+            /** @description The clinic pipeline applies the same rule: shared, not a difference. */
+            pipeline_applies: boolean;
+            /** @description ISO start of a window rule; `null` otherwise. */
+            since: string | null;
         };
         AdsReport: {
             /** @enum {string} */
@@ -64567,6 +64607,10 @@ export interface components {
                     conversations_started: number | null;
                     cost_per_conversation: number | null;
                 };
+                /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
+                funnel_spend?: number | null;
+                /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                steps?: components["schemas"]["AdsFunnelStepValue"][];
             };
             /** @description Closes credited to an ad and their recorded value — PIPELINE, never in `return`. */
             pipeline: {
@@ -64574,6 +64618,8 @@ export interface components {
                 closed_value: number;
             } | null;
             cash_recorded: boolean;
+            /** @description The Ads-only rules behind the steps, named (a clinic: «Solo pacientes nuevos», «Desde que conectaste Vitrina Ads»); empty when the steps are the pipeline’s own moves. */
+            funnel_filters?: components["schemas"]["AdsFunnelFilter"][];
             reconciliation: {
                 overview_spend: number | null;
                 spend_matches: boolean | null;
@@ -64663,6 +64709,10 @@ export interface components {
                     conversations_started: number | null;
                     cost_per_conversation: number | null;
                 };
+                /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
+                funnel_spend?: number | null;
+                /** @description Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                steps?: components["schemas"]["AdsFunnelStepValue"][];
             };
             cash_recorded: boolean;
             /** @description The conversations this ad opened, newest first. Healthcare: always initials. Elsewhere a name only with `contacts:read`. No export. */
@@ -82782,6 +82832,8 @@ export interface operations {
                      *         "stages": [
                      *           {
                      *             "stage_id": "55555555-0000-4000-8000-000000000001",
+                     *             "outcome": "lead",
+                     *             "informe_step": "contacts",
                      *             "setting": null,
                      *             "moved_by_fact": null,
                      *             "source": null,
@@ -82790,6 +82842,8 @@ export interface operations {
                      *           },
                      *           {
                      *             "stage_id": "55555555-0000-4000-8000-000000000002",
+                     *             "outcome": "none",
+                     *             "informe_step": null,
                      *             "setting": null,
                      *             "moved_by_fact": null,
                      *             "source": null,
@@ -82798,6 +82852,8 @@ export interface operations {
                      *           },
                      *           {
                      *             "stage_id": "55555555-0000-4000-8000-000000000003",
+                     *             "outcome": "qualified",
+                     *             "informe_step": "qualified",
                      *             "setting": null,
                      *             "moved_by_fact": null,
                      *             "source": null,
@@ -82812,6 +82868,8 @@ export interface operations {
                      *           },
                      *           {
                      *             "stage_id": "55555555-0000-4000-8000-000000000004",
+                     *             "outcome": "booked",
+                     *             "informe_step": "booked",
                      *             "setting": null,
                      *             "moved_by_fact": null,
                      *             "source": null,

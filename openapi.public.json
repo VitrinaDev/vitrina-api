@@ -79855,6 +79855,69 @@
         ],
         "description": "«Retorno»: the payments of the period counted toward ad return whose counting ad (the ad-opened conversation within the 12 months before the payment) is this ad or one of this campaign’s ads. Not set on ad sets. `null` = unknown."
       },
+      "AdsFunnelStepValue": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "contacts",
+              "qualified",
+              "booked",
+              "confirmed",
+              "attended",
+              "quote_accepted",
+              "treatment_started",
+              "collected",
+              "return"
+            ]
+          },
+          "count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "People at this step; `null` = unknown or not measured."
+          },
+          "amount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "CLP: the accepted value (`quote_accepted`) or the cash (`collected`); `null` otherwise."
+          },
+          "ratio": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`return` only: collected ÷ spend; `null` otherwise."
+          },
+          "share": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "count ÷ contacts (0..1, four decimals); `null` when unknown."
+          },
+          "cost_per": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The funnel spend ÷ count, rounded; `null` when unknown or the count is 0."
+          }
+        },
+        "required": [
+          "key",
+          "count",
+          "amount",
+          "ratio",
+          "share",
+          "cost_per"
+        ]
+      },
       "AdsReportRow": {
         "type": "object",
         "properties": {
@@ -80055,6 +80118,20 @@
               "cost_per_conversation"
             ],
             "description": "Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s."
+          },
+          "funnel_spend": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The spend the funnel costs divide (the funnel window’s own). `null` = unknown."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdsFunnelStepValue"
+            },
+            "description": "Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0."
           },
           "external_id": {
             "type": [
@@ -80338,6 +80415,20 @@
               "cost_per_conversation"
             ],
             "description": "Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s."
+          },
+          "funnel_spend": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The spend the funnel costs divide (the funnel window’s own). `null` = unknown."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdsFunnelStepValue"
+            },
+            "description": "Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0."
           },
           "external_id": {
             "type": [
@@ -80629,6 +80720,20 @@
             ],
             "description": "Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s."
           },
+          "funnel_spend": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The spend the funnel costs divide (the funnel window’s own). `null` = unknown."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdsFunnelStepValue"
+            },
+            "description": "Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0."
+          },
           "external_id": {
             "type": [
               "string",
@@ -80716,6 +80821,63 @@
           "parent",
           "thumbnail_url",
           "spark"
+        ]
+      },
+      "AdsFunnelFilter": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "new_patients",
+              "fresh_window"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "description": "Spanish, as the chip reads it."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Whether it narrows the counts of this response."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "contacts",
+                "qualified",
+                "booked",
+                "confirmed",
+                "attended",
+                "quote_accepted",
+                "treatment_started",
+                "collected",
+                "return"
+              ]
+            },
+            "description": "The steps it narrows."
+          },
+          "pipeline_applies": {
+            "type": "boolean",
+            "description": "The clinic pipeline applies the same rule: shared, not a difference."
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO start of a window rule; `null` otherwise."
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "active",
+          "steps",
+          "pipeline_applies",
+          "since"
         ]
       },
       "AdsReport": {
@@ -80982,6 +81144,20 @@
                   "cost_per_conversation"
                 ],
                 "description": "Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s."
+              },
+              "funnel_spend": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The spend the funnel costs divide (the funnel window’s own). `null` = unknown."
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AdsFunnelStepValue"
+                },
+                "description": "Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0."
               }
             },
             "required": [
@@ -81014,6 +81190,13 @@
           },
           "cash_recorded": {
             "type": "boolean"
+          },
+          "funnel_filters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdsFunnelFilter"
+            },
+            "description": "The Ads-only rules behind the steps, named (a clinic: «Solo pacientes nuevos», «Desde que conectaste Vitrina Ads»); empty when the steps are the pipeline’s own moves."
           },
           "reconciliation": {
             "type": "object",
@@ -81432,6 +81615,20 @@
                   "cost_per_conversation"
                 ],
                 "description": "Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s."
+              },
+              "funnel_spend": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The spend the funnel costs divide (the funnel window’s own). `null` = unknown."
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AdsFunnelStepValue"
+                },
+                "description": "Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0."
               }
             },
             "required": [
@@ -136670,7 +136867,7 @@
       "get": {
         "operationId": "pipeline_stage_facts_list",
         "summary": "Get what moves each stage of a pipeline",
-        "description": "«Se mueve sola cuando…». Per stage, in board order: `setting` is the stored choice (`price_delivered`, `appointment_booked`, `quote_sent`, `payment_received`, `never`, or `null` when nobody decided); `moved_by_fact` is the fact that moves a lead INTO the stage today and `source` says whether a person chose it (`setting`) or its template gives it (`template`); `suggestion` is the platform's proposal read from the stage name for a stage nobody set (deterministic, never applied: it moves nothing until saved); `unavailable` lists the facts the stage refuses, with the reason and the message to show. Moves are forward only and never touch a closed lead. Write the setting with `PUT /stages/{id}` or `PUT /stages` `{ \"moved_by_fact\": … }`: confirming a suggestion is that write, dismissing it is writing `never`. `applies` is false on a ticket or vehicle board (no fact moves those).",
+        "description": "«Se mueve sola cuando…». Per stage, in board order: `setting` is the stored choice (`price_delivered`, `appointment_booked`, `quote_sent`, `payment_received`, `never`, or `null` when nobody decided); `moved_by_fact` is the fact that moves a lead INTO the stage today and `source` says whether a person chose it (`setting`) or its template gives it (`template`); `suggestion` is the platform's proposal read from the stage name for a stage nobody set (deterministic, never applied: it moves nothing until saved); `unavailable` lists the facts the stage refuses, with the reason and the message to show. Moves are forward only and never touch a closed lead. Write the setting with `PUT /stages/{id}` or `PUT /stages` `{ \"moved_by_fact\": … }`: confirming a suggestion is that write, dismissing it is writing `never`. `applies` is false on a ticket or vehicle board (no fact moves those). `outcome` is the outcome the stage declares and `informe_step` the Vitrina Ads Informe column it feeds (`contacts`, `qualified`, `booked`, `attended`, `quote_accepted`, `collected`), `null` when it feeds none: the column counts the same fact that moves a lead into the stage.",
         "security": [
           {
             "BearerAuth": []
@@ -136713,6 +136910,8 @@
                     "stages": [
                       {
                         "stage_id": "55555555-0000-4000-8000-000000000001",
+                        "outcome": "lead",
+                        "informe_step": "contacts",
                         "setting": null,
                         "moved_by_fact": null,
                         "source": null,
@@ -136721,6 +136920,8 @@
                       },
                       {
                         "stage_id": "55555555-0000-4000-8000-000000000002",
+                        "outcome": "none",
+                        "informe_step": null,
                         "setting": null,
                         "moved_by_fact": null,
                         "source": null,
@@ -136729,6 +136930,8 @@
                       },
                       {
                         "stage_id": "55555555-0000-4000-8000-000000000003",
+                        "outcome": "qualified",
+                        "informe_step": "qualified",
                         "setting": null,
                         "moved_by_fact": null,
                         "source": null,
@@ -136743,6 +136946,8 @@
                       },
                       {
                         "stage_id": "55555555-0000-4000-8000-000000000004",
+                        "outcome": "booked",
+                        "informe_step": "booked",
                         "setting": null,
                         "moved_by_fact": null,
                         "source": null,
