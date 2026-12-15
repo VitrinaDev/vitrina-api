@@ -7680,7 +7680,7 @@ export interface paths {
         put?: never;
         /**
          * Create an assignment rule
-         * @description Exactly one destination: `team_id`, a non-empty `assignee_user_ids`, OR `target_vehicle_owner: true` (combining it with either of the other two is a 400 — a rule has exactly one destination kind). Empty/absent `match_sources` / `match_channels` / `match_lead_intents` are wildcards (`match_lead_intents` ∈ buy | sell | financing | trade_in, the linked lead's `intent`). A client-supplied `priority` is rejected — new rules append LAST; move them with `PUT /assignment-rules/order`. `assignment_mode: "manual"` is a 400 (channel-only mode); `auto_round_robin_online` on a `target_vehicle_owner` rule falls through to the next rule when the named person is offline, rather than leaving the thread unassigned. `auto_round_robin_per_vehicle` («Rotación por vehículo») gives a new lead to the pool member who owns the fewest leads on its car, then to whoever the rule dealt the fewest leads, then the turn; a lead with no car goes to the fewest dealt. It ignores `assignee_weights`.
+         * @description Exactly one destination: `team_id`, a non-empty `assignee_user_ids`, OR `target_vehicle_owner: true` (combining it with either of the other two is a 400 — a rule has exactly one destination kind). Empty/absent `match_sources` / `match_channels` / `match_lead_intents` are wildcards (`match_lead_intents` ∈ buy | sell | financing | trade_in, the linked lead's `intent`). `match_customer_status` («cliente existente») is `existing`, `new` or absent = any: in a clinic `existing` means the contact has at least one attended cita or atención (on a ficha linked to it, bonded to it or carrying its phone number — a lead who only booked an evaluation is still new); in any other vertical, a past sale (an unvoided nota de venta as buyer, a won lead, or `lifecycle_stage` customer/repeat_customer). A contact that cannot be identified (an Instagram contact with no linked ficha) is `new`. Evaluated from local data when the rule is reached. A client-supplied `priority` is rejected — new rules append LAST; move them with `PUT /assignment-rules/order`. `assignment_mode: "manual"` is a 400 (channel-only mode); `auto_round_robin_online` on a `target_vehicle_owner` rule falls through to the next rule when the named person is offline, rather than leaving the thread unassigned. `auto_round_robin_per_vehicle` («Rotación por vehículo») gives a new lead to the pool member who owns the fewest leads on its car, then to whoever the rule dealt the fewest leads, then the turn; a lead with no car goes to the fewest dealt. It ignores `assignee_weights`.
          */
         post: operations["assignment_rules_create"];
         delete?: never;
@@ -130897,6 +130897,7 @@ export interface operations {
                      *           "match_sources": [],
                      *           "match_channels": [],
                      *           "match_lead_intents": [],
+                     *           "match_customer_status": null,
                      *           "team_id": null,
                      *           "assignee_user_ids": null,
                      *           "assignee_weights": {},
@@ -130918,6 +130919,7 @@ export interface operations {
                      *             "sell",
                      *             "trade_in"
                      *           ],
+                     *           "match_customer_status": null,
                      *           "team_id": "cccccccc-0000-4000-8000-000000000001",
                      *           "assignee_user_ids": null,
                      *           "assignee_weights": {},
@@ -130938,6 +130940,7 @@ export interface operations {
                      *           ],
                      *           "match_channels": [],
                      *           "match_lead_intents": [],
+                     *           "match_customer_status": null,
                      *           "team_id": "cccccccc-0000-4000-8000-000000000001",
                      *           "assignee_user_ids": null,
                      *           "assignee_weights": {},
@@ -131035,6 +131038,11 @@ export interface operations {
                     match_sources?: ("conversation" | "marketplace" | "manual" | "import" | "ai_agent" | "chileautos" | "yapo" | "mercadolibre" | "website" | "form")[] | null;
                     match_channels?: string[] | null;
                     match_lead_intents?: ("buy" | "sell" | "financing" | "trade_in")[] | null;
+                    /**
+                     * @description «Cliente existente». `existing` = the contact is already a customer (healthcare: at least one attended cita or atención on a ficha linked to the contact, bonded to it or carrying its phone number; other verticals: an unvoided nota de venta as buyer, a won lead, or lifecycle_stage customer/repeat_customer). `new` = the exact complement, unidentifiable contacts included (e.g. an Instagram contact not linked to a patient). Omitted/null = any.
+                     * @enum {string|null}
+                     */
+                    match_customer_status?: "existing" | "new" | null;
                     /** Format: uuid */
                     team_id?: string | null;
                     assignee_user_ids?: string[] | null;
@@ -131074,6 +131082,7 @@ export interface operations {
                      *         ],
                      *         "match_channels": [],
                      *         "match_lead_intents": [],
+                     *         "match_customer_status": null,
                      *         "team_id": "cccccccc-0000-4000-8000-000000000001",
                      *         "assignee_user_ids": null,
                      *         "assignee_weights": {},
@@ -131382,6 +131391,7 @@ export interface operations {
                      *         ],
                      *         "match_channels": [],
                      *         "match_lead_intents": [],
+                     *         "match_customer_status": null,
                      *         "team_id": "cccccccc-0000-4000-8000-000000000001",
                      *         "assignee_user_ids": null,
                      *         "assignee_weights": {},
@@ -131544,6 +131554,11 @@ export interface operations {
                     match_sources?: ("conversation" | "marketplace" | "manual" | "import" | "ai_agent" | "chileautos" | "yapo" | "mercadolibre" | "website" | "form")[] | null;
                     match_channels?: string[] | null;
                     match_lead_intents?: ("buy" | "sell" | "financing" | "trade_in")[] | null;
+                    /**
+                     * @description «Cliente existente». `existing` = the contact is already a customer (healthcare: at least one attended cita or atención on a ficha linked to the contact, bonded to it or carrying its phone number; other verticals: an unvoided nota de venta as buyer, a won lead, or lifecycle_stage customer/repeat_customer). `new` = the exact complement, unidentifiable contacts included (e.g. an Instagram contact not linked to a patient). Omitted/null = any.
+                     * @enum {string|null}
+                     */
+                    match_customer_status?: "existing" | "new" | null;
                     /** Format: uuid */
                     team_id?: string | null;
                     assignee_user_ids?: string[] | null;
@@ -131583,6 +131598,7 @@ export interface operations {
                      *         ],
                      *         "match_channels": [],
                      *         "match_lead_intents": [],
+                     *         "match_customer_status": null,
                      *         "team_id": "cccccccc-0000-4000-8000-000000000001",
                      *         "assignee_user_ids": null,
                      *         "assignee_weights": {},
@@ -131700,6 +131716,7 @@ export interface operations {
                      *           ],
                      *           "match_channels": [],
                      *           "match_lead_intents": [],
+                     *           "match_customer_status": null,
                      *           "team_id": "cccccccc-0000-4000-8000-000000000001",
                      *           "assignee_user_ids": null,
                      *           "assignee_weights": {},
