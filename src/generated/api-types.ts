@@ -19336,6 +19336,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinic/agenda/appointments/{id}/reminder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * May the cita reminder be sent by hand now, and what it says
+         * @description «Enviar recordatorio por WhatsApp», read side: whether the cita's confirmation reminder can go now (`can_send`, else `reason`), the exact message the patient would get (`preview`: the workspace's own reminder that asks to confirm in «Recordatorios de citas», the one nearest 24 h before, its template filled for this cita and its quick replies), and the last reminder of the cita that asked to confirm (`last_sent`, by hand or by the automation). Sends nothing. Requires `clinic:read`.
+         */
+        get: operations["clinic_agenda_appointment_reminder_list"];
+        put?: never;
+        /**
+         * Send the cita reminder by hand, now
+         * @description «Enviar recordatorio por WhatsApp»: the cita's confirmation reminder now, on WhatsApp — the same template and Confirmar / Cancelar buttons as the workspace's automatic reminder, through the same send, so the patient's answer moves the cita the same way. It goes even after the automatic one and outside contact hours (a person asked). Only a cita not cancelled and still ahead; a second press within 10 minutes is refused (`recently_sent`, with `retry_at`). Refusals answer 200 with `sent: false` and a closed `reason`. Writes a reminder ledger row (`reminder_id`), shown in the cita's «Mensajes enviados» as kind `manual`. Requires `clinic:write`; a connected app also needs `messages:send` (403 `missing_scope` otherwise).
+         */
+        post: operations["clinic_agenda_appointment_reminder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinic/agenda/appointments/{id}": {
         parameters: {
             query?: never;
@@ -55627,6 +55651,52 @@ export interface components {
             /** @description `{ sent, reason, channel, call }` when a notice was asked for; `{ sent: false, withheld, message }` when it was asked for and not sent. */
             patient_notice?: unknown;
         };
+        ClinicLastReminderSent: {
+            /** @description When it went (ISO). */
+            at: string;
+            /** @description Sent by hand with this button. */
+            manual: boolean;
+            /** @description Who pressed it (manual only). */
+            by_name: string | null;
+            /** @enum {string|null} */
+            reply: "confirmed" | "cancelled" | null;
+        } | null;
+        ClinicManualReminderView: {
+            can_send: boolean;
+            /**
+             * @description Why it cannot go (or did not): `cancelled` / `past` (the cita), `not_remindable` (not a booked hour the reminders read), `paused` (the workspace is paused), `no_template` (no reminder that asks to confirm in «Recordatorios de citas»), `no_whatsapp_account`, `recently_sent` (a manual reminder of this cita in the last 10 minutes; see `retry_at`), `no_contact`, `no_phone`, `opted_out`, `template_unusable` / `window_closed` (no usable template and the patient has not written in 24 h), `no_thread`, `send_blocked`, `send_failed`. Null when it can go (or went).
+             * @enum {string|null}
+             */
+            reason: "cancelled" | "past" | "not_remindable" | "paused" | "no_template" | "no_whatsapp_account" | "recently_sent" | "no_contact" | "no_phone" | "opted_out" | "template_unusable" | "window_closed" | "no_thread" | "send_blocked" | "send_failed" | null;
+            preview: {
+                /** @description The message the patient gets, filled for this cita. */
+                text: string;
+                template_name: string | null;
+                /** @description The template quick replies («Confirmo», …). */
+                buttons: string[];
+                asks_confirmation: boolean;
+                /** @description It goes only if the patient wrote in the last 24 h (no template, or `template_problem`). */
+                needs_open_window: boolean;
+                /** @enum {string|null} */
+                template_problem: "not_approved" | "unfillable" | null;
+            } | null;
+            last_sent: components["schemas"]["ClinicLastReminderSent"];
+            retry_at: string | null;
+        };
+        ClinicManualReminderSendResult: {
+            sent: boolean;
+            /**
+             * @description Why it cannot go (or did not): `cancelled` / `past` (the cita), `not_remindable` (not a booked hour the reminders read), `paused` (the workspace is paused), `no_template` (no reminder that asks to confirm in «Recordatorios de citas»), `no_whatsapp_account`, `recently_sent` (a manual reminder of this cita in the last 10 minutes; see `retry_at`), `no_contact`, `no_phone`, `opted_out`, `template_unusable` / `window_closed` (no usable template and the patient has not written in 24 h), `no_thread`, `send_blocked`, `send_failed`. Null when it can go (or went).
+             * @enum {string|null}
+             */
+            reason: "cancelled" | "past" | "not_remindable" | "paused" | "no_template" | "no_whatsapp_account" | "recently_sent" | "no_contact" | "no_phone" | "opted_out" | "template_unusable" | "window_closed" | "no_thread" | "send_blocked" | "send_failed" | null;
+            /** @description The reminder ledger row, when one was written. */
+            reminder_id: string | null;
+            template_name: string | null;
+            conversation_id: string | null;
+            last_sent: components["schemas"]["ClinicLastReminderSent"];
+            retry_at: string | null;
+        };
         ClinicCitaHistory: {
             entries: {
                 id: string;
@@ -64331,12 +64401,15 @@ export interface components {
                 conversations: number | null;
                 replied: number | null;
                 appointments: number | null;
+                /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
+                confirmed: number | null;
                 attended: number | null;
                 closes: number | null;
             };
             cost_per: {
                 conversation: number | null;
                 appointment: number | null;
+                confirmed: number | null;
                 attended: number | null;
                 close: number | null;
                 /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
@@ -64408,12 +64481,15 @@ export interface components {
                 conversations: number | null;
                 replied: number | null;
                 appointments: number | null;
+                /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
+                confirmed: number | null;
                 attended: number | null;
                 closes: number | null;
             };
             cost_per: {
                 conversation: number | null;
                 appointment: number | null;
+                confirmed: number | null;
                 attended: number | null;
                 close: number | null;
                 /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
@@ -64487,12 +64563,15 @@ export interface components {
                 conversations: number | null;
                 replied: number | null;
                 appointments: number | null;
+                /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
+                confirmed: number | null;
                 attended: number | null;
                 closes: number | null;
             };
             cost_per: {
                 conversation: number | null;
                 appointment: number | null;
+                confirmed: number | null;
                 attended: number | null;
                 close: number | null;
                 /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
@@ -64596,12 +64675,15 @@ export interface components {
                     conversations: number | null;
                     replied: number | null;
                     appointments: number | null;
+                    /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
+                    confirmed: number | null;
                     attended: number | null;
                     closes: number | null;
                 };
                 cost_per: {
                     conversation: number | null;
                     appointment: number | null;
+                    confirmed: number | null;
                     attended: number | null;
                     close: number | null;
                     /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
@@ -64664,6 +64746,8 @@ export interface components {
                 closed_value: number;
             } | null;
             cash_recorded: boolean;
+            /** @description The first day (America/Santiago) the appointment status history behind «Confirmaron» covers. Confirmations before it are not counted; `null` = no history recorded yet (the column is unknown). */
+            confirmed_since: string | null;
             /** @description The Ads-only rules behind the steps, named (a clinic: «Solo pacientes nuevos», «Desde que conectaste Vitrina Ads»); empty when the steps are the pipeline’s own moves. */
             funnel_filters?: components["schemas"]["AdsFunnelFilter"][];
             reconciliation: {
@@ -64716,12 +64800,15 @@ export interface components {
                     conversations: number | null;
                     replied: number | null;
                     appointments: number | null;
+                    /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
+                    confirmed: number | null;
                     attended: number | null;
                     closes: number | null;
                 };
                 cost_per: {
                     conversation: number | null;
                     appointment: number | null;
+                    confirmed: number | null;
                     attended: number | null;
                     close: number | null;
                     /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
@@ -64761,6 +64848,8 @@ export interface components {
                 steps?: components["schemas"]["AdsFunnelStepValue"][];
             };
             cash_recorded: boolean;
+            /** @description The first day (America/Santiago) the appointment status history behind «Confirmaron» covers. Confirmations before it are not counted; `null` = no history recorded yet (the column is unknown). */
+            confirmed_since: string | null;
             /** @description The conversations this ad opened, newest first. Healthcare: always initials. Elsewhere a name only with `contacts:read`. No export. */
             people: {
                 /** Format: uuid */
@@ -219737,6 +219826,216 @@ export interface operations {
                      */
                     "application/json": {
                         data?: unknown;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_agenda_appointment_reminder_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Manual reminder readiness */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "can_send": true,
+                     *         "reason": null,
+                     *         "preview": {
+                     *           "text": "Hola Ana, te recordamos tu hora del martes 16 de diciembre a las 10:30 con Dra. Soto en Clínica Centro. ¿Nos confirmas tu asistencia?",
+                     *           "template_name": "recordatorio_hora_v1",
+                     *           "buttons": [
+                     *             "Confirmo",
+                     *             "No podré asistir"
+                     *           ],
+                     *           "asks_confirmation": true,
+                     *           "needs_open_window": false,
+                     *           "template_problem": null
+                     *         },
+                     *         "last_sent": {
+                     *           "at": "2026-12-15T13:00:00.000Z",
+                     *           "manual": false,
+                     *           "by_name": null,
+                     *           "reply": null
+                     *         },
+                     *         "retry_at": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicManualReminderView"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_agenda_appointment_reminder_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Manual reminder outcome */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "sent": true,
+                     *         "reason": null,
+                     *         "reminder_id": "e1e1e1e1-0000-4000-8000-000000000009",
+                     *         "template_name": "recordatorio_hora_v1",
+                     *         "conversation_id": "e1e1e1e1-0000-4000-8000-000000000010",
+                     *         "last_sent": {
+                     *           "at": "2026-12-15T15:42:00.000Z",
+                     *           "manual": true,
+                     *           "by_name": "Recepción",
+                     *           "reply": null
+                     *         },
+                     *         "retry_at": "2026-12-15T15:52:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicManualReminderSendResult"];
                         meta?: {
                             [key: string]: unknown;
                         };

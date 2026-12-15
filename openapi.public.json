@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.42.0",
+    "version": "24.43.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -45473,6 +45473,216 @@
           }
         ]
       },
+      "ClinicLastReminderSent": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When it went (ISO)."
+          },
+          "manual": {
+            "type": "boolean",
+            "description": "Sent by hand with this button."
+          },
+          "by_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who pressed it (manual only)."
+          },
+          "reply": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "confirmed",
+              "cancelled",
+              null
+            ]
+          }
+        },
+        "required": [
+          "at",
+          "manual",
+          "by_name",
+          "reply"
+        ]
+      },
+      "ClinicManualReminderView": {
+        "type": "object",
+        "properties": {
+          "can_send": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cancelled",
+              "past",
+              "not_remindable",
+              "paused",
+              "no_template",
+              "no_whatsapp_account",
+              "recently_sent",
+              "no_contact",
+              "no_phone",
+              "opted_out",
+              "template_unusable",
+              "window_closed",
+              "no_thread",
+              "send_blocked",
+              "send_failed",
+              null
+            ],
+            "description": "Why it cannot go (or did not): `cancelled` / `past` (the cita), `not_remindable` (not a booked hour the reminders read), `paused` (the workspace is paused), `no_template` (no reminder that asks to confirm in «Recordatorios de citas»), `no_whatsapp_account`, `recently_sent` (a manual reminder of this cita in the last 10 minutes; see `retry_at`), `no_contact`, `no_phone`, `opted_out`, `template_unusable` / `window_closed` (no usable template and the patient has not written in 24 h), `no_thread`, `send_blocked`, `send_failed`. Null when it can go (or went)."
+          },
+          "preview": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "description": "The message the patient gets, filled for this cita."
+              },
+              "template_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "buttons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The template quick replies («Confirmo», …)."
+              },
+              "asks_confirmation": {
+                "type": "boolean"
+              },
+              "needs_open_window": {
+                "type": "boolean",
+                "description": "It goes only if the patient wrote in the last 24 h (no template, or `template_problem`)."
+              },
+              "template_problem": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "not_approved",
+                  "unfillable",
+                  null
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "template_name",
+              "buttons",
+              "asks_confirmation",
+              "needs_open_window",
+              "template_problem"
+            ]
+          },
+          "last_sent": {
+            "$ref": "#/components/schemas/ClinicLastReminderSent"
+          },
+          "retry_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "can_send",
+          "reason",
+          "preview",
+          "last_sent",
+          "retry_at"
+        ]
+      },
+      "ClinicManualReminderSendResult": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "cancelled",
+              "past",
+              "not_remindable",
+              "paused",
+              "no_template",
+              "no_whatsapp_account",
+              "recently_sent",
+              "no_contact",
+              "no_phone",
+              "opted_out",
+              "template_unusable",
+              "window_closed",
+              "no_thread",
+              "send_blocked",
+              "send_failed",
+              null
+            ],
+            "description": "Why it cannot go (or did not): `cancelled` / `past` (the cita), `not_remindable` (not a booked hour the reminders read), `paused` (the workspace is paused), `no_template` (no reminder that asks to confirm in «Recordatorios de citas»), `no_whatsapp_account`, `recently_sent` (a manual reminder of this cita in the last 10 minutes; see `retry_at`), `no_contact`, `no_phone`, `opted_out`, `template_unusable` / `window_closed` (no usable template and the patient has not written in 24 h), `no_thread`, `send_blocked`, `send_failed`. Null when it can go (or went)."
+          },
+          "reminder_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The reminder ledger row, when one was written."
+          },
+          "template_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "conversation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_sent": {
+            "$ref": "#/components/schemas/ClinicLastReminderSent"
+          },
+          "retry_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sent",
+          "reason",
+          "reminder_id",
+          "template_name",
+          "conversation_id",
+          "last_sent",
+          "retry_at"
+        ]
+      },
       "ClinicCitaHistory": {
         "type": "object",
         "properties": {
@@ -79951,6 +80161,14 @@
                 ],
                 "minimum": 0
               },
+              "confirmed": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "«Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`)."
+              },
               "attended": {
                 "type": [
                   "integer",
@@ -79970,6 +80188,7 @@
               "conversations",
               "replied",
               "appointments",
+              "confirmed",
               "attended",
               "closes"
             ],
@@ -79985,6 +80204,12 @@
                 ]
               },
               "appointment": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "confirmed": {
                 "type": [
                   "number",
                   "null"
@@ -80013,6 +80238,7 @@
             "required": [
               "conversation",
               "appointment",
+              "confirmed",
               "attended",
               "close"
             ]
@@ -80298,6 +80524,14 @@
                 ],
                 "minimum": 0
               },
+              "confirmed": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "«Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`)."
+              },
               "attended": {
                 "type": [
                   "integer",
@@ -80317,6 +80551,7 @@
               "conversations",
               "replied",
               "appointments",
+              "confirmed",
               "attended",
               "closes"
             ],
@@ -80332,6 +80567,12 @@
                 ]
               },
               "appointment": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "confirmed": {
                 "type": [
                   "number",
                   "null"
@@ -80360,6 +80601,7 @@
             "required": [
               "conversation",
               "appointment",
+              "confirmed",
               "attended",
               "close"
             ]
@@ -80652,6 +80894,14 @@
                 ],
                 "minimum": 0
               },
+              "confirmed": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "«Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`)."
+              },
               "attended": {
                 "type": [
                   "integer",
@@ -80671,6 +80921,7 @@
               "conversations",
               "replied",
               "appointments",
+              "confirmed",
               "attended",
               "closes"
             ],
@@ -80686,6 +80937,12 @@
                 ]
               },
               "appointment": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "confirmed": {
                 "type": [
                   "number",
                   "null"
@@ -80714,6 +80971,7 @@
             "required": [
               "conversation",
               "appointment",
+              "confirmed",
               "attended",
               "close"
             ]
@@ -81127,6 +81385,14 @@
                     ],
                     "minimum": 0
                   },
+                  "confirmed": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "description": "«Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`)."
+                  },
                   "attended": {
                     "type": [
                       "integer",
@@ -81146,6 +81412,7 @@
                   "conversations",
                   "replied",
                   "appointments",
+                  "confirmed",
                   "attended",
                   "closes"
                 ],
@@ -81161,6 +81428,12 @@
                     ]
                   },
                   "appointment": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "confirmed": {
                     "type": [
                       "number",
                       "null"
@@ -81189,6 +81462,7 @@
                 "required": [
                   "conversation",
                   "appointment",
+                  "confirmed",
                   "attended",
                   "close"
                 ]
@@ -81434,6 +81708,14 @@
           "cash_recorded": {
             "type": "boolean"
           },
+          "confirmed_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The first day (America/Santiago) the appointment status history behind «Confirmaron» covers. Confirmations before it are not counted; `null` = no history recorded yet (the column is unknown)."
+          },
           "funnel_filters": {
             "type": "array",
             "items": {
@@ -81495,6 +81777,7 @@
           "totals",
           "pipeline",
           "cash_recorded",
+          "confirmed_since",
           "reconciliation"
         ]
       },
@@ -81691,6 +81974,14 @@
                     ],
                     "minimum": 0
                   },
+                  "confirmed": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "description": "«Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`)."
+                  },
                   "attended": {
                     "type": [
                       "integer",
@@ -81710,6 +82001,7 @@
                   "conversations",
                   "replied",
                   "appointments",
+                  "confirmed",
                   "attended",
                   "closes"
                 ],
@@ -81725,6 +82017,12 @@
                     ]
                   },
                   "appointment": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "confirmed": {
                     "type": [
                       "number",
                       "null"
@@ -81753,6 +82051,7 @@
                 "required": [
                   "conversation",
                   "appointment",
+                  "confirmed",
                   "attended",
                   "close"
                 ]
@@ -81887,6 +82186,14 @@
           "cash_recorded": {
             "type": "boolean"
           },
+          "confirmed_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The first day (America/Santiago) the appointment status history behind «Confirmaron» covers. Confirmations before it are not counted; `null` = no history recorded yet (the column is unknown)."
+          },
           "people": {
             "type": "array",
             "items": {
@@ -81958,6 +82265,7 @@
           "window",
           "row",
           "cash_recorded",
+          "confirmed_since",
           "people",
           "people_more",
           "people_hidden"
@@ -347619,6 +347927,292 @@
                     "sent": true,
                     "reason": null,
                     "channel": "whatsapp"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-connected-app": "pseudonym",
+        "x-required-scopes": [
+          [
+            "clinic:write"
+          ]
+        ]
+      }
+    },
+    "/clinic/agenda/appointments/{id}/reminder": {
+      "get": {
+        "operationId": "clinic_agenda_appointment_reminder_list",
+        "summary": "May the cita reminder be sent by hand now, and what it says",
+        "description": "«Enviar recordatorio por WhatsApp», read side: whether the cita's confirmation reminder can go now (`can_send`, else `reason`), the exact message the patient would get (`preview`: the workspace's own reminder that asks to confirm in «Recordatorios de citas», the one nearest 24 h before, its template filled for this cita and its quick replies), and the last reminder of the cita that asked to confirm (`last_sent`, by hand or by the automation). Sends nothing. Requires `clinic:read`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Clinic Agenda"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Manual reminder readiness",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicManualReminderView"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$",
+                      "description": "The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.",
+                      "example": "CLP"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "can_send": true,
+                    "reason": null,
+                    "preview": {
+                      "text": "Hola Ana, te recordamos tu hora del martes 16 de diciembre a las 10:30 con Dra. Soto en Clínica Centro. ¿Nos confirmas tu asistencia?",
+                      "template_name": "recordatorio_hora_v1",
+                      "buttons": [
+                        "Confirmo",
+                        "No podré asistir"
+                      ],
+                      "asks_confirmation": true,
+                      "needs_open_window": false,
+                      "template_problem": null
+                    },
+                    "last_sent": {
+                      "at": "2026-12-15T13:00:00.000Z",
+                      "manual": false,
+                      "by_name": null,
+                      "reply": null
+                    },
+                    "retry_at": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-connected-app": "pseudonym",
+        "x-required-scopes": [
+          [
+            "clinic:read"
+          ]
+        ]
+      },
+      "post": {
+        "operationId": "clinic_agenda_appointment_reminder_create",
+        "summary": "Send the cita reminder by hand, now",
+        "description": "«Enviar recordatorio por WhatsApp»: the cita's confirmation reminder now, on WhatsApp — the same template and Confirmar / Cancelar buttons as the workspace's automatic reminder, through the same send, so the patient's answer moves the cita the same way. It goes even after the automatic one and outside contact hours (a person asked). Only a cita not cancelled and still ahead; a second press within 10 minutes is refused (`recently_sent`, with `retry_at`). Refusals answer 200 with `sent: false` and a closed `reason`. Writes a reminder ledger row (`reminder_id`), shown in the cita's «Mensajes enviados» as kind `manual`. Requires `clinic:write`; a connected app also needs `messages:send` (403 `missing_scope` otherwise).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Clinic Agenda"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Manual reminder outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicManualReminderSendResult"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$",
+                      "description": "The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.",
+                      "example": "CLP"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "sent": true,
+                    "reason": null,
+                    "reminder_id": "e1e1e1e1-0000-4000-8000-000000000009",
+                    "template_name": "recordatorio_hora_v1",
+                    "conversation_id": "e1e1e1e1-0000-4000-8000-000000000010",
+                    "last_sent": {
+                      "at": "2026-12-15T15:42:00.000Z",
+                      "manual": true,
+                      "by_name": "Recepción",
+                      "reply": null
+                    },
+                    "retry_at": "2026-12-15T15:52:00.000Z"
                   }
                 }
               }
