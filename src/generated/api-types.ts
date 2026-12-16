@@ -22623,7 +22623,7 @@ export interface paths {
         };
         /**
          * The documentos clínicos on one patient’s ficha
-         * @description Newest first, each with its status (`draft` | `signed`), its `pending_fields` (unfilled `【PENDIENTE: …】` markers), `replaced_by` when a newer document corrected it, and `last_send` (the newest delivered send of a signed document, or null). Requires `clinic_record:read` (reads) or `clinic_record:write` (writes) AND the per-patient PHI gate. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description Newest first, each with its status (`draft` | `signed`), its `pending_fields` (unfilled `【PENDIENTE: …】` markers), `replaced_by` when a newer document corrected it, and `last_send` (the newest delivered send of a signed document, or null). A signed `orden_examen` carries `fulfilment` (Pendiente / Realizado, as `GET /clinic/patients/{id}/exam-orders` describes it); every other document and every draft carries `fulfilment: null`. Requires `clinic_record:read` (reads) or `clinic_record:write` (writes) AND the per-patient PHI gate. Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -22780,6 +22780,50 @@ export interface paths {
         get: operations["clinic_clinical_document_pdf_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/patients/{id}/exam-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A patient’s signed exam orders and whether each is done
+         * @description Every SIGNED orden de exámenes of the ficha, newest first: `id`, `signed_at`, the professional, `replaced_by_id` and `fulfilment` (`state` pendiente | realizado | null = «sin estado», who marked it and when, the optional result document). An order signed more than 90 days before this shipped starts with no state and never counts as pending. Requires `clinic:read` / `clinic:write` (the front desk) or `clinic_record:read` / `clinic_record:write`, AND the per-patient gate (a Profesional seat: her own patients). Administrative columns only: the order’s title and body never come back here. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         *
+         *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
+         */
+        get: operations["clinic_patient_exam_orders_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/clinical-documents/{id}/fulfilment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a signed exam order Realizado, or back to Pendiente
+         * @description `state: realizado` records who and when (optionally the result: a clinic document of kind examen | imagen | informe on the same ficha); `state: pendiente` undoes it. On an order already realizado, a different, new or `null` `result_document_id` re-links its result («Vincular resultado»: who marked it done and when are kept). Each change writes an audit row (`clinic.exam_order.mark_done` / `mark_pending` / `link_result`); the same state and result again (or the result omitted) changes nothing. Refused: not an exam order (404), a draft (400 `not_signed`), a replaced order (400 `replaced`: mark its correction), a result on another ficha or of another kind (`result_document_mismatch`), a result with `pendiente` (`result_on_pending`). Returns the order as `GET /clinic/patients/{id}/exam-orders` lists it. Requires `clinic:read` / `clinic:write` (the front desk) or `clinic_record:read` / `clinic_record:write`, AND the per-patient gate (a Profesional seat: her own patients). Administrative columns only: the order’s title and body never come back here. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         *
+         *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
+         */
+        post: operations["clinic_clinical_document_fulfilment_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -243173,6 +243217,7 @@ export interface operations {
                      *             "document_id": "01929b7e-0000-7000-8000-000000000401",
                      *             "replaced_by": null,
                      *             "pending_fields": [],
+                     *             "fulfilment": null,
                      *             "last_send": null
                      *           }
                      *         ]
@@ -243326,7 +243371,8 @@ export interface operations {
                      *         },
                      *         "document_id": null,
                      *         "replaced_by": null,
-                     *         "pending_fields": []
+                     *         "pending_fields": [],
+                     *         "fulfilment": null
                      *       }
                      *     }
                      */
@@ -243711,7 +243757,8 @@ export interface operations {
                      *         },
                      *         "document_id": "01929b7e-0000-7000-8000-000000000401",
                      *         "replaced_by": null,
-                     *         "pending_fields": []
+                     *         "pending_fields": [],
+                     *         "fulfilment": null
                      *       }
                      *     }
                      */
@@ -243908,7 +243955,8 @@ export interface operations {
                      *         },
                      *         "document_id": null,
                      *         "replaced_by": null,
-                     *         "pending_fields": []
+                     *         "pending_fields": [],
+                     *         "fulfilment": null
                      *       }
                      *     }
                      */
@@ -244123,7 +244171,8 @@ export interface operations {
                      *         },
                      *         "document_id": "01929b7e-0000-7000-8000-000000000401",
                      *         "replaced_by": null,
-                     *         "pending_fields": []
+                     *         "pending_fields": [],
+                     *         "fulfilment": null
                      *       }
                      *     }
                      */
@@ -244248,6 +244297,256 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_patient_exam_orders_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exam orders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "data": [
+                     *           {
+                     *             "id": "01929b7e-0000-7000-8000-000000000602",
+                     *             "clinic_patient_id": "01929b7e-0000-7000-8000-000000000201",
+                     *             "signed_at": "2026-11-02T13:42:00.000Z",
+                     *             "professional": {
+                     *               "id": "01929b7e-0000-7000-8000-000000000301",
+                     *               "nombre": "Profesional Ejemplo"
+                     *             },
+                     *             "replaced_by_id": null,
+                     *             "fulfilment": {
+                     *               "state": "realizado",
+                     *               "pending_since": "2026-11-02T13:42:00.000Z",
+                     *               "done_at": "2026-11-09T15:10:00.000Z",
+                     *               "done_by": {
+                     *                 "user_id": "01929b7e-0000-7000-8000-000000000901",
+                     *                 "name": "Recepción Ejemplo"
+                     *               },
+                     *               "result_document_id": "01929b7e-0000-7000-8000-000000000402",
+                     *               "changed_at": "2026-11-09T15:10:00.000Z",
+                     *               "changed_by": {
+                     *                 "user_id": "01929b7e-0000-7000-8000-000000000901",
+                     *                 "name": "Recepción Ejemplo"
+                     *               }
+                     *             }
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data?: unknown;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_clinical_document_fulfilment_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "state": "realizado",
+                 *       "result_document_id": "01929b7e-0000-7000-8000-000000000402"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @description `realizado`: the patient did the exams. `pendiente`: undo (or reopen an order with no state).
+                     * @example realizado
+                     * @enum {string}
+                     */
+                    state: "pendiente" | "realizado";
+                    /**
+                     * Format: uuid
+                     * @description Only with `realizado`: the clinic document (kind examen | imagen | informe) on the same ficha that holds the result.
+                     */
+                    result_document_id?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01929b7e-0000-7000-8000-000000000602",
+                     *         "clinic_patient_id": "01929b7e-0000-7000-8000-000000000201",
+                     *         "signed_at": "2026-11-02T13:42:00.000Z",
+                     *         "professional": {
+                     *           "id": "01929b7e-0000-7000-8000-000000000301",
+                     *           "nombre": "Profesional Ejemplo"
+                     *         },
+                     *         "replaced_by_id": null,
+                     *         "fulfilment": {
+                     *           "state": "realizado",
+                     *           "pending_since": "2026-11-02T13:42:00.000Z",
+                     *           "done_at": "2026-11-09T15:10:00.000Z",
+                     *           "done_by": {
+                     *             "user_id": "01929b7e-0000-7000-8000-000000000901",
+                     *             "name": "Recepción Ejemplo"
+                     *           },
+                     *           "result_document_id": "01929b7e-0000-7000-8000-000000000402",
+                     *           "changed_at": "2026-11-09T15:10:00.000Z",
+                     *           "changed_by": {
+                     *             "user_id": "01929b7e-0000-7000-8000-000000000901",
+                     *             "name": "Recepción Ejemplo"
+                     *           }
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data?: unknown;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
