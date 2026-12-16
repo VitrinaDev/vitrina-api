@@ -44788,6 +44788,8 @@ export interface components {
                 dismissed_actions?: {
                     [key: string]: string;
                 };
+                /** @description The agency's monthly fee (CLP). Set: the Informe's KPI strip shows Retorno with and without it. Absent/`null` = off (the default). */
+                agency_fee?: number | null;
                 /** @description The day of the month the agency bills from (1–28): the Informe offers a «Ciclo de la agencia» period from it. Absent/`null` = none. */
                 agency_billing_day?: number | null;
             };
@@ -44938,6 +44940,7 @@ export interface components {
                     /** @description What the entry visit costs (CLP). */
                     evaluation_price?: number;
                 }[] | null;
+                agency_fee?: number | null;
                 agency_billing_day?: number | null;
             };
             voice?: {
@@ -65120,6 +65123,54 @@ export interface components {
             /** @description ISO start of a window rule; `null` otherwise. */
             since: string | null;
         };
+        AdsKpiPeriod: {
+            /** @description First day (Santiago, `YYYY-MM-DD`). */
+            from: string;
+            /** @description Last day (Santiago, `YYYY-MM-DD`). */
+            to: string;
+            /** @description «Inversión»: ad spend. Never includes the agency fee. */
+            spend: number | null;
+            /** @description «Cobrado»: `totals.collected.amount` for the period. */
+            collected: number | null;
+            /** @description «Retorno»: collected ÷ spend. `null` = unknown. */
+            return: number | null;
+            /** @description Only with an agency fee: the fee over this period, prorated by billing cycle (a whole cycle is the monthly fee). */
+            agency_fee?: number | null;
+            /** @description Only with an agency fee: collected ÷ (spend + agency_fee). */
+            return_with_fee?: number | null;
+            /** @description «Pacientes» (clinics) / «Clientes»: the ad people who paid in the period (`totals.patient_return.patients`). */
+            patients: number | null;
+            /** @description spend ÷ patients. */
+            cost_per_patient: number | null;
+            /** @description «Contactos»: the conversations ads opened (`totals.funnel.conversations`). */
+            contacts: number | null;
+            /** @description «Conversión»: patients ÷ contacts, 0–1. */
+            conversion: number | null;
+            /** @description «Ticket promedio»: collected ÷ patients. */
+            average_ticket: number | null;
+        };
+        /** @description Only with `kpis=1`: the owner KPI strip. */
+        AdsKpis: {
+            current: components["schemas"]["AdsKpiPeriod"];
+            previous: components["schemas"]["AdsKpiPeriod"] & (Record<string, never> | null);
+            /** @description `tenant.settings.ads.agency_fee`; `null` = off (the default). */
+            agency_fee: {
+                /** @description CLP per billing cycle. */
+                monthly: number;
+                /** @description The day each cycle starts (1 when none is stored). */
+                billing_day: number;
+            } | null;
+            /** @description «En seguimiento»: people from ads in the period whose lead is still open, with no cita booked and no sale closed. */
+            following: number | null;
+            /** @description Clinics only (absent otherwise). «Presupuestos por decidir»: people from ads with a presupuesto presented, none accepted, whose lead is not lost. */
+            quotes_pending?: {
+                count: number;
+                /** @description CLP of those presupuestos (0 when unvalued). */
+                value: number;
+            } | null;
+            /** @description Clinics only (absent otherwise). «Por cobrar»: per person, accepted presupuesto $ − cobrado $ in the period, floored at 0, summed. */
+            to_collect?: number | null;
+        };
         AdsReport: {
             /** @enum {string} */
             level: "campaign" | "ad_set" | "ad";
@@ -65249,6 +65300,7 @@ export interface components {
                 conversations_from_ads: number | null;
                 conversations_without_ad: number | null;
             };
+            kpis?: components["schemas"]["AdsKpis"];
             /** @description The filters the report was read under; absent when none. The totals are then the kept root rows’ sums, and the engine’s credited accepted list (campaign grain) gives way to Vitrina’s own per-ad accepted presupuestos. */
             filters?: {
                 applied: {
@@ -320728,6 +320780,8 @@ export interface operations {
                 professional_id?: string;
                 /** @description `1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts. */
                 steps?: "0" | "1" | "true" | "false";
+                /** @description `1` adds `kpis`, the owner KPI strip for the period and the previous one (each figure of the period is a figure of `totals`). Off by default: it costs one more read. */
+                kpis?: "0" | "1" | "true" | "false";
                 /** @description Count by CONTACT COHORT: the window selects the people an ad reached in it (the conversation an ad opened), and every figure of a row counts what happened to them since, up to today (`cohort.as_of`), even after the window ends: citas, presupuestos and payments (a payment counts when the ad touch that credits it, by the patient-return rule, falls in the window). `new` («Solo pacientes nuevos»): only people whose first contact with the workspace is that conversation (no earlier conversation of theirs more than 24 h before it), and only their «llegaron» payments. `all`: also the people an ad brought back. Accepted presupuestos read Vitrina’s own per-ad facts. Adds `cohort`, and `maturing` / `matures_on` on every row and the totals. Absent: the window’s own figures, as before. */
                 cohort?: "new" | "all";
             };

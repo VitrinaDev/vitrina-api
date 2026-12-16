@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.66.1",
+    "version": "24.68.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -2627,6 +2627,15 @@
                 },
                 "description": "`{ [action key]: until ISO }` — Ads actions hidden until that instant; expired entries are pruned on every write."
               },
+              "agency_fee": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 10000000000,
+                "description": "The agency's monthly fee (CLP). Set: the Informe's KPI strip shows Retorno with and without it. Absent/`null` = off (the default)."
+              },
               "agency_billing_day": {
                 "type": [
                   "integer",
@@ -3115,6 +3124,14 @@
                   "additionalProperties": false
                 },
                 "maxItems": 50
+              },
+              "agency_fee": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 10000000000
               },
               "agency_billing_day": {
                 "type": [
@@ -82725,6 +82742,189 @@
           "since"
         ]
       },
+      "AdsKpiPeriod": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "First day (Santiago, `YYYY-MM-DD`)."
+          },
+          "to": {
+            "type": "string",
+            "description": "Last day (Santiago, `YYYY-MM-DD`)."
+          },
+          "spend": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "«Inversión»: ad spend. Never includes the agency fee."
+          },
+          "collected": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "«Cobrado»: `totals.collected.amount` for the period."
+          },
+          "return": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "«Retorno»: collected ÷ spend. `null` = unknown."
+          },
+          "agency_fee": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with an agency fee: the fee over this period, prorated by billing cycle (a whole cycle is the monthly fee)."
+          },
+          "return_with_fee": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Only with an agency fee: collected ÷ (spend + agency_fee)."
+          },
+          "patients": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "«Pacientes» (clinics) / «Clientes»: the ad people who paid in the period (`totals.patient_return.patients`)."
+          },
+          "cost_per_patient": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "spend ÷ patients."
+          },
+          "contacts": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "«Contactos»: the conversations ads opened (`totals.funnel.conversations`)."
+          },
+          "conversion": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "«Conversión»: patients ÷ contacts, 0–1."
+          },
+          "average_ticket": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "«Ticket promedio»: collected ÷ patients."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "spend",
+          "collected",
+          "return",
+          "patients",
+          "cost_per_patient",
+          "contacts",
+          "conversion",
+          "average_ticket"
+        ]
+      },
+      "AdsKpis": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/AdsKpiPeriod"
+          },
+          "previous": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsKpiPeriod"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The previous period of the same length; `null` when it was not measured, and `null` under any filter (`ad_status`, `channel`, `treatment`, `location_id`, `professional_id`): the previous period is not read under filters yet, and a whole-workspace figure beside a filtered one would show a false change. A figure the previous period cannot carry is `null`."
+              }
+            ]
+          },
+          "agency_fee": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "monthly": {
+                "type": "number",
+                "description": "CLP per billing cycle."
+              },
+              "billing_day": {
+                "type": "integer",
+                "description": "The day each cycle starts (1 when none is stored)."
+              }
+            },
+            "required": [
+              "monthly",
+              "billing_day"
+            ],
+            "description": "`tenant.settings.ads.agency_fee`; `null` = off (the default)."
+          },
+          "following": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "«En seguimiento»: people from ads in the period whose lead is still open, with no cita booked and no sale closed."
+          },
+          "quotes_pending": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "value": {
+                "type": "number",
+                "description": "CLP of those presupuestos (0 when unvalued)."
+              }
+            },
+            "required": [
+              "count",
+              "value"
+            ],
+            "description": "Clinics only (absent otherwise). «Presupuestos por decidir»: people from ads with a presupuesto presented, none accepted, whose lead is not lost."
+          },
+          "to_collect": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Clinics only (absent otherwise). «Por cobrar»: per person, accepted presupuesto $ − cobrado $ in the period, floored at 0, summed."
+          }
+        },
+        "required": [
+          "current",
+          "previous",
+          "agency_fee",
+          "following"
+        ],
+        "description": "Only with `kpis=1`: the owner KPI strip."
+      },
       "AdsReport": {
         "type": "object",
         "properties": {
@@ -83281,6 +83481,9 @@
               "conversations_from_ads",
               "conversations_without_ad"
             ]
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/AdsKpis"
           },
           "filters": {
             "type": "object",
@@ -487766,6 +487969,22 @@
             "required": false,
             "description": "`1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts.",
             "name": "steps",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ],
+              "description": "`1` adds `kpis`, the owner KPI strip for the period and the previous one (each figure of the period is a figure of `totals`). Off by default: it costs one more read."
+            },
+            "required": false,
+            "description": "`1` adds `kpis`, the owner KPI strip for the period and the previous one (each figure of the period is a figure of `totals`). Off by default: it costs one more read.",
+            "name": "kpis",
             "in": "query"
           },
           {
