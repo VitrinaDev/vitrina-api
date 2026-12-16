@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.64.0",
+    "version": "24.65.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -487691,10 +487691,10 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200,
-              "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400."
+              "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400."
             },
             "required": false,
-            "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400.",
+            "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400.",
             "name": "treatment",
             "in": "query"
           },
@@ -488113,6 +488113,49 @@
                   "required": [
                     "data"
                   ]
+                },
+                "example": {
+                  "data": {
+                    "window": {
+                      "from": "2026-11-16",
+                      "to": "2026-12-15"
+                    },
+                    "treatments": [
+                      {
+                        "value": "Implantes",
+                        "label": "Implantes",
+                        "people": 41
+                      },
+                      {
+                        "value": "Ortodoncia",
+                        "label": "Ortodoncia",
+                        "people": 12
+                      }
+                    ],
+                    "locations": [
+                      {
+                        "value": "6f1c2a4e-3b5d-4e7f-8a9b-0c1d2e3f4a5b",
+                        "label": "Sucursal Providencia",
+                        "people": 38
+                      },
+                      {
+                        "value": "7a2d3b5f-4c6e-4f80-9bac-1d2e3f4a5b6c",
+                        "label": "Sucursal Maipú",
+                        "people": 15
+                      }
+                    ],
+                    "professionals": [
+                      {
+                        "value": "8b3e4c6a-5d7f-4091-acbd-2e3f4a5b6c7d",
+                        "label": "Dra. Paula Rojas",
+                        "people": 12
+                      }
+                    ],
+                    "channels": [
+                      "meta"
+                    ],
+                    "status_known": true
+                  }
                 }
               }
             }
@@ -488400,10 +488443,10 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200,
-              "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400."
+              "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400."
             },
             "required": false,
-            "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400.",
+            "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400.",
             "name": "treatment",
             "in": "query"
           },
@@ -491446,10 +491489,10 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 200,
-              "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400."
+              "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400."
             },
             "required": false,
-            "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400.",
+            "description": "«Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400.",
             "name": "treatment",
             "in": "query"
           },

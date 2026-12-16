@@ -320713,7 +320713,7 @@ export interface operations {
                 ad_status?: "active" | "paused";
                 /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
                 channel?: "ads" | "meta" | "google" | "none";
-                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400. */
+                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400. */
                 treatment?: string;
                 /** @description «Sede»: people with a cita at this sede booked since the window started (`/ads/report/filters` `locations`). A clinic workspace only: another family gets a 400. */
                 location_id?: string;
@@ -320979,6 +320979,51 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "window": {
+                     *           "from": "2026-11-16",
+                     *           "to": "2026-12-15"
+                     *         },
+                     *         "treatments": [
+                     *           {
+                     *             "value": "Implantes",
+                     *             "label": "Implantes",
+                     *             "people": 41
+                     *           },
+                     *           {
+                     *             "value": "Ortodoncia",
+                     *             "label": "Ortodoncia",
+                     *             "people": 12
+                     *           }
+                     *         ],
+                     *         "locations": [
+                     *           {
+                     *             "value": "6f1c2a4e-3b5d-4e7f-8a9b-0c1d2e3f4a5b",
+                     *             "label": "Sucursal Providencia",
+                     *             "people": 38
+                     *           },
+                     *           {
+                     *             "value": "7a2d3b5f-4c6e-4f80-9bac-1d2e3f4a5b6c",
+                     *             "label": "Sucursal Maipú",
+                     *             "people": 15
+                     *           }
+                     *         ],
+                     *         "professionals": [
+                     *           {
+                     *             "value": "8b3e4c6a-5d7f-4091-acbd-2e3f4a5b6c7d",
+                     *             "label": "Dra. Paula Rojas",
+                     *             "people": 12
+                     *           }
+                     *         ],
+                     *         "channels": [
+                     *           "meta"
+                     *         ],
+                     *         "status_known": true
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["AdsReportFilterOptions"];
                         /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
@@ -321132,7 +321177,7 @@ export interface operations {
                 ad_status?: "active" | "paused";
                 /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
                 channel?: "ads" | "meta" | "google" | "none";
-                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400. */
+                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400. */
                 treatment?: string;
                 /** @description «Sede»: people with a cita at this sede booked since the window started (`/ads/report/filters` `locations`). A clinic workspace only: another family gets a 400. */
                 location_id?: string;
@@ -323381,7 +323426,7 @@ export interface operations {
                 ad_status?: "active" | "paused";
                 /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
                 channel?: "ads" | "meta" | "google" | "none";
-                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400. */
+                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400. */
                 treatment?: string;
                 /** @description «Sede»: people with a cita at this sede booked since the window started (`/ads/report/filters` `locations`). A clinic workspace only: another family gets a 400. */
                 location_id?: string;
