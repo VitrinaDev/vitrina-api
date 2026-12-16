@@ -78748,6 +78748,217 @@
           "stats"
         ]
       },
+      "WorkflowAudienceCount": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Open key: origins `form`, `import`, `manual`, `website`, `campaign`, `chileautos`, `yapo`, `mercadolibre`, `facebook_marketplace`, `marketplace`, `whatsapp` (wrote by WhatsApp directly), `instagram`, `email`, `messenger`, `other`; channels `whatsapp`, `instagram`, `email`, `other`; left-out reasons `form`, `team`, `other_followup`, `stopped`, `not_due`. New keys may appear."
+          },
+          "label": {
+            "type": "string",
+            "description": "The words to show («Formularios», «WhatsApp»)."
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "count"
+        ]
+      },
+      "WorkflowAudienceCost": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "horizon_days": {
+            "type": "integer",
+            "description": "Worst case: nobody replies for this many days (7)."
+          },
+          "paid_templates": {
+            "type": "integer",
+            "description": "WhatsApp templates at most (each is charged by Meta)."
+          },
+          "free_messages": {
+            "type": "integer",
+            "description": "Messages that cost nothing: inside the 24 hours, by Instagram or by e-mail."
+          },
+          "unit_price": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "MARKETING",
+                  "UTILITY",
+                  "AUTHENTICATION"
+                ]
+              },
+              "market": {
+                "type": "string"
+              },
+              "as_of": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amount",
+              "currency",
+              "category",
+              "market",
+              "as_of"
+            ],
+            "description": "Meta's list rate per template used (the product's one price table, Chile, US$); null when there is none for this workspace («sin costo estimado») or nothing is paid."
+          },
+          "estimate": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number"
+              },
+              "currency": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "description": "The estimate in the workspace's currency (CLP at the cached dólar observado), else US$; null = «sin costo estimado»."
+          },
+          "sentence": {
+            "type": "string",
+            "description": "The cost in one sentence, served as written."
+          }
+        },
+        "required": [
+          "horizon_days",
+          "paid_templates",
+          "free_messages",
+          "unit_price",
+          "estimate",
+          "sentence"
+        ]
+      },
+      "WorkflowPathAudience": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "would_enter_today": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sentence": {
+            "type": "string",
+            "description": "Who this camino writes to, in one sentence."
+          },
+          "by_origin": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowAudienceCount"
+            }
+          },
+          "by_channel": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowAudienceCount"
+            },
+            "description": "The channel of each person’s first message."
+          },
+          "cost": {
+            "$ref": "#/components/schemas/WorkflowAudienceCost"
+          }
+        },
+        "required": [
+          "would_enter_today",
+          "sentence",
+          "by_origin",
+          "by_channel",
+          "cost"
+        ],
+        "description": "Who it writes to today: count by origin and by channel, its sentence, the 7-day worst-case cost."
+      },
+      "WorkflowActivationAudience": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "would_enter_today": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "People the caminos that are ON would write to today, each person once; null when none can tell."
+          },
+          "sentence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "«Si la enciendes hoy, le escribiría a 14 personas.»"
+          },
+          "by_origin": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowAudienceCount"
+            }
+          },
+          "by_channel": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowAudienceCount"
+            }
+          },
+          "cost": {
+            "$ref": "#/components/schemas/WorkflowAudienceCost"
+          },
+          "left_out": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowAudienceCount"
+            },
+            "description": "Open opportunities the lead caminos that are on do not write to today, by reason (each lead once). Empty without a lead camino on."
+          },
+          "left_out_sentence": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "«Hoy no les escribe a 7.616 oportunidades abiertas.»"
+          }
+        },
+        "required": [
+          "would_enter_today",
+          "sentence",
+          "by_origin",
+          "by_channel",
+          "cost",
+          "left_out",
+          "left_out_sentence"
+        ],
+        "description": "«A quién le escribe» if it were switched on now, over the caminos that are on: people today, by origin and channel, the 7-day worst-case cost, who is left out."
+      },
       "WorkflowActivationSetup": {
         "type": "object",
         "properties": {
@@ -78858,7 +79069,11 @@
                   "type": [
                     "integer",
                     "null"
-                  ]
+                  ],
+                  "description": "How many this camino would take in today, counted by its start's own read and the start rules (a «Si no responde» camino always tells); null when its start cannot tell."
+                },
+                "audience": {
+                  "$ref": "#/components/schemas/WorkflowPathAudience"
                 },
                 "messages_customer": {
                   "type": "boolean"
@@ -78883,6 +79098,7 @@
                 "name",
                 "status",
                 "would_enter_today",
+                "audience",
                 "messages_customer",
                 "missing",
                 "notes"
@@ -78890,12 +79106,15 @@
             },
             "description": "Per camino, in tab order."
           },
+          "audience": {
+            "$ref": "#/components/schemas/WorkflowActivationAudience"
+          },
           "missing": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WorkflowChecklistItem"
             },
-            "description": "Only what BLOCKS activation: blocking draft issues, an automation’s own blocking choice and blocking «sin conectar» items. Empty = «Activar» works."
+            "description": "Only what BLOCKS activation: blocking draft issues, an automation’s own blocking choice and blocking «sin conectar» items. Empty = «Activar» works, and activation refuses exactly these. What a camino that is off still needs is never here: it is in `notes` and in that camino’s `per_path[].missing` (it blocks only that camino’s own switch-on)."
           },
           "notes": {
             "type": "array",
@@ -78926,6 +79145,7 @@
           "messages_customer",
           "would_enter_today",
           "per_path",
+          "audience",
           "missing",
           "any_hour_customer_steps",
           "hours_notice",
@@ -470249,6 +470469,64 @@
                   "data": {
                     "messages_customer": true,
                     "would_enter_today": 7,
+                    "audience": {
+                      "would_enter_today": 7,
+                      "sentence": "Si la enciendes hoy, le escribiría a 7 personas.",
+                      "by_origin": [
+                        {
+                          "key": "form",
+                          "label": "Formularios",
+                          "count": 5
+                        },
+                        {
+                          "key": "whatsapp",
+                          "label": "WhatsApp directo",
+                          "count": 2
+                        }
+                      ],
+                      "by_channel": [
+                        {
+                          "key": "whatsapp",
+                          "label": "WhatsApp",
+                          "count": 7
+                        }
+                      ],
+                      "cost": {
+                        "horizon_days": 7,
+                        "paid_templates": 13,
+                        "free_messages": 2,
+                        "unit_price": {
+                          "amount": 0.0889,
+                          "currency": "USD",
+                          "category": "MARKETING",
+                          "market": "CL",
+                          "as_of": "2026-10-01"
+                        },
+                        "estimate": {
+                          "amount": 1105,
+                          "currency": "CLP"
+                        },
+                        "sentence": "Costo en 7 días si nadie responde: hasta 13 plantillas de WhatsApp, cerca de $1.105. Las cobra Meta, unos $85 cada una. Los mensajes dentro de las 24 horas, por Instagram o por correo no tienen costo."
+                      },
+                      "left_out": [
+                        {
+                          "key": "form",
+                          "label": "Llegaron por un formulario",
+                          "count": 7540
+                        },
+                        {
+                          "key": "stopped",
+                          "label": "Pidieron no recibir más mensajes, compraron en otro lado o alguien los descartó",
+                          "count": 52
+                        },
+                        {
+                          "key": "not_due",
+                          "label": "Todavía no les toca: llevan poco tiempo sin responder",
+                          "count": 24
+                        }
+                      ],
+                      "left_out_sentence": "Hoy no les escribe a 7.616 oportunidades abiertas."
+                    },
                     "any_hour_customer_steps": [],
                     "hours_notice": null,
                     "missing": [
@@ -470271,6 +470549,30 @@
                         "name": "Principal",
                         "status": "active",
                         "would_enter_today": 7,
+                        "audience": {
+                          "would_enter_today": 7,
+                          "sentence": "Le escribe a las oportunidades abiertas que no respondieron nuestro primer mensaje en 3 días.",
+                          "by_origin": [
+                            {
+                              "key": "form",
+                              "label": "Formularios",
+                              "count": 5
+                            },
+                            {
+                              "key": "whatsapp",
+                              "label": "WhatsApp directo",
+                              "count": 2
+                            }
+                          ],
+                          "by_channel": [
+                            {
+                              "key": "whatsapp",
+                              "label": "WhatsApp",
+                              "count": 7
+                            }
+                          ],
+                          "cost": null
+                        },
                         "messages_customer": true,
                         "missing": [
                           {
