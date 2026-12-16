@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.57.0",
+    "version": "24.57.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -15638,6 +15638,21 @@
                   "treatment_started",
                   "quote_value"
                 ]
+              },
+              "maturing": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people."
+              },
+              "matures_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
               }
             },
             "required": [
@@ -16102,6 +16117,21 @@
                   "treatment_started",
                   "quote_value"
                 ]
+              },
+              "maturing": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people."
+              },
+              "matures_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
               }
             },
             "required": [
@@ -81640,6 +81670,21 @@
               true
             ],
             "description": "Ads that opened conversations but have no row at this level yet."
+          },
+          "maturing": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people."
+          },
+          "matures_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
           }
         },
         "required": [
@@ -82036,6 +82081,21 @@
               true
             ],
             "description": "Ads that opened conversations but have no row at this level yet."
+          },
+          "maturing": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people."
+          },
+          "matures_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
           },
           "children": {
             "type": "array",
@@ -82439,6 +82499,21 @@
               true
             ],
             "description": "Ads that opened conversations but have no row at this level yet."
+          },
+          "maturing": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people."
+          },
+          "matures_on": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
           },
           "children": {
             "type": "array",
@@ -82898,6 +82973,21 @@
                   "treatment_started",
                   "quote_value"
                 ]
+              },
+              "maturing": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people."
+              },
+              "matures_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
               }
             },
             "required": [
@@ -82908,6 +82998,35 @@
               "return",
               "meta"
             ]
+          },
+          "cohort": {
+            "type": "object",
+            "properties": {
+              "patients": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "all"
+                ],
+                "description": "The `cohort` asked for."
+              },
+              "as_of": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "The clinic day the cohort’s facts are counted up to (today)."
+              },
+              "maturing_days": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "description": "Days a row’s people need before it stops maturing."
+              }
+            },
+            "required": [
+              "patients",
+              "as_of",
+              "maturing_days"
+            ],
+            "description": "Only with `cohort`: what the rows count."
           },
           "step_sources": {
             "type": "object",
@@ -486936,6 +487055,20 @@
             "description": "`1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts.",
             "name": "steps",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "all"
+              ],
+              "description": "Count by CONTACT COHORT: the window selects the people an ad reached in it (the conversation an ad opened), and every figure of a row counts what happened to them since, up to today (`cohort.as_of`), even after the window ends: citas, presupuestos and payments (a payment counts when the ad touch that credits it, by the patient-return rule, falls in the window). `new` («Solo pacientes nuevos»): only people whose first contact with the workspace is that conversation (no earlier conversation of theirs more than 24 h before it), and only their «llegaron» payments. `all`: also the people an ad brought back. Accepted presupuestos read Vitrina’s own per-ad facts. Adds `cohort`, and `maturing` / `matures_on` on every row and the totals. Absent: the window’s own figures, as before."
+            },
+            "required": false,
+            "description": "Count by CONTACT COHORT: the window selects the people an ad reached in it (the conversation an ad opened), and every figure of a row counts what happened to them since, up to today (`cohort.as_of`), even after the window ends: citas, presupuestos and payments (a payment counts when the ad touch that credits it, by the patient-return rule, falls in the window). `new` («Solo pacientes nuevos»): only people whose first contact with the workspace is that conversation (no earlier conversation of theirs more than 24 h before it), and only their «llegaron» payments. `all`: also the people an ad brought back. Accepted presupuestos read Vitrina’s own per-ad facts. Adds `cohort`, and `maturing` / `matures_on` on every row and the totals. Absent: the window’s own figures, as before.",
+            "name": "cohort",
+            "in": "query"
           }
         ],
         "responses": {
@@ -487630,6 +487763,20 @@
             "required": false,
             "description": "`1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts.",
             "name": "steps",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "all"
+              ],
+              "description": "Count by CONTACT COHORT: the window selects the people an ad reached in it (the conversation an ad opened), and every figure of a row counts what happened to them since, up to today (`cohort.as_of`), even after the window ends: citas, presupuestos and payments (a payment counts when the ad touch that credits it, by the patient-return rule, falls in the window). `new` («Solo pacientes nuevos»): only people whose first contact with the workspace is that conversation (no earlier conversation of theirs more than 24 h before it), and only their «llegaron» payments. `all`: also the people an ad brought back. Accepted presupuestos read Vitrina’s own per-ad facts. Adds `cohort`, and `maturing` / `matures_on` on every row and the totals. Absent: the window’s own figures, as before."
+            },
+            "required": false,
+            "description": "Count by CONTACT COHORT: the window selects the people an ad reached in it (the conversation an ad opened), and every figure of a row counts what happened to them since, up to today (`cohort.as_of`), even after the window ends: citas, presupuestos and payments (a payment counts when the ad touch that credits it, by the patient-return rule, falls in the window). `new` («Solo pacientes nuevos»): only people whose first contact with the workspace is that conversation (no earlier conversation of theirs more than 24 h before it), and only their «llegaron» payments. `all`: also the people an ad brought back. Accepted presupuestos read Vitrina’s own per-ad facts. Adds `cohort`, and `maturing` / `matures_on` on every row and the totals. Absent: the window’s own figures, as before.",
+            "name": "cohort",
             "in": "query"
           },
           {
@@ -490568,6 +490715,20 @@
             "required": false,
             "description": "`step_*` metrics: the Informe’s level (the root of its tree) — the totals’ and the «sin estructura» row’s level. Default `campaign`.",
             "name": "level",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "all"
+              ],
+              "description": "`step_*` metrics: the Informe’s contact cohort (`/ads/report?cohort=`) — the list of the count a cohort report shows: the people an ad reached in the window (`new`: only those it was the first contact of) and their payments up to today. Absent: the window’s own list."
+            },
+            "required": false,
+            "description": "`step_*` metrics: the Informe’s contact cohort (`/ads/report?cohort=`) — the list of the count a cohort report shows: the people an ad reached in the window (`new`: only those it was the first contact of) and their payments up to today. Absent: the window’s own list.",
+            "name": "cohort",
             "in": "query"
           },
           {

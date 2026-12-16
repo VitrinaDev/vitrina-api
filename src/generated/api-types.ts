@@ -48140,6 +48140,10 @@ export interface components {
                     treatment_started: number | null;
                     quote_value: number | null;
                 } | null;
+                /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
+                maturing?: boolean | null;
+                /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
+                matures_on?: string | null;
             } | null;
             cash_recorded: boolean | null;
             /** @description The day the clinic’s figures are counted from (its coverage clip). */
@@ -48241,6 +48245,10 @@ export interface components {
                     treatment_started: number | null;
                     quote_value: number | null;
                 } | null;
+                /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
+                maturing?: boolean | null;
+                /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
+                matures_on?: string | null;
             } | null;
             /** @description Per step, from the counted clinics that have a source (`none` is ignored): all `ghl` → `ghl`, all `software` → `software`, both → `mixed`, none → `none`. `totals.ghl_steps` sums each step only over the clinics whose source for it is `ghl`. `null` when no clinic was measured. */
             step_sources: {
@@ -64801,6 +64809,10 @@ export interface components {
              * @enum {boolean}
              */
             unmapped?: true;
+            /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
+            maturing?: boolean | null;
+            /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
+            matures_on?: string | null;
         };
         AdsReportBranch: {
             spend: number | null;
@@ -64889,6 +64901,10 @@ export interface components {
              * @enum {boolean}
              */
             unmapped?: true;
+            /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
+            maturing?: boolean | null;
+            /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
+            matures_on?: string | null;
             /** @description `view=tree`: the rows one level down (an ad set’s ads). */
             children?: components["schemas"]["AdsReportRow"][];
         };
@@ -64979,6 +64995,10 @@ export interface components {
              * @enum {boolean}
              */
             unmapped?: true;
+            /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
+            maturing?: boolean | null;
+            /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
+            matures_on?: string | null;
             /** @description `view=tree`: the rows one level down (a campaign’s ad sets, each with its ads; an ad set’s ads). Absent on a leaf and in `flat`. */
             children?: components["schemas"]["AdsReportBranch"][];
         };
@@ -65080,6 +65100,22 @@ export interface components {
                     treatment_started: number | null;
                     quote_value: number | null;
                 } | null;
+                /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
+                maturing?: boolean | null;
+                /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
+                matures_on?: string | null;
+            };
+            /** @description Only with `cohort`: what the rows count. */
+            cohort?: {
+                /**
+                 * @description The `cohort` asked for.
+                 * @enum {string}
+                 */
+                patients: "new" | "all";
+                /** @description The clinic day the cohort’s facts are counted up to (today). */
+                as_of: string;
+                /** @description Days a row’s people need before it stops maturing. */
+                maturing_days: number;
             };
             /** @description Only with `steps=1`; absent = `software` on every step. Where each clinic step’s count comes from: `software` (a connected clinic system or Vitrina Clínica’s agenda; it always wins, GoHighLevel feeds nothing then), `ghl` (no clinic software: the step comes from GoHighLevel opportunity stages by the outcome they declare) or `none`. */
             step_sources?: {
@@ -320151,6 +320187,8 @@ export interface operations {
                 professional_id?: string;
                 /** @description `1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts. */
                 steps?: "0" | "1" | "true" | "false";
+                /** @description Count by CONTACT COHORT: the window selects the people an ad reached in it (the conversation an ad opened), and every figure of a row counts what happened to them since, up to today (`cohort.as_of`), even after the window ends: citas, presupuestos and payments (a payment counts when the ad touch that credits it, by the patient-return rule, falls in the window). `new` («Solo pacientes nuevos»): only people whose first contact with the workspace is that conversation (no earlier conversation of theirs more than 24 h before it), and only their «llegaron» payments. `all`: also the people an ad brought back. Accepted presupuestos read Vitrina’s own per-ad facts. Adds `cohort`, and `maturing` / `matures_on` on every row and the totals. Absent: the window’s own figures, as before. */
+                cohort?: "new" | "all";
             };
             header?: never;
             path?: never;
@@ -320568,6 +320606,8 @@ export interface operations {
                 professional_id?: string;
                 /** @description `1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts. */
                 steps?: "0" | "1" | "true" | "false";
+                /** @description Count by CONTACT COHORT: the window selects the people an ad reached in it (the conversation an ad opened), and every figure of a row counts what happened to them since, up to today (`cohort.as_of`), even after the window ends: citas, presupuestos and payments (a payment counts when the ad touch that credits it, by the patient-return rule, falls in the window). `new` («Solo pacientes nuevos»): only people whose first contact with the workspace is that conversation (no earlier conversation of theirs more than 24 h before it), and only their «llegaron» payments. `all`: also the people an ad brought back. Accepted presupuestos read Vitrina’s own per-ad facts. Adds `cohort`, and `maturing` / `matures_on` on every row and the totals. Absent: the window’s own figures, as before. */
+                cohort?: "new" | "all";
                 /** @description With `view=tree`: the open nodes, as comma-separated `<level>:<external_id>` (`<level>:unmapped` for the unmapped row), so the file holds the rows on screen: the root rows plus the children of each open node. Absent: every node is open. */
                 expanded?: string;
                 /** @description `1` (XLSX only): add the «Personas» sheet — one row per conversation the table counts, under the same filters — for a caller who may read patient identity and contact. Absent: the file names no person. */
@@ -322801,6 +322841,8 @@ export interface operations {
                 ad_set_id?: string;
                 /** @description `step_*` metrics: the Informe’s level (the root of its tree) — the totals’ and the «sin estructura» row’s level. Default `campaign`. */
                 level?: "campaign" | "ad_set" | "ad";
+                /** @description `step_*` metrics: the Informe’s contact cohort (`/ads/report?cohort=`) — the list of the count a cohort report shows: the people an ad reached in the window (`new`: only those it was the first contact of) and their payments up to today. Absent: the window’s own list. */
+                cohort?: "new" | "all";
                 /** @description «Estado del anuncio». `active`: rows that deliver — the row and every level above it are `ACTIVE` in the engine’s last sync. `paused`: rows that do not (paused, archived, or under a paused parent). A row whose status the engine does not send shows only without this filter. A kept row keeps its whole figures. */
                 ad_status?: "active" | "paused";
                 /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
