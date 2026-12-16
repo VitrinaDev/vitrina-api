@@ -8028,7 +8028,8 @@
             "enum": [
               "native",
               "healthatom",
-              "reservo"
+              "reservo",
+              "consultoriome"
             ]
           },
           "external_id": {
@@ -8301,7 +8302,8 @@
             "enum": [
               "native",
               "healthatom",
-              "reservo"
+              "reservo",
+              "consultoriome"
             ]
           },
           "external_id": {
@@ -45652,7 +45654,8 @@
               "native",
               "healthatom",
               "calendly",
-              "reservo"
+              "reservo",
+              "consultoriome"
             ]
           },
           "external_id": {
@@ -46539,6 +46542,10 @@
               },
               "patient_notice": {
                 "description": "`{ sent, reason, channel, call }` when a notice was asked for; `{ sent: false, withheld, message }` when it was asked for and not sent."
+              },
+              "previous_not_cancelled": {
+                "type": "boolean",
+                "description": "A move on an agenda that moves by booking a new cita and cancelling the old one (Consultorio.me): `true` when the new cita exists but the clinic system did NOT cancel the previous one, so the patient holds both until a person cancels it there."
               }
             },
             "required": [
@@ -46840,6 +46847,7 @@
                         "conversation",
                         "reservo",
                         "healthatom",
+                        "consultoriome",
                         "calendar",
                         null
                       ]
@@ -127383,7 +127391,8 @@
             "enum": [
               "native",
               "healthatom",
-              "reservo"
+              "reservo",
+              "consultoriome"
             ]
           },
           "external_id": {
@@ -128318,6 +128327,7 @@
             "enum": [
               "healthatom",
               "reservo",
+              "consultoriome",
               "native"
             ]
           },
@@ -128426,7 +128436,8 @@
             "enum": [
               "native",
               "healthatom",
-              "reservo"
+              "reservo",
+              "consultoriome"
             ]
           },
           "external_id": {

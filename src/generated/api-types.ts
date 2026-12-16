@@ -46294,7 +46294,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            source: "native" | "healthatom" | "reservo";
+            source: "native" | "healthatom" | "reservo" | "consultoriome";
             external_id: string | null;
             nombre: string;
             apellidos: string;
@@ -46358,7 +46358,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            source: "native" | "healthatom" | "reservo";
+            source: "native" | "healthatom" | "reservo" | "consultoriome";
             external_id: string | null;
             nombre: string;
             codigo: string | null;
@@ -55784,7 +55784,7 @@ export interface components {
             id: string;
             display_id: string;
             /** @enum {string} */
-            engine: "native" | "healthatom" | "calendly" | "reservo";
+            engine: "native" | "healthatom" | "calendly" | "reservo" | "consultoriome";
             external_id: string | null;
             /** @enum {string} */
             kind: "test_drive" | "external" | "block" | "clinic";
@@ -55976,6 +55976,8 @@ export interface components {
             plan_item_linked?: boolean;
             /** @description `{ sent, reason, channel, call }` when a notice was asked for; `{ sent: false, withheld, message }` when it was asked for and not sent. */
             patient_notice?: unknown;
+            /** @description A move on an agenda that moves by booking a new cita and cancelling the old one (Consultorio.me): `true` when the new cita exists but the clinic system did NOT cancel the previous one, so the patient holds both until a person cancels it there. */
+            previous_not_cancelled?: boolean;
         };
         ClinicLastReminderSent: {
             /** @description When it went (ISO). */
@@ -56037,7 +56039,7 @@ export interface components {
                     kind: "staff" | "patient" | "ai_agent" | "api_key" | "vendor" | "import" | "system" | "unknown";
                     name: string | null;
                     /** @enum {string|null} */
-                    via: "agenda" | "online" | "link" | "whatsapp" | "email" | "conversation" | "reservo" | "healthatom" | "calendar" | null;
+                    via: "agenda" | "online" | "link" | "whatsapp" | "email" | "conversation" | "reservo" | "healthatom" | "consultoriome" | "calendar" | null;
                 };
             }[];
             /** @description Reschedule counts: a change of the hour is one move, however many fields it changed together. */
@@ -76777,7 +76779,7 @@ export interface components {
                 email: string | null;
             } | null;
             /** @enum {string} */
-            source: "native" | "healthatom" | "reservo";
+            source: "native" | "healthatom" | "reservo" | "consultoriome";
             external_id: string | null;
             rut: string | null;
             nombre: string | null;
@@ -76979,7 +76981,7 @@ export interface components {
         };
         BookingRoster: {
             /** @enum {string} */
-            engine: "healthatom" | "reservo" | "native";
+            engine: "healthatom" | "reservo" | "consultoriome" | "native";
             /** @description When the roster was last read from the vendor; null when native. */
             synced_at: string | null;
             professionals: components["schemas"]["BookingRosterProfessional"][];
@@ -77004,7 +77006,7 @@ export interface components {
                 email: string | null;
             } | null;
             /** @enum {string} */
-            source?: "native" | "healthatom" | "reservo";
+            source?: "native" | "healthatom" | "reservo" | "consultoriome";
             external_id?: string | null;
             rut?: string | null;
             nombre?: string | null;
