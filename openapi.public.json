@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.65.1",
+    "version": "24.65.3",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -87013,7 +87013,17 @@
               "conversations_replied",
               "conversations_booked",
               "conversations_attended",
-              "conversations_closed"
+              "conversations_closed",
+              "step_contacts",
+              "step_qualified",
+              "step_booked",
+              "step_cancelled",
+              "step_confirmed",
+              "step_no_show",
+              "step_attended",
+              "step_quote_accepted",
+              "step_treatment_started",
+              "step_collected"
             ]
           },
           "window": {
@@ -491357,7 +491367,17 @@
                 "conversations_replied",
                 "conversations_booked",
                 "conversations_attended",
-                "conversations_closed"
+                "conversations_closed",
+                "step_contacts",
+                "step_qualified",
+                "step_booked",
+                "step_cancelled",
+                "step_confirmed",
+                "step_no_show",
+                "step_attended",
+                "step_quote_accepted",
+                "step_treatment_started",
+                "step_collected"
               ],
               "description": "WHICH count to list — each is read from the very read the count is folded from, so `count` equals the number the screen shows:\n· `paid_patients` / `arrived_patients` / `returned_patients` — `patient_return.patients` / `.arrived_patients` / `.returned_patients` of `/ads/overview` (no scope), of a `/ads/campaigns` row (`campaign_id`), of an ad (`ad_id`), or «Anuncios aún sin campaña conocida» (`unplaced=1`).\n· `funnel_<step>` — `/ads/funnel` `steps[<step>].ads` = `/ads/stages` M1 `m1.conversations` (`funnel_contacted`), M2 `m2.booked` / `m2.attended`, M3 `m3.quote_presented` / `m3.accepted` / `m3.paid`. No scope.\n· `new_people[_booked|_paid]`, `returned_people[_booked]` — `/ads/stages` `m2.new_people` (D93): `people` / `booked` / `paid` and `returned.people` / `returned.booked`, over that block’s own `window` (the read’s `window`). No scope.\n· `conversations[_replied|_booked|_attended|_closed]` — the conversations ads opened (one row per CONVERSATION), all ads, one campaign (`campaign_id`, through the ad → campaign map as `/ads/campaigns` counts them) or one ad (`ad_id`).\n· `step_<key>` — the Informe (`/ads/report`) step counts, at a campaign (`campaign_id`), ad set (`ad_set_id`), ad (`ad_id`), «sin estructura» row (`unplaced=1` + `level`) or the totals (`level`), under the report’s filters: `step_contacts` / `step_booked` / `step_attended` = `funnel.conversations` / `.appointments` / `.attended` (one row per conversation), `step_quote_accepted` = the per-ad `accepted_count`, `step_collected` = `patient_return.patients`. `step_cancelled` / `step_no_show` = the `steps=1` report’s `steps.cancelled` / `steps.no_show` (one row per conversation); `unavailable` where those read null (not a clinic, or bookings not from the clinic software). `step_qualified`, `step_confirmed` and `step_treatment_started` answer `unavailable` until their counts exist. Rows carry `facts`."
             },
