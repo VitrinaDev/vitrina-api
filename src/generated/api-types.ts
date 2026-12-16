@@ -26707,7 +26707,7 @@ export interface paths {
         };
         /**
          * List a conversation's call segments
-         * @description A voice conversation is a thread like any other: the transcript is on `/messages`, and the CALLS — one row per connected segment, with its direction, duration and whether a recording exists — are here. Empty on every non-voice thread.
+         * @description A voice conversation is a thread like any other: the transcript is on `/messages`, and the CALLS — one row per connected segment, with its direction, duration and whether a recording exists — are here. A person's phone call through the workspace's Twilio number is listed in the thread it was made from, a WhatsApp thread included: `provider` says who called (`ai` or `twilio_calling`), `caller` names the member, `failure_reason` / `failure_reason_es` say why a call failed. For a member who may not read the person's phone, the customer's side of each call (`to_e164` outbound, `from_e164` inbound) is null.
          */
         get: operations["conversation_calls_list"];
         put?: never;

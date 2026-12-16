@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.50.0",
+    "version": "24.53.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -428393,7 +428393,7 @@
       "get": {
         "operationId": "conversation_calls_list",
         "summary": "List a conversation's call segments",
-        "description": "A voice conversation is a thread like any other: the transcript is on `/messages`, and the CALLS — one row per connected segment, with its direction, duration and whether a recording exists — are here. Empty on every non-voice thread.",
+        "description": "A voice conversation is a thread like any other: the transcript is on `/messages`, and the CALLS — one row per connected segment, with its direction, duration and whether a recording exists — are here. A person's phone call through the workspace's Twilio number is listed in the thread it was made from, a WhatsApp thread included: `provider` says who called (`ai` or `twilio_calling`), `caller` names the member, `failure_reason` / `failure_reason_es` say why a call failed. For a member who may not read the person's phone, the customer's side of each call (`to_e164` outbound, `from_e164` inbound) is null.",
         "security": [
           {
             "BearerAuth": []
