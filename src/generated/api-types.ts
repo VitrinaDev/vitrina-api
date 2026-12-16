@@ -27315,7 +27315,7 @@ export interface paths {
         put?: never;
         /**
          * Close a Tarea or record a call’s outcome
-         * @description A Tarea of kind `other` closes done. A call needs `outcome`: `interested` (done; the lead reopens EXACTLY where it was before the loss — its last open stage, whatever the board’s transition rules — and stays with its responsible, who is notified `task.lead_reopened`; only a lead with no responsible goes, with its conversation, to the caller), `no_answer` (stays open on the next working day, attempts +1), `call_later` (stays open on `due_on` / `due_time`), `not_interested` (done; the lost lead’s loss reason becomes `not_interested`, source human, so Recontacto never writes to it). Every Resultado on a call with a contact writes one contact attempt (`effects.attempt_id`; history in `GET /contact-attempts?task_id=`), and any Resultado except `no_answer` heals the lead’s open «sin primer contacto» alert (`effects.first_contact_alert_cleared`). Round r2c: a call’s buttons are its reason’s (`results` on the Tarea, `GET /tasks/reasons`); send one as `result` with what it asks (`decline_reason`, `date`, `days`). Its general kind is stored in `outcome`, the button in `outcome_detail`: `resolved` and `not_interested` close it; `call_later` brings it back on its day (Lo va a pensar: in 3 days; Prometió pagar el…: the day after the promise; Volver a contactar…: in 1..90 days or on a later day); `no_answer` brings it back on the next working day, and at the call’s limit (3 tries for most clinic reasons) the platform closes it (`effects.closed`, `closed_by_system.reason = expired`). `effects.closed` and `effects.back_on` say which. 400 with `details.reason` `outcome_required`, `outcome_not_allowed`, `due_on_required`, `result_not_offered` (`details.results`), `decline_reason_required` or `date_required`; 409 `task_not_open`. Requires `tasks:write`. Audited.
+         * @description A Tarea of kind `other` closes done. A call needs `outcome`: `interested` (done; the lead reopens EXACTLY where it was before the loss — its last open stage, whatever the board’s transition rules — and stays with its responsible, who is notified `task.lead_reopened`; only a lead with no responsible goes, with its conversation, to the caller), `no_answer` (stays open on the next working day, attempts +1), `call_later` (stays open on `due_on` / `due_time`), `not_interested` (done; the lost lead’s loss reason becomes `not_interested`, source human, so Recontacto never writes to it). Every Resultado (but `handled`) on a call with a contact writes one contact attempt (`effects.attempt_id`; history in `GET /contact-attempts?task_id=`), and any Resultado except `no_answer` and `handled` heals the lead’s open «sin primer contacto» alert (`effects.first_contact_alert_cleared`). Round r2c: a call’s buttons are its reason’s (`results` on the Tarea, `GET /tasks/reasons`); send one as `result` with what it asks (`decline_reason`, `date`, `days`). Its general kind is stored in `outcome`, the button in `outcome_detail`: `resolved` and `not_interested` close it; `call_later` brings it back on its day (Lo va a pensar: in 3 days; Prometió pagar el…: the day after the promise; Volver a contactar…: in 1..90 days or on a later day); `no_answer` brings it back on the next working day, and at the call’s limit (3 tries for most clinic reasons) the platform closes it (`effects.closed`, `closed_by_system.reason = expired`). Every reason offers `handled` («Ya está resuelto») last: a neutral close for a call already taken care of elsewhere (send `{"result":"handled"}`). It closes the call done with no follow-up, writes no contact attempt (`effects.attempt_id` null, no «sin primer contacto» healed) and moves no cita, lead, payment or presupuesto follow-up; `POST /tasks/{id}/undo` reopens it within the usual window. `effects.closed` and `effects.back_on` say which. 400 with `details.reason` `outcome_required`, `outcome_not_allowed`, `due_on_required`, `result_not_offered` (`details.results`), `decline_reason_required` or `date_required`; 409 `task_not_open`. Requires `tasks:write`. Audited.
          */
         post: operations["task_close_create"];
         delete?: never;
@@ -278287,6 +278287,13 @@ export interface operations {
                      *               "kind": "not_interested",
                      *               "asks": null,
                      *               "primary": false
+                     *             },
+                     *             {
+                     *               "key": "handled",
+                     *               "word": "Ya está resuelto",
+                     *               "kind": "resolved",
+                     *               "asks": null,
+                     *               "primary": false
                      *             }
                      *           ],
                      *           "outcome_detail": null,
@@ -278734,6 +278741,12 @@ export interface operations {
                      *               "word": "No le interesa",
                      *               "kind": "not_interested",
                      *               "asks": null
+                     *             },
+                     *             {
+                     *               "key": "handled",
+                     *               "word": "Ya está resuelto",
+                     *               "kind": "resolved",
+                     *               "asks": null
                      *             }
                      *           ],
                      *           "group": null
@@ -278771,6 +278784,12 @@ export interface operations {
                      *               "word": "Volver a contactar…",
                      *               "kind": "call_later",
                      *               "asks": "days_or_date"
+                     *             },
+                     *             {
+                     *               "key": "handled",
+                     *               "word": "Ya está resuelto",
+                     *               "kind": "resolved",
+                     *               "asks": null
                      *             }
                      *           ],
                      *           "group": "cashier"
@@ -278956,6 +278975,13 @@ export interface operations {
                      *               "key": "not_interested",
                      *               "word": "No le interesa",
                      *               "kind": "not_interested",
+                     *               "asks": null,
+                     *               "primary": false
+                     *             },
+                     *             {
+                     *               "key": "handled",
+                     *               "word": "Ya está resuelto",
+                     *               "kind": "resolved",
                      *               "asks": null,
                      *               "primary": false
                      *             }
@@ -279260,6 +279286,13 @@ export interface operations {
                      *             "kind": "not_interested",
                      *             "asks": null,
                      *             "primary": false
+                     *           },
+                     *           {
+                     *             "key": "handled",
+                     *             "word": "Ya está resuelto",
+                     *             "kind": "resolved",
+                     *             "asks": null,
+                     *             "primary": false
                      *           }
                      *         ],
                      *         "outcome_detail": null,
@@ -279502,6 +279535,13 @@ export interface operations {
                      *             "kind": "not_interested",
                      *             "asks": null,
                      *             "primary": false
+                     *           },
+                     *           {
+                     *             "key": "handled",
+                     *             "word": "Ya está resuelto",
+                     *             "kind": "resolved",
+                     *             "asks": null,
+                     *             "primary": false
                      *           }
                      *         ],
                      *         "outcome_detail": null,
@@ -279719,6 +279759,13 @@ export interface operations {
                      *             "key": "not_interested",
                      *             "word": "No le interesa",
                      *             "kind": "not_interested",
+                     *             "asks": null,
+                     *             "primary": false
+                     *           },
+                     *           {
+                     *             "key": "handled",
+                     *             "word": "Ya está resuelto",
+                     *             "kind": "resolved",
                      *             "asks": null,
                      *             "primary": false
                      *           }
@@ -280260,10 +280307,10 @@ export interface operations {
                                 owner_notified: boolean;
                                 /**
                                  * Format: uuid
-                                 * @description The contact attempt this Resultado wrote (`GET /contact-attempts?task_id=` lists them all, so earlier notes survive). Null for a Tarea of kind `other` and for a call with no contact.
+                                 * @description The contact attempt this Resultado wrote (`GET /contact-attempts?task_id=` lists them all, so earlier notes survive). Null for a Tarea of kind `other`, for a call with no contact, and for `handled` («Ya está resuelto»: nobody says a contact happened).
                                  */
                                 attempt_id: string | null;
-                                /** @description Any Resultado except `no_answer` heals the lead’s open «sin primer contacto» alert (`lead_first_touch_failed`) at once. The lead itself is not touched by this. */
+                                /** @description Any Resultado except `no_answer` and `handled` heals the lead’s open «sin primer contacto» alert (`lead_first_touch_failed`) at once. The lead itself is not touched by this. */
                                 first_contact_alert_cleared: boolean;
                                 /** @description Round r2c: the Tarea is no longer open (done; or, at the «No contestó» limit, closed by the platform `expired`). */
                                 closed: boolean;
@@ -280773,6 +280820,13 @@ export interface operations {
                      *               "kind": "not_interested",
                      *               "asks": null,
                      *               "primary": false
+                     *             },
+                     *             {
+                     *               "key": "handled",
+                     *               "word": "Ya está resuelto",
+                     *               "kind": "resolved",
+                     *               "asks": null,
+                     *               "primary": false
                      *             }
                      *           ],
                      *           "outcome_detail": null,
@@ -281194,6 +281248,13 @@ export interface operations {
                      *               "kind": "not_interested",
                      *               "asks": null,
                      *               "primary": false
+                     *             },
+                     *             {
+                     *               "key": "handled",
+                     *               "word": "Ya está resuelto",
+                     *               "kind": "resolved",
+                     *               "asks": null,
+                     *               "primary": false
                      *             }
                      *           ],
                      *           "outcome_detail": null,
@@ -281604,6 +281665,13 @@ export interface operations {
                      *                   "kind": "not_interested",
                      *                   "asks": null,
                      *                   "primary": false
+                     *                 },
+                     *                 {
+                     *                   "key": "handled",
+                     *                   "word": "Ya está resuelto",
+                     *                   "kind": "resolved",
+                     *                   "asks": null,
+                     *                   "primary": false
                      *                 }
                      *               ],
                      *               "outcome_detail": null,
@@ -281775,6 +281843,13 @@ export interface operations {
                      *                   "key": "not_interested",
                      *                   "word": "No le interesa",
                      *                   "kind": "not_interested",
+                     *                   "asks": null,
+                     *                   "primary": false
+                     *                 },
+                     *                 {
+                     *                   "key": "handled",
+                     *                   "word": "Ya está resuelto",
+                     *                   "kind": "resolved",
                      *                   "asks": null,
                      *                   "primary": false
                      *                 }
