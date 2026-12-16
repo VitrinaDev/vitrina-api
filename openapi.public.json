@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.62.0",
+    "version": "24.64.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -15590,7 +15590,7 @@
                 "items": {
                   "$ref": "#/components/schemas/AdsFunnelStepValue"
                 },
-                "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0."
+                "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one; `qualified` («Contacto calificado») is a clinic’s: each person once, at the first qualifying-form verdict or entry into a stage whose outcome is `qualified`. A step the workspace cannot measure yet is all `null` («—»), never 0."
               },
               "ghl_steps": {
                 "type": [
@@ -16069,7 +16069,7 @@
                 "items": {
                   "$ref": "#/components/schemas/AdsFunnelStepValue"
                 },
-                "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0."
+                "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one; `qualified` («Contacto calificado») is a clinic’s: each person once, at the first qualifying-form verdict or entry into a stage whose outcome is `qualified`. A step the workspace cannot measure yet is all `null` («—»), never 0."
               },
               "ghl_steps": {
                 "type": [
@@ -81675,7 +81675,7 @@
             "items": {
               "$ref": "#/components/schemas/AdsFunnelStepValue"
             },
-            "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0."
+            "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one; `qualified` («Contacto calificado») is a clinic’s: each person once, at the first qualifying-form verdict or entry into a stage whose outcome is `qualified`. A step the workspace cannot measure yet is all `null` («—»), never 0."
           },
           "external_id": {
             "type": [
@@ -82086,7 +82086,7 @@
             "items": {
               "$ref": "#/components/schemas/AdsFunnelStepValue"
             },
-            "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0."
+            "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one; `qualified` («Contacto calificado») is a clinic’s: each person once, at the first qualifying-form verdict or entry into a stage whose outcome is `qualified`. A step the workspace cannot measure yet is all `null` («—»), never 0."
           },
           "external_id": {
             "type": [
@@ -82504,7 +82504,7 @@
             "items": {
               "$ref": "#/components/schemas/AdsFunnelStepValue"
             },
-            "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0."
+            "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one; `qualified` («Contacto calificado») is a clinic’s: each person once, at the first qualifying-form verdict or entry into a stage whose outcome is `qualified`. A step the workspace cannot measure yet is all `null` («—»), never 0."
           },
           "external_id": {
             "type": [
@@ -83045,7 +83045,7 @@
                 "items": {
                   "$ref": "#/components/schemas/AdsFunnelStepValue"
                 },
-                "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0."
+                "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one; `qualified` («Contacto calificado») is a clinic’s: each person once, at the first qualifying-form verdict or entry into a stage whose outcome is `qualified`. A step the workspace cannot measure yet is all `null` («—»), never 0."
               },
               "ghl_steps": {
                 "type": [
@@ -83908,7 +83908,7 @@
                 "items": {
                   "$ref": "#/components/schemas/AdsFunnelStepValue"
                 },
-                "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0."
+                "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one; `qualified` («Contacto calificado») is a clinic’s: each person once, at the first qualifying-form verdict or entry into a stage whose outcome is `qualified`. A step the workspace cannot measure yet is all `null` («—»), never 0."
               }
             },
             "required": [
