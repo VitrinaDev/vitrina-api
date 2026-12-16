@@ -48047,7 +48047,7 @@ export interface components {
         } | null;
         AdsFunnelStepValue: {
             /** @enum {string} */
-            key: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "collected" | "return";
+            key: "contacts" | "qualified" | "booked" | "cancelled" | "confirmed" | "no_show" | "attended" | "quote_accepted" | "treatment_started" | "collected" | "return";
             /** @description People at this step; `null` = unknown or not measured. */
             count: number | null;
             /** @description CLP: the accepted value (`quote_accepted`) or the cash (`collected`); `null` otherwise. */
@@ -48131,7 +48131,7 @@ export interface components {
                 };
                 /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
                 funnel_spend?: number | null;
-                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0. */
                 steps?: components["schemas"]["AdsFunnelStepValue"][];
                 ghl_steps?: {
                     booked: number | null;
@@ -48232,7 +48232,7 @@ export interface components {
                 };
                 /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
                 funnel_spend?: number | null;
-                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0. */
                 steps?: components["schemas"]["AdsFunnelStepValue"][];
                 ghl_steps?: {
                     booked: number | null;
@@ -64773,7 +64773,7 @@ export interface components {
             };
             /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
             funnel_spend?: number | null;
-            /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+            /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0. */
             steps?: components["schemas"]["AdsFunnelStepValue"][];
             /** @description Platform id; `null` for the unmapped bucket. */
             external_id: string | null;
@@ -64861,7 +64861,7 @@ export interface components {
             };
             /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
             funnel_spend?: number | null;
-            /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+            /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0. */
             steps?: components["schemas"]["AdsFunnelStepValue"][];
             /** @description Platform id; `null` for the unmapped bucket. */
             external_id: string | null;
@@ -64951,7 +64951,7 @@ export interface components {
             };
             /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
             funnel_spend?: number | null;
-            /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+            /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0. */
             steps?: components["schemas"]["AdsFunnelStepValue"][];
             /** @description Platform id; `null` for the unmapped bucket. */
             external_id: string | null;
@@ -64990,7 +64990,7 @@ export interface components {
             /** @description Whether it narrows the counts of this response. */
             active: boolean;
             /** @description The steps it narrows. */
-            steps: ("contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "collected" | "return")[];
+            steps: ("contacts" | "qualified" | "booked" | "cancelled" | "confirmed" | "no_show" | "attended" | "quote_accepted" | "treatment_started" | "collected" | "return")[];
             /** @description The clinic pipeline applies the same rule: shared, not a difference. */
             pipeline_applies: boolean;
             /** @description ISO start of a window rule; `null` otherwise. */
@@ -65071,7 +65071,7 @@ export interface components {
                 };
                 /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
                 funnel_spend?: number | null;
-                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0. */
                 steps?: components["schemas"]["AdsFunnelStepValue"][];
                 ghl_steps?: {
                     booked: number | null;
@@ -65260,7 +65260,7 @@ export interface components {
                 };
                 /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
                 funnel_spend?: number | null;
-                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, confirmed, attended, quote_accepted, treatment_started, collected, return), each counted from the recorded fact that moves the clinic pipeline into the stage declaring that outcome. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one. A step the workspace cannot measure yet is all `null` («—»), never 0. */
                 steps?: components["schemas"]["AdsFunnelStepValue"][];
             };
             cash_recorded: boolean;
@@ -322786,7 +322786,7 @@ export interface operations {
                  *     · `funnel_<step>` — `/ads/funnel` `steps[<step>].ads` = `/ads/stages` M1 `m1.conversations` (`funnel_contacted`), M2 `m2.booked` / `m2.attended`, M3 `m3.quote_presented` / `m3.accepted` / `m3.paid`. No scope.
                  *     · `new_people[_booked|_paid]`, `returned_people[_booked]` — `/ads/stages` `m2.new_people` (D93): `people` / `booked` / `paid` and `returned.people` / `returned.booked`, over that block’s own `window` (the read’s `window`). No scope.
                  *     · `conversations[_replied|_booked|_attended|_closed]` — the conversations ads opened (one row per CONVERSATION), all ads, one campaign (`campaign_id`, through the ad → campaign map as `/ads/campaigns` counts them) or one ad (`ad_id`).
-                 *     · `step_<key>` — the Informe (`/ads/report`) step counts, at a campaign (`campaign_id`), ad set (`ad_set_id`), ad (`ad_id`), «sin estructura» row (`unplaced=1` + `level`) or the totals (`level`), under the report’s filters: `step_contacts` / `step_booked` / `step_attended` = `funnel.conversations` / `.appointments` / `.attended` (one row per conversation), `step_quote_accepted` = the per-ad `accepted_count`, `step_collected` = `patient_return.patients`. `step_qualified`, `step_confirmed` and `step_treatment_started` answer `unavailable` until their counts exist. Rows carry `facts`.
+                 *     · `step_<key>` — the Informe (`/ads/report`) step counts, at a campaign (`campaign_id`), ad set (`ad_set_id`), ad (`ad_id`), «sin estructura» row (`unplaced=1` + `level`) or the totals (`level`), under the report’s filters: `step_contacts` / `step_booked` / `step_attended` = `funnel.conversations` / `.appointments` / `.attended` (one row per conversation), `step_quote_accepted` = the per-ad `accepted_count`, `step_collected` = `patient_return.patients`. `step_cancelled` / `step_no_show` = the `steps=1` report’s `steps.cancelled` / `steps.no_show` (one row per conversation); `unavailable` where those read null (not a clinic, or bookings not from the clinic software). `step_qualified`, `step_confirmed` and `step_treatment_started` answer `unavailable` until their counts exist. Rows carry `facts`.
                  */
                 metric: "paid_patients" | "arrived_patients" | "returned_patients" | "funnel_contacted" | "funnel_booked" | "funnel_attended" | "funnel_quote_presented" | "funnel_accepted" | "funnel_paid" | "new_people" | "new_people_booked" | "new_people_paid" | "returned_people" | "returned_people_booked" | "conversations" | "conversations_replied" | "conversations_booked" | "conversations_attended" | "conversations_closed";
                 /** @description A campaign’s PLATFORM id (`/ads/campaigns` `campaign_external_id`). Patient-return and conversation metrics only. */
