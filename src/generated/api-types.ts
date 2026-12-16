@@ -31136,9 +31136,29 @@ export interface paths {
         };
         /**
          * Reporte: campaigns, ad sets or ads with their funnel, costs and cash return
-         * @description One table at `level` (campaign, ad set or ad) for the window. Per row: the spend and the cash credited by the attribution engine, Vitrina’s own conversational funnel (conversations each ad opened → answered → citas → attended → closes) with the cost of each step, «Retorno» = cash ÷ spend (`null` when no payment was recorded in the period), and Meta’s own figures apart. `tail` holds the period’s conversations with no ad behind them, so from-ads + tail = the workspace total; `reconciliation` states Σ spend against `/ads/overview`. A failed read is `null`, never 0. The Informe funnel steps (`steps`, `funnel_filters`, a clinic’s `step_sources` / `ghl_steps`) are opt-in: ask with `steps=1`.
+         * @description One table at `level` (campaign, ad set or ad) for the window. Per row: the spend and the cash credited by the attribution engine, Vitrina’s own conversational funnel (conversations each ad opened → answered → citas → attended → closes) with the cost of each step, «Retorno» = cash ÷ spend (`null` when no payment was recorded in the period), and Meta’s own figures apart. `tail` holds the period’s conversations with no ad behind them, so from-ads + tail = the workspace total; `reconciliation` states Σ spend against `/ads/overview`. A failed read is `null`, never 0. The filters (`ad_status`, `channel`, `treatment`, `location_id`, `professional_id`; choices from `/ads/report/filters`) apply to every level and the totals; the response then echoes them in `filters`. The Informe funnel steps (`steps`, `funnel_filters`, a clinic’s `step_sources` / `ghl_steps`) are opt-in: ask with `steps=1`.
          */
         get: operations["ads_report_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/report/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The choices the Reporte filters offer for a window
+         * @description For the window: the treatments, sedes and profesionales of the people ads brought (each with how many people carry it), the platforms the engine names on its rows and whether it sends a delivery status. A choice nobody carries is not offered; a workspace that records no treatment gets an empty list. Feed the values to `GET /ads/report` (`treatment`, `location_id`, `professional_id`, `channel`, `ad_status`).
+         */
+        get: operations["ads_report_filters_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -31156,7 +31176,7 @@ export interface paths {
         };
         /**
          * Export the Reporte (aggregates only)
-         * @description The same table as `GET /ads/report`, as a file. CSV: `;`, Spanish headers, `dd-mm-aaaa` dates, a preamble with the period, the model and «Retorno = caja». XLSX: the table plus a «Notas» sheet. No row names a person. Audited as `ads.report.export`.
+         * @description The same table as `GET /ads/report`, as a file. CSV: `;`, Spanish headers, `dd-mm-aaaa` dates, a preamble with the period, the model and «Retorno = caja». XLSX: the table and a «Notas» sheet; with `people=1` also a «Personas» sheet (one row per conversation the table counts, with the person’s dates, treatment, presupuesto, cobrado, saldo and latest note; only for a caller who may read patient identity). The CSV names no person. Follows the same filters as `GET /ads/report`. Audited as `ads.report.export`.
          */
         get: operations["ads_report_export_list"];
         put?: never;
@@ -44704,6 +44724,8 @@ export interface components {
                 dismissed_actions?: {
                     [key: string]: string;
                 };
+                /** @description The day of the month the agency bills from (1–28): the Informe offers a «Ciclo de la agencia» period from it. Absent/`null` = none. */
+                agency_billing_day?: number | null;
             };
             /** @description The stored tenant voice (brand name + tú/usted) customer-facing WhatsApp templates are written in; absent until set. */
             voice?: {
@@ -44819,7 +44841,7 @@ export interface components {
                 /** @description The catalogue models this list prices (exact model names). Empty or absent = a list with no model. */
                 models?: string[];
             }[] | null;
-            /** @description Vitrina Ads workspace choices. `tag_choice`: how the «Instalar el tag» step was answered — `site` (the tag goes on the workspace's website, pasted or through Google Tag Manager) or `no_site` (no website; step skipped on purpose); `null` clears it. `goal`: the monthly goal the Ads hero measures pace against (`{kind, target, period:'month'}`; `null` clears it — `PUT /ads/goal` is the dedicated door). `dismissed_actions`: `{ [action id]: until ISO }` merged onto the stored map (`null` removes an id; expired entries are pruned). `specialty_map`: which specialty (and professionals, entry-visit length and price) each campaign / ad set / ad books — the agenda-capacity check behind «Pausar» / «Subir» reads it before the name match; replaces the stored list whole (`null` clears it). Merged into the stored `ads` object; the server stamps `tag_choice_at` / `goal_at` / `goal_by` on every write, and `GET /tenant/settings` returns them under `ads`. */
+            /** @description Vitrina Ads workspace choices. `tag_choice`: how the «Instalar el tag» step was answered — `site` (the tag goes on the workspace's website, pasted or through Google Tag Manager) or `no_site` (no website; step skipped on purpose); `null` clears it. `goal`: the monthly goal the Ads hero measures pace against (`{kind, target, period:'month'}`; `null` clears it — `PUT /ads/goal` is the dedicated door). `dismissed_actions`: `{ [action id]: until ISO }` merged onto the stored map (`null` removes an id; expired entries are pruned). `specialty_map`: which specialty (and professionals, entry-visit length and price) each campaign / ad set / ad books — the agenda-capacity check behind «Pausar» / «Subir» reads it before the name match; replaces the stored list whole (`null` clears it). `agency_billing_day`: the day of the month the workspace's agency bills from (1–28), which gives the Informe its «Ciclo de la agencia» period (from that day to the day before, a month later); `null` clears it. Merged into the stored `ads` object; the server stamps `tag_choice_at` / `goal_at` / `goal_by` on every write, and `GET /tenant/settings` returns them under `ads`. */
             ads?: {
                 /** @enum {string|null} */
                 tag_choice?: "site" | "no_site" | null;
@@ -44852,6 +44874,7 @@ export interface components {
                     /** @description What the entry visit costs (CLP). */
                     evaluation_price?: number;
                 }[] | null;
+                agency_billing_day?: number | null;
             };
             voice?: {
                 /** @description Brand name templates say literally ("te escribimos de Automec"). Absent = the workspace name. */
@@ -65028,6 +65051,62 @@ export interface components {
                 conversations_from_ads: number | null;
                 conversations_without_ad: number | null;
             };
+            /** @description The filters the report was read under; absent when none. The totals are then the kept root rows’ sums, and the engine’s credited accepted list (campaign grain) gives way to Vitrina’s own per-ad accepted presupuestos. */
+            filters?: {
+                applied: {
+                    /** @enum {string|null} */
+                    ad_status?: "active" | "paused" | null;
+                    /** @enum {string|null} */
+                    channel?: "ads" | "meta" | "google" | "none" | null;
+                    treatment?: string | null;
+                    location_id?: string | null;
+                    professional_id?: string | null;
+                };
+                /**
+                 * @description `whole_rows`: under a person filter each kept row’s spend is the whole row’s (spend cannot be split by person).
+                 * @enum {string}
+                 */
+                spend: "filtered_rows" | "whole_rows";
+                /**
+                 * @description `excluded`: bank-only Cobrado (matched per movement, not per person) is left out under a person filter.
+                 * @enum {string}
+                 */
+                collected_bank: "included" | "excluded";
+            };
+        };
+        AdsReportFilterOptions: {
+            window: {
+                from: string;
+                to: string;
+            };
+            /** @description A clinic’s only; `[]` for any other family. */
+            treatments: {
+                /** @description What to send back: a treatment label or a sede / profesional id. */
+                value: string;
+                label: string;
+                /** @description People ads brought in the window who carry it. */
+                people: number;
+            }[];
+            /** @description A clinic’s sedes only; `[]` for any other family. */
+            locations: {
+                /** @description What to send back: a treatment label or a sede / profesional id. */
+                value: string;
+                label: string;
+                /** @description People ads brought in the window who carry it. */
+                people: number;
+            }[];
+            /** @description A clinic’s profesionales only; `[]` for any other family. */
+            professionals: {
+                /** @description What to send back: a treatment label or a sede / profesional id. */
+                value: string;
+                label: string;
+                /** @description People ads brought in the window who carry it. */
+                people: number;
+            }[];
+            /** @description The platforms the engine names on its rows; empty when it names none (the Meta / Google choice cannot be offered yet). */
+            channels: ("meta" | "google")[];
+            /** @description The engine sends a delivery status (the estado filter works). */
+            status_known: boolean;
         };
         AdsAdSheet: {
             /** @description The creative and the delivery metrics; `null` when the engine read failed. */
@@ -65948,6 +66027,26 @@ export interface components {
                 attended: boolean;
                 closed: boolean;
             } | null;
+            /** @description `step_*` metrics only: the Informe’s people columns. */
+            facts?: {
+                /** @description The contact’s phone — identity gate (see `patient`). */
+                phone: string | null;
+                /** @description ISO: the conversation’s start (`step_collected`: the first counted payment’s day). */
+                contact_at: string | null;
+                /** @description ISO: the first cita booked since the window started. */
+                booked_at: string | null;
+                attended: boolean | null;
+                /** @description What they came for — identity gate (`[]` when hidden); a clinic’s only (`[]` for any other family). */
+                treatments: string[];
+                /** @description CLP of the accepted presupuestos recorded against them. */
+                quote_accepted: number | null;
+                /** @description CLP of their counted ad payments in the window. */
+                collected: number | null;
+                /** @description CLP: presupuesto − cobrado, never below 0; `null` without a presupuesto. */
+                balance: number | null;
+                /** @description The latest written note (a cita’s, else the contact’s) — identity gate. */
+                note: string | null;
+            };
         };
         AdsPeople: {
             /** @enum {string} */
@@ -65979,6 +66078,12 @@ export interface components {
              * @enum {string}
              */
             people_state: "ready" | "unavailable";
+            /** @description `step_*` metrics: the `ad_set_id` and `level` echoed. */
+            step_scope?: {
+                ad_set_external_id: string | null;
+                /** @enum {string|null} */
+                level: "campaign" | "ad_set" | "ad" | null;
+            };
         };
         AdsCreatives: {
             data: {
@@ -319894,6 +319999,16 @@ export interface operations {
                 sort?: string;
                 /** @description Direction of `sort`. Default `desc`. */
                 dir?: "asc" | "desc";
+                /** @description «Estado del anuncio». `active`: rows that deliver — the row and every level above it are `ACTIVE` in the engine’s last sync. `paused`: rows that do not (paused, archived, or under a paused parent). A row whose status the engine does not send shows only without this filter. A kept row keeps its whole figures. */
+                ad_status?: "active" | "paused";
+                /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
+                channel?: "ads" | "meta" | "google" | "none";
+                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400. */
+                treatment?: string;
+                /** @description «Sede»: people with a cita at this sede booked since the window started (`/ads/report/filters` `locations`). A clinic workspace only: another family gets a 400. */
+                location_id?: string;
+                /** @description «Profesional»: people with a cita with this profesional booked since the window started (`/ads/report/filters` `professionals`). With `location_id`, the same cita carries both. A clinic workspace only: another family gets a 400. */
+                professional_id?: string;
                 /** @description `1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts. */
                 steps?: "0" | "1" | "true" | "false";
             };
@@ -320128,6 +320243,160 @@ export interface operations {
             };
         };
     };
+    ads_report_filters_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description The attribution model. Defaults to `last_touch`. */
+                model?: string;
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The filter choices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdsReportFilterOptions"];
+                        /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
+                        read_gaps?: {
+                            /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
+                            part: string;
+                            /**
+                             * @description `timeout`: Postgres cancelled one of its statements at the 15 s heavy-read limit (the read was too slow right now). `error`: any other failure.
+                             * @enum {string}
+                             */
+                            cause: "timeout" | "error";
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is not active for this workspace. `error.code` is `ENTITLEMENT_NOT_ACTIVE`, `error.details.feature` is `vitrina_ads`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ENTITLEMENT_NOT_ACTIVE",
+                     *         "message": "El complemento Vitrina Ads no está activo en este espacio de trabajo.",
+                     *         "details": {
+                     *           "required": [
+                     *             "vitrina_ads"
+                     *           ],
+                     *           "active": [],
+                     *           "feature": "vitrina_ads",
+                     *           "entitlement_state": "off"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is active but the delegated key has not finished rotating (`ADS_KEY_NEEDS_REMINT`) — retry once `GET /ads/state` reports `needs_remint: false`. Also the generic conflict of a write. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_KEY_NEEDS_REMINT",
+                     *         "message": "Vitrina Ads is active but the delegated key has not finished rotating (key_kind: core)",
+                     *         "details": {
+                     *           "key_kind": "core"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The read is taking longer than it should right now; nothing is wrong with the request. `error.code` is `ADS_READ_TIMEOUT` (a statement of the read ran past the 15 s statement timeout and was cancelled) or `ADS_READ_BUSY` (this workspace already has 2 heavy Ads reads running on the serving machine and this one waited 20 s for its turn; `Retry-After` says when to try again). Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying (`ADS_READ_BUSY`). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_READ_BUSY",
+                     *         "message": "Esta vista está tardando más de lo normal. Intenta de nuevo.",
+                     *         "details": {
+                     *           "waited_ms": 20003,
+                     *           "retry_after_s": 10
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     ads_report_export_list: {
         parameters: {
             query: {
@@ -320147,11 +320416,23 @@ export interface operations {
                 sort?: string;
                 /** @description Direction of `sort`. Default `desc`. */
                 dir?: "asc" | "desc";
+                /** @description «Estado del anuncio». `active`: rows that deliver — the row and every level above it are `ACTIVE` in the engine’s last sync. `paused`: rows that do not (paused, archived, or under a paused parent). A row whose status the engine does not send shows only without this filter. A kept row keeps its whole figures. */
+                ad_status?: "active" | "paused";
+                /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
+                channel?: "ads" | "meta" | "google" | "none";
+                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400. */
+                treatment?: string;
+                /** @description «Sede»: people with a cita at this sede booked since the window started (`/ads/report/filters` `locations`). A clinic workspace only: another family gets a 400. */
+                location_id?: string;
+                /** @description «Profesional»: people with a cita with this profesional booked since the window started (`/ads/report/filters` `professionals`). With `location_id`, the same cita carries both. A clinic workspace only: another family gets a 400. */
+                professional_id?: string;
                 /** @description `1` adds the Informe funnel steps: `steps` on every row and the totals, `funnel_filters`, and a clinic’s `step_sources` / `ghl_steps`. Off by default: they cost a second read of the credited facts. */
                 steps?: "0" | "1" | "true" | "false";
                 /** @description With `view=tree`: the open nodes, as comma-separated `<level>:<external_id>` (`<level>:unmapped` for the unmapped row), so the file holds the rows on screen: the root rows plus the children of each open node. Absent: every node is open. */
                 expanded?: string;
-                /** @description `csv`: `;`-separated, Spanish headers, `dd-mm-aaaa` dates, a preamble with the period, the model and «Retorno = caja». `xlsx`: the same table plus a «Notas» sheet. Aggregates only — no person rows. */
+                /** @description `1` (XLSX only): add the «Personas» sheet — one row per conversation the table counts, under the same filters — for a caller who may read patient identity and contact. Absent: the file names no person. */
+                people?: "1";
+                /** @description `csv`: `;`-separated, Spanish headers, `dd-mm-aaaa` dates, a preamble with the period, the model and «Retorno = caja». `xlsx`: the same table and a «Notas» sheet, plus «Personas» with `people=1`. The CSV holds aggregates only. */
                 format?: "csv" | "xlsx";
             };
             header?: never;
@@ -322365,6 +322646,7 @@ export interface operations {
                  *     · `funnel_<step>` — `/ads/funnel` `steps[<step>].ads` = `/ads/stages` M1 `m1.conversations` (`funnel_contacted`), M2 `m2.booked` / `m2.attended`, M3 `m3.quote_presented` / `m3.accepted` / `m3.paid`. No scope.
                  *     · `new_people[_booked|_paid]`, `returned_people[_booked]` — `/ads/stages` `m2.new_people` (D93): `people` / `booked` / `paid` and `returned.people` / `returned.booked`, over that block’s own `window` (the read’s `window`). No scope.
                  *     · `conversations[_replied|_booked|_attended|_closed]` — the conversations ads opened (one row per CONVERSATION), all ads, one campaign (`campaign_id`, through the ad → campaign map as `/ads/campaigns` counts them) or one ad (`ad_id`).
+                 *     · `step_<key>` — the Informe (`/ads/report`) step counts, at a campaign (`campaign_id`), ad set (`ad_set_id`), ad (`ad_id`), «sin estructura» row (`unplaced=1` + `level`) or the totals (`level`), under the report’s filters: `step_contacts` / `step_booked` / `step_attended` = `funnel.conversations` / `.appointments` / `.attended` (one row per conversation), `step_quote_accepted` = the per-ad `accepted_count`, `step_collected` = `patient_return.patients`. `step_qualified`, `step_confirmed` and `step_treatment_started` answer `unavailable` until their counts exist. Rows carry `facts`.
                  */
                 metric: "paid_patients" | "arrived_patients" | "returned_patients" | "funnel_contacted" | "funnel_booked" | "funnel_attended" | "funnel_quote_presented" | "funnel_accepted" | "funnel_paid" | "new_people" | "new_people_booked" | "new_people_paid" | "returned_people" | "returned_people_booked" | "conversations" | "conversations_replied" | "conversations_booked" | "conversations_attended" | "conversations_closed";
                 /** @description A campaign’s PLATFORM id (`/ads/campaigns` `campaign_external_id`). Patient-return and conversation metrics only. */
@@ -322375,6 +322657,20 @@ export interface operations {
                 unplaced?: "1" | "true";
                 /** @description Rows served (default 1000, max 5000). `count` is always the whole population; `truncated` says when `people` stops short. */
                 limit?: number;
+                /** @description An ad set’s PLATFORM id. `step_*` metrics only. */
+                ad_set_id?: string;
+                /** @description `step_*` metrics: the Informe’s level (the root of its tree) — the totals’ and the «sin estructura» row’s level. Default `campaign`. */
+                level?: "campaign" | "ad_set" | "ad";
+                /** @description «Estado del anuncio». `active`: rows that deliver — the row and every level above it are `ACTIVE` in the engine’s last sync. `paused`: rows that do not (paused, archived, or under a paused parent). A row whose status the engine does not send shows only without this filter. A kept row keeps its whole figures. */
+                ad_status?: "active" | "paused";
+                /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
+                channel?: "ads" | "meta" | "google" | "none";
+                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. A clinic workspace only: another family gets a 400. */
+                treatment?: string;
+                /** @description «Sede»: people with a cita at this sede booked since the window started (`/ads/report/filters` `locations`). A clinic workspace only: another family gets a 400. */
+                location_id?: string;
+                /** @description «Profesional»: people with a cita with this profesional booked since the window started (`/ads/report/filters` `professionals`). With `location_id`, the same cita carries both. A clinic workspace only: another family gets a 400. */
+                professional_id?: string;
             };
             header?: never;
             path?: never;
