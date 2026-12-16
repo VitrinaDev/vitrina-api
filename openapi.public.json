@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.58.0",
+    "version": "24.60.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -53424,7 +53424,7 @@
                     "maxLength": 40
                   },
                   "maxItems": 10,
-                  "description": "Only for `conversation.handed_off` (the Derivación categories: customer_requested_human, needs_human_decision, missing_information, missing_capability, complaint, outside_scope, other) and `survey.answered` (detractor, passive, promoter). Empty = any. Omitted on `survey.answered` = `[\"detractor\"]` («encuestas bajas»)."
+                  "description": "Only for `conversation.handed_off` (the Derivación categories: customer_requested_human, needs_human_decision, missing_information, missing_capability, complaint, outside_scope, clinical_urgency, other) and `survey.answered` (detractor, passive, promoter). Empty = any. Omitted on `survey.answered` = `[\"detractor\"]` («encuestas bajas»)."
                 },
                 "all_handoffs": {
                   "type": [
@@ -53491,7 +53491,7 @@
                     "maxLength": 40
                   },
                   "maxItems": 10,
-                  "description": "Only for `conversation.handed_off` (the Derivación categories: customer_requested_human, needs_human_decision, missing_information, missing_capability, complaint, outside_scope, other) and `survey.answered` (detractor, passive, promoter). Empty = any. Omitted on `survey.answered` = `[\"detractor\"]` («encuestas bajas»)."
+                  "description": "Only for `conversation.handed_off` (the Derivación categories: customer_requested_human, needs_human_decision, missing_information, missing_capability, complaint, outside_scope, clinical_urgency, other) and `survey.answered` (detractor, passive, promoter). Empty = any. Omitted on `survey.answered` = `[\"detractor\"]` («encuestas bajas»)."
                 },
                 "all_handoffs": {
                   "type": [
@@ -63833,14 +63833,126 @@
                   "name"
                 ],
                 "description": "The sucursal it is narrowed to."
+              },
+              "team": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "description": "#12144: narrowed to the members of this team (only they see it under «Mías» and may «Tomar» it); null = the whole group."
               }
             },
             "required": [
               "key",
               "word",
-              "location"
+              "location",
+              "team"
             ],
             "description": "Round r2c: the group that works it when nobody is named; kept after someone took it. null = a person’s Tarea."
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "urgent"
+            ],
+            "description": "#12144: `normal` | `urgent`. Open urgent Tareas list first."
+          },
+          "urgency": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "clinical"
+                ]
+              },
+              "conversation_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "team_declared": {
+                "type": "boolean",
+                "description": "false = no clinical escalation team declared: the Tarea went to the whole team, owners and admins were paged."
+              },
+              "ack_minutes": {
+                "type": "integer"
+              },
+              "first_response_minutes": {
+                "type": "integer"
+              },
+              "handed_off_at": {
+                "type": "string",
+                "description": "When the handoff opened it."
+              },
+              "ack_due_at": {
+                "type": "string",
+                "description": "`handed_off_at` + `ack_minutes` (wall clock; the pages count only staffed time when coverage is declared)."
+              },
+              "response_due_at": {
+                "type": "string",
+                "description": "`handed_off_at` + `first_response_minutes`; the Tarea’s own `due_on`/`due_time` is this instant in the workspace’s time."
+              },
+              "acknowledged_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Someone took it, closed it or wrote to the patient (stamped within a minute)."
+              },
+              "first_response_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The first message a person sent the patient after it."
+              },
+              "ack_overdue_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the backup was paged for the missed acknowledgement."
+              },
+              "response_overdue_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "When the backup was paged for the missed first response."
+              }
+            },
+            "required": [
+              "kind",
+              "conversation_id",
+              "team_declared",
+              "ack_minutes",
+              "first_response_minutes",
+              "handed_off_at",
+              "ack_due_at",
+              "response_due_at",
+              "acknowledged_at",
+              "first_response_at",
+              "ack_overdue_at",
+              "response_overdue_at"
+            ],
+            "description": "#12144 «Urgencia clínica»: the SLA of the urgent Tarea a clinical-urgency handoff opened (`source_ref` `clinical_urgency:<conversation id>`); null on every other Tarea."
           },
           "can_take": {
             "type": "boolean",
@@ -64604,6 +64716,8 @@
           "status",
           "responsible",
           "group",
+          "priority",
+          "urgency",
           "can_take",
           "patient",
           "person_key",
@@ -327513,9 +327627,10 @@
                       "missing_capability",
                       "complaint",
                       "outside_scope",
+                      "clinical_urgency",
                       "other"
                     ],
-                    "description": "Why the conversation goes to a person, from a fixed list: `customer_requested_human`, `needs_human_decision`, `missing_information`, `missing_capability`, `complaint` (also opens a complaint), `outside_scope`, `other`. Omitted: `other`. Carried by the `conversation.handed_off` webhook event."
+                    "description": "Why the conversation goes to a person, from a fixed list: `customer_requested_human`, `needs_human_decision`, `missing_information`, `missing_capability`, `complaint` (also opens a complaint), `outside_scope`, `clinical_urgency` (healthcare workspaces only, else 400 `clinical_urgency_not_available`: goes to the declared clinical escalation team with an urgent Tarea; `GET /conversations/handoff-categories` lists what the workspace offers), `other`. Omitted: `other`. Carried by the `conversation.handed_off` webhook event."
                   }
                 },
                 "additionalProperties": false
@@ -425596,6 +425711,114 @@
         ]
       }
     },
+    "/conversations/handoff-categories": {
+      "get": {
+        "operationId": "conversations_handoff_categories_list",
+        "summary": "List the handoff categories this workspace offers",
+        "description": "The Derivación categories a person may pick when handing a conversation off (`POST /conversations/{id}/handoff` `category`), in order, with their Spanish words. `clinical_urgency` («Urgencia clínica») is listed only in a healthcare workspace: there it goes to the declared clinical escalation team with an urgent Tarea.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Conversations"
+        ],
+        "responses": {
+          "200": {
+            "description": "The categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {},
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  }
+                },
+                "example": {
+                  "data": {
+                    "categories": [
+                      {
+                        "value": "customer_requested_human",
+                        "label": "El cliente pidió hablar con una persona"
+                      },
+                      {
+                        "value": "clinical_urgency",
+                        "label": "Urgencia clínica"
+                      },
+                      {
+                        "value": "other",
+                        "label": "Otro motivo"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "conversations:read"
+          ]
+        ]
+      }
+    },
     "/conversations/{id}/return-to-ai": {
       "post": {
         "operationId": "conversation_return_to_ai_create",
@@ -433831,6 +434054,20 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "normal",
+                "urgent"
+              ],
+              "description": "#12144: only Tareas of this priority (`urgent` or `normal`). Omitted: both."
+            },
+            "required": false,
+            "description": "#12144: only Tareas of this priority (`urgent` or `normal`). Omitted: both.",
+            "name": "priority",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "uuid",
               "description": "Round r2c: only Tareas about this patient."
             },
@@ -434158,6 +434395,14 @@
                     ],
                     "format": "uuid",
                     "description": "Round r2c: narrows a group Tarea to the members of that sucursal (a member with none belongs to all)."
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "normal",
+                      "urgent"
+                    ],
+                    "description": "#12144: `normal` (default) or `urgent` (listed first)."
                   },
                   "clinic_patient_id": {
                     "type": [
@@ -435589,6 +435834,14 @@
                     ],
                     "format": "uuid",
                     "description": "Round r2c."
+                  },
+                  "priority": {
+                    "type": "string",
+                    "enum": [
+                      "normal",
+                      "urgent"
+                    ],
+                    "description": "#12144: `normal` or `urgent`."
                   },
                   "note": {
                     "type": [

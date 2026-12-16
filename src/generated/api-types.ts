@@ -26272,6 +26272,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/handoff-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the handoff categories this workspace offers
+         * @description The Derivación categories a person may pick when handing a conversation off (`POST /conversations/{id}/handoff` `category`), in order, with their Spanish words. `clinical_urgency` («Urgencia clínica») is listed only in a healthcare workspace: there it goes to the declared clinical escalation team with an urgent Tarea.
+         */
+        get: operations["conversations_handoff_categories_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/conversations/{id}/return-to-ai": {
         parameters: {
             query?: never;
@@ -57726,7 +57746,7 @@ export interface components {
                  * @enum {string}
                  */
                 type: "conversation.handed_off" | "complaint.opened" | "complaint.resolved" | "survey.answered";
-                /** @description Only for `conversation.handed_off` (the Derivación categories: customer_requested_human, needs_human_decision, missing_information, missing_capability, complaint, outside_scope, other) and `survey.answered` (detractor, passive, promoter). Empty = any. Omitted on `survey.answered` = `["detractor"]` («encuestas bajas»). */
+                /** @description Only for `conversation.handed_off` (the Derivación categories: customer_requested_human, needs_human_decision, missing_information, missing_capability, complaint, outside_scope, clinical_urgency, other) and `survey.answered` (detractor, passive, promoter). Empty = any. Omitted on `survey.answered` = `["detractor"]` («encuestas bajas»). */
                 categories?: string[] | null;
                 /** @description Only for `conversation.handed_off`. Omitted/false (the default) = only the Derivaciones the AI agent (`source: tool`) or a person (`operator`) decided, first handoff only. True = every Derivación, technical sources (guards, fallback, campaign, automation, failed delivery) and repeats too. */
                 all_handoffs?: boolean | null;
@@ -57742,7 +57762,7 @@ export interface components {
                  * @enum {string}
                  */
                 type: "conversation.handed_off" | "complaint.opened" | "complaint.resolved" | "survey.answered";
-                /** @description Only for `conversation.handed_off` (the Derivación categories: customer_requested_human, needs_human_decision, missing_information, missing_capability, complaint, outside_scope, other) and `survey.answered` (detractor, passive, promoter). Empty = any. Omitted on `survey.answered` = `["detractor"]` («encuestas bajas»). */
+                /** @description Only for `conversation.handed_off` (the Derivación categories: customer_requested_human, needs_human_decision, missing_information, missing_capability, complaint, outside_scope, clinical_urgency, other) and `survey.answered` (detractor, passive, promoter). Empty = any. Omitted on `survey.answered` = `["detractor"]` («encuestas bajas»). */
                 categories?: string[] | null;
                 /** @description Only for `conversation.handed_off`. Omitted/false (the default) = only the Derivaciones the AI agent (`source: tool`) or a person (`operator`) decided, first handoff only. True = every Derivación, technical sources (guards, fallback, campaign, automation, failed delivery) and repeats too. */
                 all_handoffs?: boolean | null;
@@ -60275,6 +60295,42 @@ export interface components {
                     id: string;
                     name: string;
                 } | null;
+                /** @description #12144: narrowed to the members of this team (only they see it under «Mías» and may «Tomar» it); null = the whole group. */
+                team: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                } | null;
+            } | null;
+            /**
+             * @description #12144: `normal` | `urgent`. Open urgent Tareas list first.
+             * @enum {string}
+             */
+            priority: "normal" | "urgent";
+            /** @description #12144 «Urgencia clínica»: the SLA of the urgent Tarea a clinical-urgency handoff opened (`source_ref` `clinical_urgency:<conversation id>`); null on every other Tarea. */
+            urgency: {
+                /** @enum {string} */
+                kind: "clinical";
+                /** Format: uuid */
+                conversation_id: string;
+                /** @description false = no clinical escalation team declared: the Tarea went to the whole team, owners and admins were paged. */
+                team_declared: boolean;
+                ack_minutes: number;
+                first_response_minutes: number;
+                /** @description When the handoff opened it. */
+                handed_off_at: string;
+                /** @description `handed_off_at` + `ack_minutes` (wall clock; the pages count only staffed time when coverage is declared). */
+                ack_due_at: string;
+                /** @description `handed_off_at` + `first_response_minutes`; the Tarea’s own `due_on`/`due_time` is this instant in the workspace’s time. */
+                response_due_at: string;
+                /** @description Someone took it, closed it or wrote to the patient (stamped within a minute). */
+                acknowledged_at: string | null;
+                /** @description The first message a person sent the patient after it. */
+                first_response_at: string | null;
+                /** @description When the backup was paged for the missed acknowledgement. */
+                ack_overdue_at: string | null;
+                /** @description When the backup was paged for the missed first response. */
+                response_overdue_at: string | null;
             } | null;
             /** @description Round r2c: the caller may «Tomar» it now (`POST /tasks/{id}/take`): open, nobody took it, the caller holds `tasks:write` and belongs to its group (or holds `tasks_team:read`). */
             can_take: boolean;
@@ -208003,10 +208059,10 @@ export interface operations {
                 "application/json": {
                     reason?: string;
                     /**
-                     * @description Why the conversation goes to a person, from a fixed list: `customer_requested_human`, `needs_human_decision`, `missing_information`, `missing_capability`, `complaint` (also opens a complaint), `outside_scope`, `other`. Omitted: `other`. Carried by the `conversation.handed_off` webhook event.
+                     * @description Why the conversation goes to a person, from a fixed list: `customer_requested_human`, `needs_human_decision`, `missing_information`, `missing_capability`, `complaint` (also opens a complaint), `outside_scope`, `clinical_urgency` (healthcare workspaces only, else 400 `clinical_urgency_not_available`: goes to the declared clinical escalation team with an urgent Tarea; `GET /conversations/handoff-categories` lists what the workspace offers), `other`. Omitted: `other`. Carried by the `conversation.handed_off` webhook event.
                      * @enum {string}
                      */
-                    category?: "customer_requested_human" | "needs_human_decision" | "missing_information" | "missing_capability" | "complaint" | "outside_scope" | "other";
+                    category?: "customer_requested_human" | "needs_human_decision" | "missing_information" | "missing_capability" | "complaint" | "outside_scope" | "clinical_urgency" | "other";
                 };
             };
         };
@@ -272593,6 +272649,96 @@ export interface operations {
             };
         };
     };
+    conversations_handoff_categories_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The categories */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "categories": [
+                     *           {
+                     *             "value": "customer_requested_human",
+                     *             "label": "El cliente pidió hablar con una persona"
+                     *           },
+                     *           {
+                     *             "value": "clinical_urgency",
+                     *             "label": "Urgencia clínica"
+                     *           },
+                     *           {
+                     *             "value": "other",
+                     *             "label": "Otro motivo"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data?: unknown;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     conversation_return_to_ai_create: {
         parameters: {
             query?: never;
@@ -278170,6 +278316,8 @@ export interface operations {
                 group?: "team" | "reception" | "management" | "cashier";
                 /** @description Round r2c: `true` = only the group Tareas nobody took yet (`responsible.user_id` null). */
                 unowned?: boolean | ("true" | "false");
+                /** @description #12144: only Tareas of this priority (`urgent` or `normal`). Omitted: both. */
+                priority?: "normal" | "urgent";
                 /** @description Round r2c: only Tareas about this patient. */
                 clinic_patient_id?: string;
                 /** @description Round r2c: `system` = closed by the platform (cancelled `expired` / `fact_resolved`; use with `status=cancelled` or `any`), `person` = every other closed Tarea. Round r4: `vitrina` = closed by Vitrina because our side answered (`closed_by_vitrina`; done), which `person` no longer lists. No list shows a creation someone undid (`cancel_reason = undone`), in any status. */
@@ -278413,6 +278561,11 @@ export interface operations {
                      * @description Round r2c: narrows a group Tarea to the members of that sucursal (a member with none belongs to all).
                      */
                     location_id?: string | null;
+                    /**
+                     * @description #12144: `normal` (default) or `urgent` (listed first).
+                     * @enum {string}
+                     */
+                    priority?: "normal" | "urgent";
                     /**
                      * Format: uuid
                      * @description Round r2c (capability `patients`): the patient it is about. Without `contact_id`, the patient’s contact is filled when it has one. 400 `patient_not_found`.
@@ -279428,6 +279581,11 @@ export interface operations {
                      * @description Round r2c.
                      */
                     clinic_patient_id?: string | null;
+                    /**
+                     * @description #12144: `normal` or `urgent`.
+                     * @enum {string}
+                     */
+                    priority?: "normal" | "urgent";
                     /** @description Round r4: «Nota», while open; null or empty clears it. */
                     note?: string | null;
                 };
