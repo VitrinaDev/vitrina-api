@@ -383,7 +383,8 @@ export type ErrorCode =
   | 'too_soon'
   | 'return_to_not_allowed'
   | 'agent_notice_nothing_sent'
-  | 'dentalink_plan_choice_invalid';
+  | 'dentalink_plan_choice_invalid'
+  | 'channel_unknown';
 
 export const ERROR_CODES: readonly ErrorCode[] = [
   'VALIDATION_ERROR',
@@ -762,4 +763,5 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'return_to_not_allowed',
   'agent_notice_nothing_sent',
   'dentalink_plan_choice_invalid',
+  'channel_unknown',
 ] as const;
