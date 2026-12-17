@@ -309155,7 +309155,7 @@ export interface operations {
                      *           "left_out": [
                      *             {
                      *               "key": "form",
-                     *               "label": "Llegaron por un formulario",
+                     *               "label": "Llegaron por un formulario o se importaron y Vitrina no les escribió primero",
                      *               "count": 7540
                      *             },
                      *             {
