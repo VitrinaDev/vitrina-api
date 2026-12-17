@@ -44737,6 +44737,24 @@ export interface components {
                 /** @description true (or absent): when someone on the team promises a customer something (to confirm tomorrow, to call today), Vitrina creates the Tarea (a Llamada when the promise is a call) for whoever handles the conversation and moves its day when the promise is repeated with a new one; a promise the AI agent made is suggested under the message instead. When a later message looks like it kept the promise, Vitrina asks the person whether to close the Tarea; it never closes one by itself. false: Vitrina no longer creates or changes those Tareas by itself; it only suggests one under the message, and still asks. Tareas it already made stay open. */
                 enabled?: boolean;
             };
+            /** @description «Quién recibe las tareas» (`default_owner`) and the order of Tareas (`order`). Keys not sent are kept; null clears a key; `tasks: null` clears both. Absent = unchanged behaviour. */
+            tasks?: {
+                /** @description Who an automatic Tarea is for, by case, when no step names a person. A member who is no longer active is skipped and the usual order applies (whoever attends the chat, the Recepción group, the first owner or admin). Every member id must belong to the workspace. null clears both. */
+                default_owner?: {
+                    /**
+                     * Format: uuid
+                     * @description A member id. A Tarea an automation makes about a clinic patient is for that member when no step names a person. null clears it.
+                     */
+                    patient?: string | null;
+                    /** @description `chat_owner`: a Tarea about a lead that came from an ad or Instagram is for whoever attends the chat, else the lead's owner, else the group. Or a member id. null clears it. */
+                    ad_lead?: "chat_owner" | string | null;
+                } | null;
+                /**
+                 * @description `urgency`: Tareas and Llamadas list the urgent flag first, then people waiting for an answer, citas to confirm, second contacts, controls and pending treatments, then the rest. null (default): by day, as before.
+                 * @enum {string|null}
+                 */
+                order?: "urgency" | null;
+            } | null;
             /** @description Keep each customer with their own seller (the Vendedor del cliente). `true`: a new lead or a new unassigned conversation from a customer who already has a seller goes to that member, on any channel, about any car, however long ago they last wrote, before the vehicle's responsible member, the assignment rules, the portal cards, the channel rosters and the rotation (no rotation turn is spent). The customer's seller is the owner of their most recent lead with an owner (open or closed) or, when they have no such lead, the member assigned to their most recently assigned conversation; a member who is no longer active in the workspace is skipped and the normal routing applies. Turning it on moves no existing lead or conversation. `false` / null (default): routing is unchanged. */
             keep_customer_seller?: boolean | null;
             /** @description The physical store can get any catalog product. `true`: the agent's stock search reports every ACTIVE product as available at the store (`available_at_store: true`) whatever its quantities say, except a product marked «Agotado en tienda» (`out_at_store`), which stays out: the mark always wins. Online units, checkout and every stock figure are untouched; the search keeps returning the real online quantity in `in_stock`. `false` / null (default): availability follows the quantities, as before. */
@@ -45069,6 +45087,24 @@ export interface components {
                 /** @description true (or absent): when someone on the team promises a customer something (to confirm tomorrow, to call today), Vitrina creates the Tarea (a Llamada when the promise is a call) for whoever handles the conversation and moves its day when the promise is repeated with a new one; a promise the AI agent made is suggested under the message instead. When a later message looks like it kept the promise, Vitrina asks the person whether to close the Tarea; it never closes one by itself. false: Vitrina no longer creates or changes those Tareas by itself; it only suggests one under the message, and still asks. Tareas it already made stay open. */
                 enabled?: boolean;
             };
+            /** @description «Quién recibe las tareas» (`default_owner`) and the order of Tareas (`order`). Keys not sent are kept; null clears a key; `tasks: null` clears both. Absent = unchanged behaviour. */
+            tasks?: {
+                /** @description Who an automatic Tarea is for, by case, when no step names a person. A member who is no longer active is skipped and the usual order applies (whoever attends the chat, the Recepción group, the first owner or admin). Every member id must belong to the workspace. null clears both. */
+                default_owner?: {
+                    /**
+                     * Format: uuid
+                     * @description A member id. A Tarea an automation makes about a clinic patient is for that member when no step names a person. null clears it.
+                     */
+                    patient?: string | null;
+                    /** @description `chat_owner`: a Tarea about a lead that came from an ad or Instagram is for whoever attends the chat, else the lead's owner, else the group. Or a member id. null clears it. */
+                    ad_lead?: "chat_owner" | string | null;
+                } | null;
+                /**
+                 * @description `urgency`: Tareas and Llamadas list the urgent flag first, then people waiting for an answer, citas to confirm, second contacts, controls and pending treatments, then the rest. null (default): by day, as before.
+                 * @enum {string|null}
+                 */
+                order?: "urgency" | null;
+            } | null;
             /** @description «Identificar por nombre completo» (clinics only): when true and the patient's full name matches exactly ONE ficha that has no RUT, the AI agent treats the patient as identified and may read, confirm, move or cancel their upcoming citas (never their record, history or balances); two or more fichas with that name go to reception, and a valid RUT the patient gives is saved onto that ficha. Default false. */
             clinic_identify_by_unique_name?: boolean;
         };
@@ -60413,6 +60449,8 @@ export interface components {
             } | null;
             /** @description Round r2c: who it is about, for «one row per person»: `p:<patient id>`, else `c:<contact id>`, else `t:<task id>`. */
             person_key: string;
+            /** @description Only on the lists of a workspace that chose the urgency order (`tenant.settings.tasks.order = urgency`): 1 a person waiting for an answer from us, 2 a cita to confirm, 3 a second contact (a plain call someone already tried), 4 a control or pending treatment, 5 the rest and anything not open. Derived from facts of the Tarea, never from text. Absent on every other read. */
+            urgency_rank?: number;
             /** @description Round r2c: `<source>:<uuid>` of the fact a system call was opened from (one open Tarea per source); null for a Tarea a person or an automation made. */
             source_ref: string | null;
             created_by: {
@@ -210902,7 +210940,7 @@ export interface operations {
                             sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
-                            vendor: "healthatom" | "reservo" | null;
+                            vendor: "healthatom" | "reservo" | "consultoriome" | null;
                             live: boolean;
                             /** @enum {string|null} */
                             blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
@@ -211380,7 +211418,7 @@ export interface operations {
                             sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
-                            vendor: "healthatom" | "reservo" | null;
+                            vendor: "healthatom" | "reservo" | "consultoriome" | null;
                             live: boolean;
                             /** @enum {string|null} */
                             blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
@@ -211879,7 +211917,7 @@ export interface operations {
                             sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
-                            vendor: "healthatom" | "reservo" | null;
+                            vendor: "healthatom" | "reservo" | "consultoriome" | null;
                             live: boolean;
                             /** @enum {string|null} */
                             blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
@@ -212263,7 +212301,7 @@ export interface operations {
                             sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
-                            vendor: "healthatom" | "reservo" | null;
+                            vendor: "healthatom" | "reservo" | "consultoriome" | null;
                             live: boolean;
                             /** @enum {string|null} */
                             blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
@@ -212660,7 +212698,7 @@ export interface operations {
                             sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
-                            vendor: "healthatom" | "reservo" | null;
+                            vendor: "healthatom" | "reservo" | "consultoriome" | null;
                             live: boolean;
                             /** @enum {string|null} */
                             blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
@@ -213044,7 +213082,7 @@ export interface operations {
                             sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
-                            vendor: "healthatom" | "reservo" | null;
+                            vendor: "healthatom" | "reservo" | "consultoriome" | null;
                             live: boolean;
                             /** @enum {string|null} */
                             blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
@@ -213428,7 +213466,7 @@ export interface operations {
                             sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
-                            vendor: "healthatom" | "reservo" | null;
+                            vendor: "healthatom" | "reservo" | "consultoriome" | null;
                             live: boolean;
                             /** @enum {string|null} */
                             blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
@@ -213812,7 +213850,7 @@ export interface operations {
                             sender: "vitrina" | "clinic_system" | "both";
                             own_agenda: boolean;
                             /** @enum {string|null} */
-                            vendor: "healthatom" | "reservo" | null;
+                            vendor: "healthatom" | "reservo" | "consultoriome" | null;
                             live: boolean;
                             /** @enum {string|null} */
                             blocked_reason: "no_plan" | "inactive" | "single_sender_not_confirmed" | "vendor_sends_reminders" | "no_rungs" | "no_whatsapp_channel" | "account_unavailable" | "account_not_chosen" | null;
