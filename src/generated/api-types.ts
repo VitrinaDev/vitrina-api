@@ -60749,7 +60749,7 @@ export interface components {
              */
             follow_up_task_id: string | null;
             /** @enum {string} */
-            source: "call_task" | "manual";
+            source: "call_task" | "manual" | "phone_call";
             /**
              * @description `call` (a phone call), `whatsapp_personal` (from the member’s own WhatsApp, outside Vitrina), `in_person`, `other`.
              * @enum {string}
