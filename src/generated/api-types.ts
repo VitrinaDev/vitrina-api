@@ -27211,7 +27211,7 @@ export interface paths {
         };
         /**
          * List Tareas
-         * @description A Tarea is something one member has to do on a day (`due_on`, mandatory) and optionally at a time (`due_time`), both in the workspace’s timezone, optionally about a lead, a contact, a conversation or a car. Kind `call` is a Llamada: it closes only with a Resultado de llamada. Open → done | cancelled; an open Tarea past its day is `overdue`. A member reads and writes their own (responsible for, or created) with `tasks:read` / `tasks:write`; `tasks_team:read` reads and acts on everyone’s. An «Aviso al dueño» (`purpose = owner_notice`, kind `other`, with `appointment_id`) is made and kept by Vitrina when a visit to a car that is with its owner is booked, moved or cancelled; it is never a message to anyone. Its `owner_notice` is resolved at read time; only its day and time may be edited (400 `owner_notice_fixed` for title, kind or what it is about). `scope`: `mine` (default; a closed Tarea is also mine when I closed it) or `all` (403 without `tasks_team:read`). Filters by kind, status (default open), overdue, due range, responsible, the linked lead’s intent (`sell` = Consignaciones), the linked lead / contact / conversation / car, `purpose` (`owner_notice`), `appointment_id` (the visit a notice is about) and the search `q`. Open Tareas come by day; closed ones newest first by `closed_at`, both kinds together when `kind` is omitted (`status=done` is «Cerradas»: cancelled ones are not listed), with `offset` paging and a true `meta.pagination.total`. Each item carries the contact’s name and phone, the car’s name, the lead’s intent and loss reason. Requires `tasks:read`.
+         * @description A Tarea is something one member has to do on a day (`due_on`, mandatory) and optionally at a time (`due_time`), both in the workspace’s timezone, optionally about a lead, a contact, a conversation or a car. Kind `call` is a Llamada: it closes only with a Resultado de llamada. Open → done | cancelled; an open Tarea is `overdue` once its day has passed, or, with an hour, once that minute has passed (a 10:15 Tarea from 10:16). A member reads and writes their own (responsible for, or created) with `tasks:read` / `tasks:write`; `tasks_team:read` reads and acts on everyone’s. An «Aviso al dueño» (`purpose = owner_notice`, kind `other`, with `appointment_id`) is made and kept by Vitrina when a visit to a car that is with its owner is booked, moved or cancelled; it is never a message to anyone. Its `owner_notice` is resolved at read time; only its day and time may be edited (400 `owner_notice_fixed` for title, kind or what it is about). `scope`: `mine` (default; a closed Tarea is also mine when I closed it) or `all` (403 without `tasks_team:read`). Filters by kind, status (default open), overdue, due range, responsible, the linked lead’s intent (`sell` = Consignaciones), the linked lead / contact / conversation / car, `purpose` (`owner_notice`), `appointment_id` (the visit a notice is about) and the search `q`. Open Tareas come by day; closed ones newest first by `closed_at`, both kinds together when `kind` is omitted (`status=done` is «Cerradas»: cancelled ones are not listed), with `offset` paging and a true `meta.pagination.total`. Each item carries the contact’s name and phone, the car’s name, the lead’s intent and loss reason. Requires `tasks:read`.
          */
         get: operations["tasks_list"];
         put?: never;
@@ -27235,7 +27235,7 @@ export interface paths {
         };
         /**
          * The Llamadas badge: my Tareas due today or earlier
-         * @description A Tarea is something one member has to do on a day (`due_on`, mandatory) and optionally at a time (`due_time`), both in the workspace’s timezone, optionally about a lead, a contact, a conversation or a car. Kind `call` is a Llamada: it closes only with a Resultado de llamada. Open → done | cancelled; an open Tarea past its day is `overdue`. A member reads and writes their own (responsible for, or created) with `tasks:read` / `tasks:write`; `tasks_team:read` reads and acts on everyone’s. An «Aviso al dueño» (`purpose = owner_notice`, kind `other`, with `appointment_id`) is made and kept by Vitrina when a visit to a car that is with its owner is booked, moved or cancelled; it is never a message to anyone. Its `owner_notice` is resolved at read time; only its day and time may be edited (400 `owner_notice_fixed` for title, kind or what it is about). The caller’s «Mías» (responsible = the caller, plus the group Tareas nobody took of a group they belong to; whatever the page’s scope) whose day is today or earlier in the workspace’s timezone, by kind: `calls` (kind `call`), `tasks` (kind `other`), `overdue_tasks` (of `tasks`, the ones before today), `people` (the distinct people among those calls) and `total` = `people + tasks`, the number the Llamadas badge shows. Tareas on a later day never count. A credential with no person counts every Tarea. Requires `tasks:read`.
+         * @description A Tarea is something one member has to do on a day (`due_on`, mandatory) and optionally at a time (`due_time`), both in the workspace’s timezone, optionally about a lead, a contact, a conversation or a car. Kind `call` is a Llamada: it closes only with a Resultado de llamada. Open → done | cancelled; an open Tarea is `overdue` once its day has passed, or, with an hour, once that minute has passed (a 10:15 Tarea from 10:16). A member reads and writes their own (responsible for, or created) with `tasks:read` / `tasks:write`; `tasks_team:read` reads and acts on everyone’s. An «Aviso al dueño» (`purpose = owner_notice`, kind `other`, with `appointment_id`) is made and kept by Vitrina when a visit to a car that is with its owner is booked, moved or cancelled; it is never a message to anyone. Its `owner_notice` is resolved at read time; only its day and time may be edited (400 `owner_notice_fixed` for title, kind or what it is about). The caller’s «Mías» (responsible = the caller, plus the group Tareas nobody took of a group they belong to; whatever the page’s scope) whose day is today or earlier in the workspace’s timezone, by kind: `calls` (kind `call`), `tasks` (kind `other`), `overdue_tasks` (of `tasks`, the late ones: day passed, or hour passed today), `people` (the distinct people among those calls) and `total` = `people + tasks`, the number the Llamadas badge shows. Tareas on a later day never count. A credential with no person counts every Tarea. Requires `tasks:read`.
          */
         get: operations["tasks_due_count_list"];
         put?: never;
@@ -27275,7 +27275,7 @@ export interface paths {
         };
         /**
          * The Agenda’s Tareas for a day range
-         * @description A Tarea is something one member has to do on a day (`due_on`, mandatory) and optionally at a time (`due_time`), both in the workspace’s timezone, optionally about a lead, a contact, a conversation or a car. Kind `call` is a Llamada: it closes only with a Resultado de llamada. Open → done | cancelled; an open Tarea past its day is `overdue`. A member reads and writes their own (responsible for, or created) with `tasks:read` / `tasks:write`; `tasks_team:read` reads and acts on everyone’s. An «Aviso al dueño» (`purpose = owner_notice`, kind `other`, with `appointment_id`) is made and kept by Vitrina when a visit to a car that is with its owner is booked, moved or cancelled; it is never a message to anyone. Its `owner_notice` is resolved at read time; only its day and time may be edited (400 `owner_notice_fixed` for title, kind or what it is about). The Tareas the Agenda draws between `from` and `to` (workspace days, inclusive, at most 62 days apart — 400 `range_too_long`). `scope=mine` (default): the caller’s own, both kinds. `scope=all`: also everyone’s Tareas of kind `other` with `tasks_team:read` (without it, the same as `mine`; never a 403). Other people’s calls are never returned. Open and done Tareas on their `due_on`; cancelled never. When today is in the range, every open Tarea due before today is drawn on today instead (`rolled_over`, `overdue_days`, `overdue_from`), never also on its own day; nothing is written. Order: `show_on`, rolled-over first (oldest first), then timed by `due_time`, then day-only by `created_at`. `timed_only=true`: only Tareas with an hour, each on its own day and hour (nothing rolls over); `manual_only=true`: only what an agenda with hours draws one by one (no system Tarea, no automatic call). Each Tarea carries `lanes.professional_ids`, the professionals linked to its responsible (`[]` when none), and `lane` (round CA): the column it goes in, an active professional’s id or `team`. `professional_id`: only that column’s Tareas. `summary=true` adds `meta.summary.days`: per day, the open Tareas drawn (without hour, with hour, rolled over), the done ones, and the PEOPLE to call that day (equal to `GET /tasks/call-list?day=` `counts.day` in the same scope); `items=false` leaves `data` empty (a month of counts). No pagination: the read stops at 2000 (`meta.truncated`). Requires `tasks:read`.
+         * @description A Tarea is something one member has to do on a day (`due_on`, mandatory) and optionally at a time (`due_time`), both in the workspace’s timezone, optionally about a lead, a contact, a conversation or a car. Kind `call` is a Llamada: it closes only with a Resultado de llamada. Open → done | cancelled; an open Tarea is `overdue` once its day has passed, or, with an hour, once that minute has passed (a 10:15 Tarea from 10:16). A member reads and writes their own (responsible for, or created) with `tasks:read` / `tasks:write`; `tasks_team:read` reads and acts on everyone’s. An «Aviso al dueño» (`purpose = owner_notice`, kind `other`, with `appointment_id`) is made and kept by Vitrina when a visit to a car that is with its owner is booked, moved or cancelled; it is never a message to anyone. Its `owner_notice` is resolved at read time; only its day and time may be edited (400 `owner_notice_fixed` for title, kind or what it is about). The Tareas the Agenda draws between `from` and `to` (workspace days, inclusive, at most 62 days apart — 400 `range_too_long`). `scope=mine` (default): the caller’s own, both kinds. `scope=all`: also everyone’s Tareas of kind `other` with `tasks_team:read` (without it, the same as `mine`; never a 403). Other people’s calls are never returned. Open and done Tareas on their `due_on`; cancelled never. When today is in the range, every open Tarea due before today is drawn on today instead (`rolled_over`, `overdue_days`, `overdue_from`), never also on its own day; nothing is written. Order: `show_on`, rolled-over first (oldest first), then timed by `due_time`, then day-only by `created_at`. `timed_only=true`: only Tareas with an hour, each on its own day and hour (nothing rolls over); `manual_only=true`: only what an agenda with hours draws one by one (no system Tarea, no automatic call). Each Tarea carries `lanes.professional_ids`, the professionals linked to its responsible (`[]` when none), and `lane` (round CA): the column it goes in, an active professional’s id or `team`. `professional_id`: only that column’s Tareas. `summary=true` adds `meta.summary.days`: per day, the open Tareas drawn (without hour, with hour, rolled over), the done ones, and the PEOPLE to call that day (equal to `GET /tasks/call-list?day=` `counts.day` in the same scope); `items=false` leaves `data` empty (a month of counts). No pagination: the read stops at 2000 (`meta.truncated`). Requires `tasks:read`.
          */
         get: operations["tasks_agenda_list"];
         put?: never;
@@ -27295,7 +27295,7 @@ export interface paths {
         };
         /**
          * Get a Tarea
-         * @description A Tarea is something one member has to do on a day (`due_on`, mandatory) and optionally at a time (`due_time`), both in the workspace’s timezone, optionally about a lead, a contact, a conversation or a car. Kind `call` is a Llamada: it closes only with a Resultado de llamada. Open → done | cancelled; an open Tarea past its day is `overdue`. A member reads and writes their own (responsible for, or created) with `tasks:read` / `tasks:write`; `tasks_team:read` reads and acts on everyone’s. An «Aviso al dueño» (`purpose = owner_notice`, kind `other`, with `appointment_id`) is made and kept by Vitrina when a visit to a car that is with its owner is booked, moved or cancelled; it is never a message to anyone. Its `owner_notice` is resolved at read time; only its day and time may be edited (400 `owner_notice_fixed` for title, kind or what it is about). Someone else’s Tarea is a 404 without `tasks_team:read`. A call carries its `call` block (round r2c: what it is about, what was tried, the actions). Requires `tasks:read`.
+         * @description A Tarea is something one member has to do on a day (`due_on`, mandatory) and optionally at a time (`due_time`), both in the workspace’s timezone, optionally about a lead, a contact, a conversation or a car. Kind `call` is a Llamada: it closes only with a Resultado de llamada. Open → done | cancelled; an open Tarea is `overdue` once its day has passed, or, with an hour, once that minute has passed (a 10:15 Tarea from 10:16). A member reads and writes their own (responsible for, or created) with `tasks:read` / `tasks:write`; `tasks_team:read` reads and acts on everyone’s. An «Aviso al dueño» (`purpose = owner_notice`, kind `other`, with `appointment_id`) is made and kept by Vitrina when a visit to a car that is with its owner is booked, moved or cancelled; it is never a message to anyone. Its `owner_notice` is resolved at read time; only its day and time may be edited (400 `owner_notice_fixed` for title, kind or what it is about). Someone else’s Tarea is a 404 without `tasks_team:read`. A call carries its `call` block (round r2c: what it is about, what was tried, the actions). Requires `tasks:read`.
          */
         get: operations["task_get"];
         put?: never;
@@ -27444,6 +27444,26 @@ export interface paths {
          * @description «Deshacer» a Resultado de llamada within 10 minutes (`undo_until`): the call gets back its day, time, attempts, status and previous outcome. `interested`: the lead goes back to the lost stage it was on with its previous loss reason and source, and the conversation back to whoever held it. `not_interested`: the lead’s previous loss reason and source. The contact attempt the Resultado wrote is voided (`effects.attempt_voided`). Each effect is reversed only while it still stands as the outcome left it; otherwise it is listed in `effects.not_restored`. One level. Round r2c: a result that changed another record for good (`Aceptó` / `No quiere` of a presupuesto or a Sin hora call) cannot be undone (`undo_until` null, 409 `result_not_reversible`). 409 `nothing_to_undo`, `undo_expired`, `task_changed`. Requires `tasks:write`. Audited.
          */
         post: operations["task_undo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{id}/close-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say how a closed Tarea went
+         * @description After «Hecha» on an ordinary Tarea (kind `other`, not an owner notice): how it went (`result`: `resolved` · `no_answer` · `not_needed`) and an optional `note`, stored on the closed Tarea as `close_result` and `outcome_note`. Each field is optional: absent keeps what is there, `null` clears it. Only while the Tarea is done and on the same close (409 `task_not_done` when it is open, `task_changed` when it was reopened or closed again meanwhile); a call keeps its Resultado (400 `close_result_not_allowed`). 404 for a Tarea the caller may not act on. Reopening clears both. Writes nothing else and starts no automation: another Tarea, a stage move or a loss are their own operations (`POST /tasks`, `PUT /leads/{id}/stage`, `PUT /leads/{id}/lost`). Requires `tasks:write`. Audited (`task.close_result`).
+         */
+        post: operations["task_close_result_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -59993,6 +60013,15 @@ export interface components {
              */
             decided_at: string;
         } | null;
+        /** @description List rows only: the conversation’s open Tareas you may see (the Tareas rule; an expected visit does not count), or `null` when there is none — or you do not hold `tasks:read`. `withTask=true` lists only rows where it is not null. */
+        ConversationTaskMark: {
+            /** @description Open Tareas of this conversation you may see. */
+            open: number;
+            /** @description Of them, the late ones: their day has passed in the workspace’s zone, or their hour when they have one. */
+            late: number;
+            /** @description Of them, marked urgent (`priority = urgent`). */
+            urgent: number;
+        } | null;
         /** @description Non-null ONLY when this conversation cannot carry a reply (a website form, `website`, or a Yapo lead, `yapo`): every send on it answers 409 `CHANNEL_READ_ONLY`, and this names the WhatsApp thread to use instead. Absent on every channel that can reply. */
         ConversationReplyVia: {
             /** @enum {string} */
@@ -60269,6 +60298,30 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /** @description Tareas list (2026-12-17): what the Tarea is about, resolved at read time. In order: its own car (`vehicle_id`, unless deleted) → the car its lead’s seller offered → its lead’s latest live interest (`more` = the lead’s other live ones). A deleted record falls to the next rule. The lead’s parts need `leads:read` and a lead the caller may see; otherwise null. Never required to create or edit a Tarea. Null = nothing to show. */
+        TaskAbout: {
+            /**
+             * @description What the record is: `vehicle` (a stock car, or a car interest typed in), `offered_vehicle` (the car a seller offered), or the lead interest’s own type (`property`, `product`, `service`, `repair_order`, `custom`); a service interest whose topic is a treatment reads `treatment`. Clients draw the kind’s icon.
+             * @enum {string}
+             */
+            kind: "vehicle" | "offered_vehicle" | "property" | "product" | "treatment" | "service" | "repair_order" | "custom";
+            /**
+             * Format: uuid
+             * @description The record’s id; null for an interest typed in with no record.
+             */
+            id: string | null;
+            /** @description What to print: «Kia Sportage 2023», «Ortodoncia»… */
+            label: string;
+            /** @description Workspace-relative page of the record, only when the caller may open it there (today: a stock car, for a seat with `marketplace:read` in a workspace that keeps cars). Null otherwise. */
+            href: string | null;
+            /**
+             * @description `sold`, `reserved` or `unavailable` when the record’s own data says so; null otherwise (available, or unknown).
+             * @enum {string|null}
+             */
+            state: "sold" | "reserved" | "unavailable" | null;
+            /** @description How many OTHER live interests the lead has (rule 3); 0 otherwise. */
+            more: number;
+        } | null;
         /** @description The owner notice, resolved at read time (event, visit time, client, host, car, place, rules summary). Non-null iff `purpose = owner_notice`. */
         OwnerNoticeView: {
             /**
@@ -60466,7 +60519,7 @@ export interface components {
             due_on: string;
             /** @description HH:MM or null (day-only). */
             due_time: string | null;
-            /** @description Open and its day is before today (workspace timezone). */
+            /** @description Late by the one lateness rule: an open Tarea is late once its day has passed, or, when it has an hour, once that minute has passed on its day (workspace timezone; an `expected_visit` never is): a 10:15 Tarea is late from 10:16 that day. */
             overdue: boolean;
             /** @enum {string} */
             status: "open" | "done" | "cancelled";
@@ -60602,12 +60655,24 @@ export interface components {
                 /** @description Its plate, when the offer has one. */
                 patente: string | null;
             } | null;
+            about: components["schemas"]["TaskAbout"];
+            /** @description Tareas list (2026-12-17): the stage of the Tarea’s lead, when the caller may read that lead; null without a lead or without access. */
+            stage: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
             /**
              * @description The general kind of the last Resultado: release 1’s four, plus `resolved` (round r2c: what the call was for got done — Confirmó, Reagendó, Pagó, Aceptó, Avisado). The exact button is `outcome_detail`.
              * @enum {string|null}
              */
             outcome: "interested" | "no_answer" | "call_later" | "not_interested" | "resolved" | null;
             outcome_note: string | null;
+            /**
+             * @description How an ordinary Tarea (kind `other`) went, said by a person after closing it (`POST /tasks/{id}/close-result`): `resolved` («Resuelta»), `no_answer` («No respondió»), `not_needed` («Ya no hace falta»). Null when nobody said, while open, and always on a call (a call keeps its Resultado). Its note is `outcome_note`. Reopening clears both.
+             * @enum {string|null}
+             */
+            close_result: "resolved" | "no_answer" | "not_needed" | null;
             attempts: number;
             lost_lead: boolean;
             /** @enum {string|null} */
@@ -60780,7 +60845,7 @@ export interface components {
             tasks: number;
             /** @description Round r2c: the distinct people (`person_key`) among the due calls. */
             people: number;
-            /** @description Of `tasks`, the ones whose day is before today in the workspace (late); `total` does not change. */
+            /** @description Of `tasks`, the late ones by the one lateness rule: an open Tarea is late once its day has passed, or, when it has an hour, once that minute has passed on its day (workspace timezone; an `expected_visit` never is); `total` does not change. */
             overdue_tasks: number;
             /** @description `people + tasks`: the badge (round r2c: it counts people to call, not calls). */
             total: number;
@@ -60863,6 +60928,15 @@ export interface components {
                 id: string;
                 reason: string;
             }[];
+        };
+        TaskCloseResultBody: {
+            /**
+             * @description `resolved` («Resuelta»), `no_answer` («No respondió»), `not_needed` («Ya no hace falta»). `null` clears it; absent keeps what is there.
+             * @enum {string|null}
+             */
+            result?: "resolved" | "no_answer" | "not_needed" | null;
+            /** @description An optional note on this close (stored as `outcome_note`). Blank or `null` clears it; absent keeps what is there. */
+            note?: string | null;
         };
         ContactAttempt: {
             /** Format: uuid */
@@ -268516,6 +268590,8 @@ export interface operations {
                 aiReplied?: boolean | null;
                 fromAd?: boolean | null;
                 fromCampaign?: boolean | null;
+                /** @description «Con tarea»: only conversations with at least one open Tarea linked to them that you may see — the same rule as Tareas: with `tasks_team:read` every one; otherwise the ones you are responsible for, created or wrote the promise of, and the group Tareas nobody took of a group you belong to. An expected visit does not count. Needs `tasks:read` (403 `tasks_read_required`). Every row of every list carries `task_mark` either way. */
+                withTask?: boolean | null;
                 /** @description true: only conversations where a customer is waiting on a human («Esperando respuesta»), team-wide. Waiting = open or pending, not filtered, on a channel you can reply in, and either an AI handoff nobody on the team has answered yet (a reply from ANY teammate clears it, including WhatsApp Business / Instagram app replies; a silent «Visita acordada» notice needs no answer) or a human-handled thread whose last message is the customer’s; waits older than 7 days are left out; and what the customer wrote still asks for a reply: a thread whose newest unanswered customer message was judged, with high confidence, as the customer closing the chat («ok», «gracias», 👍 after we answered) or owing nothing, a customer who paid (a transfer receipt after our bank details) or is at the store («llegué», «voy subiendo»), or a follow-up we promised for a later day that is not due yet, is left out (any other open promise of ours always stays); a customer who announced a store visit («mañana paso», «el martes voy») waits through that day and is left out once it is over with nothing newer from them (`visit_passed`: a «Recordatorio acordado» to check whether they came falls due the next morning). `closed`: exactly those left-out threads, still live (not resolved) — `waiting_state` says why (`closed_by_customer` | `nothing_owed` | `paid_or_in_store` | `promised_later` | `visit_passed`), `waiting_due_at` when a promised follow-up or the visit reminder falls due. Each row carries `waiting_since`, `waiting_state`, `waiting_due_at` and `waiting_subject_id` (the message, or handoff event, the wait is about — `POST /conversations/{id}/no-reply-needed` takes it as `subject_id`). Pair with `sort=wait` for the queue order. Conversations matching a workspace inbox view with «Sacar de Esperando respuesta» (`exclude_from_waiting`) are left out of `waiting=true` (and of the `waiting` count) unless the request names that view with `viewId`; they keep their `waiting_since`. An urgent (`handoff_urgent`) thread is never left out. */
                 waiting?: boolean | "closed" | null;
                 /** @description Only with `waiting=true` (any other `waiting` is a 400): keep the waiting conversations assigned to you or to nobody, so the list holds exactly `waitingMine + waitingUnassigned` of the counts. The member comes from your credential; with an API key (no member behind it) only the unassigned ones remain. Visibility and `exclude_from_waiting` views apply as for `waiting=true`. */
@@ -268857,6 +268933,7 @@ export interface operations {
                             complaint?: components["schemas"]["ConversationComplaint"];
                             campaign_origin?: components["schemas"]["ConversationCampaignOrigin"];
                             qualification?: components["schemas"]["LeadQualification"];
+                            task_mark?: components["schemas"]["ConversationTaskMark"];
                         }[];
                         meta?: {
                             [key: string]: unknown;
@@ -269380,6 +269457,7 @@ export interface operations {
                             complaint?: components["schemas"]["ConversationComplaint"];
                             campaign_origin?: components["schemas"]["ConversationCampaignOrigin"];
                             qualification?: components["schemas"]["LeadQualification"];
+                            task_mark?: components["schemas"]["ConversationTaskMark"];
                             reply_via?: components["schemas"]["ConversationReplyVia"];
                         };
                         meta?: {
@@ -278883,7 +278961,7 @@ export interface operations {
                 kind?: "call" | "other" | "expected_visit";
                 /** @description Default `open`. `any` = every status. */
                 status?: "open" | "done" | "cancelled" | "any";
-                /** @description `true`: only open Tareas whose day is before today in the workspace’s timezone. */
+                /** @description `true`: only the late Tareas, by the one lateness rule: an open Tarea is late once its day has passed, or, when it has an hour, once that minute has passed on its day (workspace timezone; an `expected_visit` never is). */
                 overdue?: boolean | ("true" | "false");
                 /** @description Inclusive, workspace day. */
                 due_from?: string;
@@ -278925,7 +279003,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The page of Tareas (meta.pagination: total, limit, offset) */
+            /** @description The page of Tareas (meta.pagination: total, limit, offset; meta.about_column: the «what it is about» column, or null) */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -278974,6 +279052,18 @@ export interface operations {
                      *           "vehicle": {
                      *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *             "name": "Toyota RAV4 2021"
+                     *           },
+                     *           "about": {
+                     *             "kind": "vehicle",
+                     *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "label": "Toyota RAV4 2021",
+                     *             "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "state": null,
+                     *             "more": 0
+                     *           },
+                     *           "stage": {
+                     *             "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *             "name": "Perdido"
                      *           },
                      *           "outcome": null,
                      *           "outcome_note": null,
@@ -279050,11 +279140,43 @@ export interface operations {
                      *           "created_at": "2026-12-04T13:05:00.000Z",
                      *           "updated_at": "2026-12-04T13:05:00.000Z"
                      *         }
-                     *       ]
+                     *       ],
+                     *       "meta": {
+                     *         "pagination": {
+                     *           "total": 1,
+                     *           "limit": 200,
+                     *           "offset": 0
+                     *         },
+                     *         "about_column": {
+                     *           "key": "vehicle",
+                     *           "word": "Vehículo",
+                     *           "kinds": [
+                     *             "vehicle"
+                     *           ]
+                     *         }
+                     *       }
                      *     }
                      */
                     "application/json": {
                         data: components["schemas"]["Task"][];
+                        meta: {
+                            pagination: {
+                                total: number;
+                                limit: number;
+                                offset: number;
+                            };
+                            /** @description The «what it is about» column: from what the workspace keeps a catalogue of (capabilities and its own rows) plus the kinds this page’s Tareas carry. Null = the workspace has no catalogue and no Tarea on the page is about anything: draw no column. Filter the page on the client so it stays put. */
+                            about_column: {
+                                /**
+                                 * @description The title, translated by key: one noun, or `interest` (neutral) when several kinds meet.
+                                 * @enum {string}
+                                 */
+                                key: "vehicle" | "property" | "product" | "treatment" | "service" | "interest";
+                                /** @description es-CL fallback for `key`. */
+                                word: string;
+                                kinds: ("vehicle" | "offered_vehicle" | "property" | "product" | "treatment" | "service" | "repair_order" | "custom")[];
+                            } | null;
+                        };
                     };
                 };
             };
@@ -279247,6 +279369,18 @@ export interface operations {
                      *         "vehicle": {
                      *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *           "name": "Chery Tiggo 7 Pro 2019"
+                     *         },
+                     *         "about": {
+                     *           "kind": "vehicle",
+                     *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "label": "Toyota RAV4 2021",
+                     *           "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "state": null,
+                     *           "more": 0
+                     *         },
+                     *         "stage": {
+                     *           "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *           "name": "Perdido"
                      *         },
                      *         "outcome": null,
                      *         "outcome_note": null,
@@ -279671,6 +279805,18 @@ export interface operations {
                      *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *             "name": "Toyota RAV4 2021"
                      *           },
+                     *           "about": {
+                     *             "kind": "vehicle",
+                     *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "label": "Toyota RAV4 2021",
+                     *             "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "state": null,
+                     *             "more": 0
+                     *           },
+                     *           "stage": {
+                     *             "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *             "name": "Perdido"
+                     *           },
                      *           "outcome": null,
                      *           "outcome_note": null,
                      *           "attempts": 0,
@@ -279797,6 +279943,18 @@ export interface operations {
                      *           "vehicle": {
                      *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *             "name": "Toyota RAV4 2021"
+                     *           },
+                     *           "about": {
+                     *             "kind": "vehicle",
+                     *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "label": "Toyota RAV4 2021",
+                     *             "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "state": null,
+                     *             "more": 0
+                     *           },
+                     *           "stage": {
+                     *             "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *             "name": "Perdido"
                      *           },
                      *           "outcome": null,
                      *           "outcome_note": null,
@@ -279979,6 +280137,18 @@ export interface operations {
                      *         "vehicle": {
                      *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *           "name": "Toyota RAV4 2021"
+                     *         },
+                     *         "about": {
+                     *           "kind": "vehicle",
+                     *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "label": "Toyota RAV4 2021",
+                     *           "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "state": null,
+                     *           "more": 0
+                     *         },
+                     *         "stage": {
+                     *           "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *           "name": "Perdido"
                      *         },
                      *         "outcome": null,
                      *         "outcome_note": null,
@@ -280234,6 +280404,18 @@ export interface operations {
                      *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *           "name": "Toyota RAV4 2021"
                      *         },
+                     *         "about": {
+                     *           "kind": "vehicle",
+                     *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "label": "Toyota RAV4 2021",
+                     *           "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "state": null,
+                     *           "more": 0
+                     *         },
+                     *         "stage": {
+                     *           "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *           "name": "Perdido"
+                     *         },
                      *         "outcome": null,
                      *         "outcome_note": null,
                      *         "attempts": 0,
@@ -280460,6 +280642,18 @@ export interface operations {
                      *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *           "name": "Toyota RAV4 2021"
                      *         },
+                     *         "about": {
+                     *           "kind": "vehicle",
+                     *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "label": "Toyota RAV4 2021",
+                     *           "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "state": null,
+                     *           "more": 0
+                     *         },
+                     *         "stage": {
+                     *           "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *           "name": "Perdido"
+                     *         },
                      *         "outcome": null,
                      *         "outcome_note": null,
                      *         "attempts": 0,
@@ -280664,6 +280858,18 @@ export interface operations {
                      *         "vehicle": {
                      *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *           "name": "Toyota RAV4 2021"
+                     *         },
+                     *         "about": {
+                     *           "kind": "vehicle",
+                     *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "label": "Toyota RAV4 2021",
+                     *           "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "state": null,
+                     *           "more": 0
+                     *         },
+                     *         "stage": {
+                     *           "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *           "name": "Perdido"
                      *         },
                      *         "outcome": null,
                      *         "outcome_note": null,
@@ -280979,6 +281185,18 @@ export interface operations {
                      *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *             "name": "Toyota RAV4 2021"
                      *           },
+                     *           "about": {
+                     *             "kind": "vehicle",
+                     *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "label": "Toyota RAV4 2021",
+                     *             "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "state": null,
+                     *             "more": 0
+                     *           },
+                     *           "stage": {
+                     *             "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *             "name": "Perdido"
+                     *           },
                      *           "outcome": "interested",
                      *           "outcome_note": "Viene el sábado a verlo.",
                      *           "attempts": 1,
@@ -281191,6 +281409,18 @@ export interface operations {
                      *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *           "name": "Toyota RAV4 2021"
                      *         },
+                     *         "about": {
+                     *           "kind": "vehicle",
+                     *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "label": "Toyota RAV4 2021",
+                     *           "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "state": null,
+                     *           "more": 0
+                     *         },
+                     *         "stage": {
+                     *           "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *           "name": "Perdido"
+                     *         },
                      *         "outcome": null,
                      *         "outcome_note": null,
                      *         "attempts": 0,
@@ -281356,6 +281586,18 @@ export interface operations {
                      *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *           "name": "Toyota RAV4 2021"
                      *         },
+                     *         "about": {
+                     *           "kind": "vehicle",
+                     *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "label": "Toyota RAV4 2021",
+                     *           "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "state": null,
+                     *           "more": 0
+                     *         },
+                     *         "stage": {
+                     *           "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *           "name": "Perdido"
+                     *         },
                      *         "outcome": null,
                      *         "outcome_note": null,
                      *         "attempts": 0,
@@ -281519,6 +281761,18 @@ export interface operations {
                      *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *             "name": "Toyota RAV4 2021"
                      *           },
+                     *           "about": {
+                     *             "kind": "vehicle",
+                     *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "label": "Toyota RAV4 2021",
+                     *             "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "state": null,
+                     *             "more": 0
+                     *           },
+                     *           "stage": {
+                     *             "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *             "name": "Perdido"
+                     *           },
                      *           "outcome": null,
                      *           "outcome_note": null,
                      *           "attempts": 0,
@@ -281624,6 +281878,230 @@ export interface operations {
                                 not_restored: string[];
                             };
                         };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    task_close_result_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "result": "resolved",
+                 *       "note": "Las recibió y pagará el viernes."
+                 *     }
+                 */
+                "application/json": components["schemas"]["TaskCloseResultBody"];
+            };
+        };
+        responses: {
+            /** @description The Tarea */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "0193f2a1-7c4e-7a10-9b2d-3f6c1e8a4b21",
+                     *         "kind": "other",
+                     *         "title": "Enviar las formas de pago",
+                     *         "due_on": "2026-12-07",
+                     *         "due_time": "10:30",
+                     *         "overdue": false,
+                     *         "status": "done",
+                     *         "responsible": {
+                     *           "user_id": "5b0e6c1a-2f3d-4e8b-9a71-c2d4e6f80a13",
+                     *           "name": "Camila Soto"
+                     *         },
+                     *         "group": null,
+                     *         "can_take": false,
+                     *         "patient": null,
+                     *         "person_key": "c:0193f19c-2b88-7f10-a3c4-1d2e3f4a5b60",
+                     *         "source_ref": null,
+                     *         "created_by": {
+                     *           "kind": "automation",
+                     *           "user_id": null,
+                     *           "workflow_id": "0193a7b2-1c3d-7e4f-8a9b-0c1d2e3f4a5b",
+                     *           "ai_agent_id": null
+                     *         },
+                     *         "lead": {
+                     *           "id": "0193f19c-2b8a-7d44-8e01-6a9b3c5d7e02",
+                     *           "display_id": "L-1042",
+                     *           "intent": "buy",
+                     *           "status": "lost",
+                     *           "lost_reason": "price",
+                     *           "lost_reason_source": "ai"
+                     *         },
+                     *         "contact": {
+                     *           "id": "0193f19c-2b88-7f10-a3c4-1d2e3f4a5b60",
+                     *           "name": "Rodrigo Pérez",
+                     *           "phone": "+56912345678"
+                     *         },
+                     *         "conversation_id": "0193f19c-2b90-7c21-b5d6-7e8f9a0b1c2d",
+                     *         "vehicle": {
+                     *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "name": "Toyota RAV4 2021"
+                     *         },
+                     *         "about": {
+                     *           "kind": "vehicle",
+                     *           "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "label": "Toyota RAV4 2021",
+                     *           "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *           "state": null,
+                     *           "more": 0
+                     *         },
+                     *         "stage": {
+                     *           "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *           "name": "Perdido"
+                     *         },
+                     *         "outcome": null,
+                     *         "outcome_note": "Las recibió y pagará el viernes.",
+                     *         "attempts": 0,
+                     *         "lost_lead": true,
+                     *         "loss_reason": "price",
+                     *         "suggestion": "Cuéntale que el RAV4 sigue disponible y que podemos revisar el precio con un pie mayor.",
+                     *         "loss_summary": "Le pareció caro el RAV4 frente a otra automotora.",
+                     *         "outcome_at": null,
+                     *         "outcome_by_user_id": null,
+                     *         "outcome_by": null,
+                     *         "undo_until": null,
+                     *         "closed_at": null,
+                     *         "closed_by_user_id": null,
+                     *         "closed_by": null,
+                     *         "cancel_reason": null,
+                     *         "purpose": null,
+                     *         "appointment_id": null,
+                     *         "owner_notice": null,
+                     *         "can_reopen": false,
+                     *         "can_delete": false,
+                     *         "reason": {
+                     *           "key": "lead_lost",
+                     *           "word": "Lead perdido"
+                     *         },
+                     *         "results": [
+                     *           {
+                     *             "key": "interested",
+                     *             "word": "Contestó y sigue interesado",
+                     *             "kind": "interested",
+                     *             "asks": null,
+                     *             "primary": true
+                     *           },
+                     *           {
+                     *             "key": "no_answer",
+                     *             "word": "No contestó",
+                     *             "kind": "no_answer",
+                     *             "asks": null,
+                     *             "primary": false
+                     *           },
+                     *           {
+                     *             "key": "call_later",
+                     *             "word": "Llamar otro día",
+                     *             "kind": "call_later",
+                     *             "asks": "date",
+                     *             "primary": false
+                     *           },
+                     *           {
+                     *             "key": "not_interested",
+                     *             "word": "No le interesa",
+                     *             "kind": "not_interested",
+                     *             "asks": null,
+                     *             "primary": false
+                     *           },
+                     *           {
+                     *             "key": "handled",
+                     *             "word": "Ya está resuelto",
+                     *             "kind": "resolved",
+                     *             "asks": null,
+                     *             "primary": false
+                     *           }
+                     *         ],
+                     *         "outcome_detail": null,
+                     *         "outcome_data": null,
+                     *         "expires_at": null,
+                     *         "closed_by_system": null,
+                     *         "call": null,
+                     *         "source": null,
+                     *         "origin": null,
+                     *         "note": null,
+                     *         "closed_by_vitrina": null,
+                     *         "revert": null,
+                     *         "close_question": null,
+                     *         "created_at": "2026-12-04T13:05:00.000Z",
+                     *         "updated_at": "2026-12-04T13:05:00.000Z",
+                     *         "close_result": "resolved"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["Task"];
                     };
                 };
             };
@@ -281946,6 +282424,18 @@ export interface operations {
                      *           "vehicle": {
                      *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *             "name": "Toyota RAV4 2021"
+                     *           },
+                     *           "about": {
+                     *             "kind": "vehicle",
+                     *             "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "label": "Toyota RAV4 2021",
+                     *             "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *             "state": null,
+                     *             "more": 0
+                     *           },
+                     *           "stage": {
+                     *             "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *             "name": "Perdido"
                      *           },
                      *           "outcome": null,
                      *           "outcome_note": null,
@@ -282364,6 +282854,18 @@ export interface operations {
                      *                 "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *                 "name": "Toyota RAV4 2021"
                      *               },
+                     *               "about": {
+                     *                 "kind": "vehicle",
+                     *                 "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *                 "label": "Toyota RAV4 2021",
+                     *                 "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *                 "state": null,
+                     *                 "more": 0
+                     *               },
+                     *               "stage": {
+                     *                 "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *                 "name": "Perdido"
+                     *               },
                      *               "outcome": null,
                      *               "outcome_note": null,
                      *               "attempts": 0,
@@ -282543,6 +283045,18 @@ export interface operations {
                      *               "vehicle": {
                      *                 "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
                      *                 "name": "Toyota RAV4 2021"
+                     *               },
+                     *               "about": {
+                     *                 "kind": "vehicle",
+                     *                 "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *                 "label": "Toyota RAV4 2021",
+                     *                 "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                     *                 "state": null,
+                     *                 "more": 0
+                     *               },
+                     *               "stage": {
+                     *                 "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                     *                 "name": "Perdido"
                      *               },
                      *               "outcome": null,
                      *               "outcome_note": null,
