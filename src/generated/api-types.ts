@@ -41814,7 +41814,7 @@ export interface paths {
         put?: never;
         /**
          * Retire a source
-         * @description **A once-per-source, admin-level decommission — not a casual button.** It severs the workspace’s stock from an integration for good, and it is what `DELETE /marketplaces/{id}` refuses to let you skip: deleting a marketplace account that still originates vehicles is blocked precisely so this runs first.
+         * @description **A once-per-source, admin-level decommission — not a casual button.** It severs the workspace’s stock from an integration for good, and it is the step to run before `DELETE /marketplaces/{id}` when hidden vehicles should be revived. A delete with `hand_over_vehicles=true` does the same handoff and revives none.
          *
          *     `revive` is the dealer’s decision from the review list — the vehicle ids to keep. **Everything not named stays hidden.** Up to 200 ids, and omitting the field revives nothing. Read the report and decide deliberately; there is no un-retire endpoint. Scope: `stock_retirement:write`. Automotive-vertical only: a workspace on another vertical gets 403 here however its scopes are set.
          */
