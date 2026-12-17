@@ -30343,7 +30343,7 @@ export interface paths {
         };
         /**
          * Human agent performance
-         * @description Per-human-agent throughput and response times. `/insights/ai-agents` is the machine-side counterpart; the two are not comparable row for row, because a human is assigned a conversation and an AI agent runs turns within one. `contacts_logged` («Contactos registrados») counts the contacts the member made OUTSIDE the inbox in the window — call Resultados and «Registrar contacto», voided ones excluded — split by channel in `contacts_by_channel`; response-time figures never count them. A member who only logged contacts appears with zero conversation metrics.
+         * @description Per-human-agent throughput and response times. First response counts people only: per conversation, the time from when a person took the chat (the later of the customer's first message and the first handoff or assignment; a reply before that counts 0) to the first message a person on the team wrote. A message typed in Vitrina is credited to its author; one typed on the WhatsApp Business phone app to the chat's owner at that moment (nobody when it had none). AI, API-key and system messages and automated sends never count. `median_first_response_seconds` is the median over replies within 7 days of that start (null when the agent has none), over `first_response_samples` replies: returned raw; the app shows it only from 5 samples up («sin muestra suficiente» below). `no_human_reply_count` («sin respuesta humana») counts the agent's own chats no person answered within 7 days, or ever, which never enter the median; both still count in `conversations`. `avg_first_response_seconds` is deprecated: kept for older clients, it is now the people-only average (late replies included, 0 when none), never the AI-inclusive figure. The conversation-level first-response time of the other reports still counts the AI's reply. `/insights/ai-agents` is the machine-side counterpart; the two are not comparable row for row, because a human is assigned a conversation and an AI agent runs turns within one. `contacts_logged` («Contactos registrados») counts the contacts the member made OUTSIDE the inbox in the window — call Resultados and «Registrar contacto», voided ones excluded — split by channel in `contacts_by_channel`; response-time figures never count them. A member who only logged contacts appears with zero conversation metrics.
          */
         get: operations["insights_agents_list"];
         put?: never;
@@ -316532,6 +316532,9 @@ export interface operations {
                      *           "avg_resolution_seconds": 9891.67,
                      *           "avg_customer_wait_seconds": 733.76,
                      *           "resolutions": 4,
+                     *           "median_first_response_seconds": 412,
+                     *           "first_response_samples": 3,
+                     *           "no_human_reply_count": 1,
                      *           "contacts_logged": 3,
                      *           "contacts_by_channel": {
                      *             "call": 2,
