@@ -44852,6 +44852,15 @@ export interface components {
                 agency_fee?: number | null;
                 /** @description The day of the month the agency bills from (1–28): the Informe offers a «Ciclo de la agencia» period from it. Absent/`null` = none. */
                 agency_billing_day?: number | null;
+                /** @description A clinic linked to its agency's attribution profile reports its mirrored payments and accepted plans into it. Absent/`null`/`false` = off (the default). */
+                linked_profile_money?: boolean | null;
+                /**
+                 * Format: date-time
+                 * @description Server-stamped when `linked_profile_money` went on: a payment mirrored before it never reaches the agency’s Meta rules.
+                 */
+                linked_profile_money_since?: string | null;
+                /** @description Who switched it on: the member’s user id, or the API key id. */
+                linked_profile_money_by?: string | null;
             };
             /** @description The stored tenant voice (brand name + tú/usted) customer-facing WhatsApp templates are written in; absent until set. */
             voice?: {
@@ -44967,7 +44976,7 @@ export interface components {
                 /** @description The catalogue models this list prices (exact model names). Empty or absent = a list with no model. */
                 models?: string[];
             }[] | null;
-            /** @description Vitrina Ads workspace choices. `tag_choice`: how the «Instalar el tag» step was answered — `site` (the tag goes on the workspace's website, pasted or through Google Tag Manager) or `no_site` (no website; step skipped on purpose); `null` clears it. `goal`: the monthly goal the Ads hero measures pace against (`{kind, target, period:'month'}`; `null` clears it — `PUT /ads/goal` is the dedicated door). `dismissed_actions`: `{ [action id]: until ISO }` merged onto the stored map (`null` removes an id; expired entries are pruned). `specialty_map`: which specialty (and professionals, entry-visit length and price) each campaign / ad set / ad books — the agenda-capacity check behind «Pausar» / «Subir» reads it before the name match; replaces the stored list whole (`null` clears it). `agency_billing_day`: the day of the month the workspace's agency bills from (1–28), which gives the Informe its «Ciclo de la agencia» period (from that day to the day before, a month later); `null` clears it. Merged into the stored `ads` object; the server stamps `tag_choice_at` / `goal_at` / `goal_by` on every write, and `GET /tenant/settings` returns them under `ads`. */
+            /** @description Vitrina Ads workspace choices. `tag_choice`: how the «Instalar el tag» step was answered — `site` (the tag goes on the workspace's website, pasted or through Google Tag Manager) or `no_site` (no website; step skipped on purpose); `null` clears it. `goal`: the monthly goal the Ads hero measures pace against (`{kind, target, period:'month'}`; `null` clears it — `PUT /ads/goal` is the dedicated door). `dismissed_actions`: `{ [action id]: until ISO }` merged onto the stored map (`null` removes an id; expired entries are pruned). `specialty_map`: which specialty (and professionals, entry-visit length and price) each campaign / ad set / ad books — the agenda-capacity check behind «Pausar» / «Subir» reads it before the name match; replaces the stored list whole (`null` clears it). `agency_billing_day`: the day of the month the workspace's agency bills from (1–28), which gives the Informe its «Ciclo de la agencia» period (from that day to the day before, a month later); `null` clears it. `linked_profile_money`: for a clinic linked to its agency's attribution profile whose clinic software is mirrored (Dentalink or Medilink), `true` reports its payments and accepted plans into the agency's profile; only payments received from the release day on and mirrored after it was switched on may reach the agency's Meta rules (the server stamps `linked_profile_money_since`), accepted plans and older payments are counted in the attribution engine only. Off by default; `false` switches it off. Merged into the stored `ads` object; the server stamps `tag_choice_at` / `goal_at` / `goal_by` on every write, and `GET /tenant/settings` returns them under `ads`. */
             ads?: {
                 /** @enum {string|null} */
                 tag_choice?: "site" | "no_site" | null;
@@ -45002,6 +45011,7 @@ export interface components {
                 }[] | null;
                 agency_fee?: number | null;
                 agency_billing_day?: number | null;
+                linked_profile_money?: boolean;
             };
             voice?: {
                 /** @description Brand name templates say literally ("te escribimos de Automec"). Absent = the workspace name. */
