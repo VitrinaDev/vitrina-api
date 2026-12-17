@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.79.0",
+    "version": "24.79.4",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -15426,6 +15426,66 @@
           "cost_per"
         ]
       },
+      "AdsReportCurrency": {
+        "type": "object",
+        "properties": {
+          "spend": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 4217 code of the ad account: what `spend`, `funnel_spend`, `reconciliation.overview_spend` and every cost are in. `null` = unknown (no connected Meta Ads account)."
+          },
+          "cash": {
+            "type": "string",
+            "description": "ISO 4217 code of the workspace: what `cash`, `collected`, `accepted_value`, the patient return and `quote_accepted_value` are in."
+          }
+        },
+        "required": [
+          "spend",
+          "cash"
+        ],
+        "description": "The spend’s and the cash’s currencies. Absent on the sample (the workspace’s currency)."
+      },
+      "AdsRatioGap": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "currency_mismatch",
+              "spend_currency_unknown"
+            ],
+            "description": "`currency_mismatch`: the ad account bills in another currency than the workspace collects in. `spend_currency_unknown`: there is spend but the ad account’s currency is not known."
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "spend_currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "cash_currency": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "spend_currency",
+              "cash_currency"
+            ]
+          }
+        },
+        "required": [
+          "reason",
+          "details"
+        ],
+        "description": "Why every figure that divides by the spend or sets it against the cash is `null` (Retorno, cost per step, cost per conversation, the steps’ `cost_per` and `ratio`). `null` = they are computed."
+      },
       "AdsPortfolioClinic": {
         "type": "object",
         "properties": {
@@ -15787,6 +15847,12 @@
                 ],
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                 "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
+              },
+              "currency": {
+                "$ref": "#/components/schemas/AdsReportCurrency"
+              },
+              "ratios_unavailable": {
+                "$ref": "#/components/schemas/AdsRatioGap"
               }
             },
             "required": [
@@ -15910,6 +15976,380 @@
           "read_at",
           "clinic",
           "step_sources"
+        ]
+      },
+      "AdsPortfolioCurrencyTotal": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsReportCurrency"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The spend’s and the cash’s currencies every clinic of the group states; `null` = clinics read before currencies were stated (unknown)."
+              }
+            ]
+          },
+          "counted": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "How many clinics this total adds up."
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "spend": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "funnel": {
+                "type": "object",
+                "properties": {
+                  "conversations": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "replied": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "appointments": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "confirmed": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "description": "«Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`)."
+                  },
+                  "attended": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "closes": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "description": "«Aceptaron presupuesto» at a clinic (a closed sale elsewhere): the conversations with an accepted presupuesto / closed sale recorded against them."
+                  },
+                  "quote_accepted_value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "A clinic's «Aceptaron presupuesto» value: the recorded value of the `closes` (CLP, pipeline, never cash), from the same conversations, so ads add up to their ad set and campaign. `null` outside clinics (every other family reads `accepted_value`), or when unknown or not measured."
+                  },
+                  "treatment_started": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "description": "«Iniciaron tratamiento»: people whose first payment or first performed prestación in the clinic software (whichever came first, once per person, ever) is credited to these conversations (their latest ad conversation started on or before that day). `null` = not measured (no clinic software) or unknown, never 0."
+                  }
+                },
+                "required": [
+                  "conversations",
+                  "replied",
+                  "appointments",
+                  "confirmed",
+                  "attended",
+                  "closes"
+                ],
+                "description": "Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0."
+              },
+              "cost_per": {
+                "type": "object",
+                "properties": {
+                  "conversation": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "appointment": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "confirmed": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "attended": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "close": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "treatment_started": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Spend ÷ `treatment_started`; `null` = none or unknown."
+                  },
+                  "paying_patient": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid."
+                  }
+                },
+                "required": [
+                  "conversation",
+                  "appointment",
+                  "confirmed",
+                  "attended",
+                  "close"
+                ]
+              },
+              "cash": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Payments credited to the entity (CLP). Cash only."
+              },
+              "return": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "cash ÷ spend. `null` when no payment was recorded in the period (see `cash_recorded`) — the return is unknown then, never 0×."
+              },
+              "accepted_value": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The recorded value of the accepted presupuestos / closed sales of the conversations the entity opened (CLP) — pipeline, never cash. `null` = unknown."
+              },
+              "accepted_count": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "How many accepted presupuestos / closed sales `accepted_value` is. Totals and campaign rows: the engine-credited list Resumen sums."
+              },
+              "diagnosed": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "D60 · «Con diagnóstico»: people whose conversation the entity opened and who got a presupuesto presented. Absent = unknown."
+              },
+              "accepted_return": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "`accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend."
+              },
+              "patient_return": {
+                "$ref": "#/components/schemas/AdsPatientReturn"
+              },
+              "ad_set_patient_return": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AdsPatientReturn"
+                  },
+                  {
+                    "description": "Ad-set rows only: the same counted payments summed over the ad set’s ads, each person once (`patient_return` stays unset on ad sets, and their `cash` / `return` keep their meaning). `null` = unknown, or payments not connected (as `patient_return`)."
+                  }
+                ]
+              },
+              "collected": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "software": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Of `amount`, recorded by the clinic software."
+                  },
+                  "bank": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once."
+                  }
+                },
+                "required": [
+                  "amount",
+                  "software",
+                  "bank"
+                ],
+                "description": "«Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets."
+              },
+              "collected_return": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "«Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio."
+              },
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "conversations_started": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "cost_per_conversation": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "conversations_started",
+                  "cost_per_conversation"
+                ],
+                "description": "Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s."
+              },
+              "funnel_spend": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The spend the funnel costs divide (the funnel window’s own). `null` = unknown."
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AdsFunnelStepValue"
+                },
+                "description": "Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one; `qualified` («Contacto calificado») is a clinic’s: each person once, at the first qualifying-form verdict or entry into a stage whose outcome is `qualified`. A step the workspace cannot measure yet is all `null` («—»), never 0."
+              },
+              "ghl_steps": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "booked": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "attended": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "quote_accepted": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "treatment_started": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "quote_value": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "booked",
+                  "attended",
+                  "quote_accepted",
+                  "treatment_started",
+                  "quote_value"
+                ]
+              },
+              "maturing": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people."
+              },
+              "matures_on": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
+              },
+              "currency": {
+                "$ref": "#/components/schemas/AdsReportCurrency"
+              },
+              "ratios_unavailable": {
+                "$ref": "#/components/schemas/AdsRatioGap"
+              }
+            },
+            "required": [
+              "spend",
+              "funnel",
+              "cost_per",
+              "cash",
+              "return",
+              "meta"
+            ],
+            "description": "The sum over these clinics, by the same rules as `totals`. A group whose spend and cash currencies differ has every spend ratio `null` (`totals.ratios_unavailable`)."
+          }
+        },
+        "required": [
+          "currency",
+          "counted",
+          "totals"
         ]
       },
       "AdsPortfolio": {
@@ -16266,6 +16706,12 @@
                 ],
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                 "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
+              },
+              "currency": {
+                "$ref": "#/components/schemas/AdsReportCurrency"
+              },
+              "ratios_unavailable": {
+                "$ref": "#/components/schemas/AdsRatioGap"
               }
             },
             "required": [
@@ -16276,7 +16722,14 @@
               "return",
               "meta"
             ],
-            "description": "The sum over the `measured` clinics only (never a sample). A figure any counted clinic does not know is `null`; «Confirmaron» (`funnel.confirmed`, `cost_per.confirmed`) sums the clinics only (`clinic: true`); a cost per step is `null` when a clinic divides another window’s spend. `null` when no clinic was measured."
+            "description": "Only when every `measured` clinic shares one pair of currencies (`totals.currency`): that group’s total, as in `totals_by_currency`; `null` when they do not (amounts are never added across currencies). The sum over the `measured` clinics only (never a sample). A figure any counted clinic does not know is `null`; «Confirmaron» (`funnel.confirmed`, `cost_per.confirmed`) sums the clinics only (`clinic: true`); a cost per step is `null` when a clinic divides another window’s spend. `null` when no clinic was measured."
+          },
+          "totals_by_currency": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdsPortfolioCurrencyTotal"
+            },
+            "description": "One total per pair of currencies (spend, cash) among the `measured` clinics, the largest group first; empty when none was measured."
           },
           "step_sources": {
             "type": [
@@ -16344,6 +16797,7 @@
           "window",
           "clinics",
           "totals",
+          "totals_by_currency",
           "step_sources",
           "counted",
           "pending"
@@ -83110,6 +83564,26 @@
               "null"
             ],
             "description": "Clinics only (absent otherwise). «Por cobrar»: per person, accepted presupuesto $ − cobrado $ in the period, floored at 0, summed."
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsReportCurrency"
+              },
+              {
+                "description": "The report’s two currencies. Amounts are never converted between them."
+              }
+            ]
+          },
+          "ratios_unavailable": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsRatioGap"
+              },
+              {
+                "description": "Not `null`: `return`, `return_with_fee` and `cost_per_patient` are `null` in both periods, because the spend and the cash are in different currencies (or the spend’s is unknown)."
+              }
+            ]
           }
         },
         "required": [
@@ -83520,6 +83994,12 @@
                 ],
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                 "description": "Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people."
+              },
+              "currency": {
+                "$ref": "#/components/schemas/AdsReportCurrency"
+              },
+              "ratios_unavailable": {
+                "$ref": "#/components/schemas/AdsRatioGap"
               }
             },
             "required": [
@@ -85923,6 +86403,26 @@
               "payments"
             ],
             "description": "The workspace’s Conversion source (see `GET /ads/conversion-source`); `null` when it could not be read this time — unknown, never «Vitrina»."
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsReportCurrency"
+              },
+              {
+                "description": "The spend’s and the revenue’s currencies. Absent on the sample."
+              }
+            ]
+          },
+          "ratios_unavailable": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsRatioGap"
+              },
+              {
+                "description": "Not `null`: `roas` is `null` in both periods, because the spend and the revenue are in different currencies (or the spend’s is unknown)."
+              }
+            ]
           }
         },
         "required": [

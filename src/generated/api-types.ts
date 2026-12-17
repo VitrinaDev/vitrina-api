@@ -48184,6 +48184,25 @@ export interface components {
             /** @description The funnel spend ÷ count, rounded; `null` when unknown or the count is 0. */
             cost_per: number | null;
         };
+        /** @description The spend’s and the cash’s currencies. Absent on the sample (the workspace’s currency). */
+        AdsReportCurrency: {
+            /** @description ISO 4217 code of the ad account: what `spend`, `funnel_spend`, `reconciliation.overview_spend` and every cost are in. `null` = unknown (no connected Meta Ads account). */
+            spend: string | null;
+            /** @description ISO 4217 code of the workspace: what `cash`, `collected`, `accepted_value`, the patient return and `quote_accepted_value` are in. */
+            cash: string;
+        };
+        /** @description Why every figure that divides by the spend or sets it against the cash is `null` (Retorno, cost per step, cost per conversation, the steps’ `cost_per` and `ratio`). `null` = they are computed. */
+        AdsRatioGap: {
+            /**
+             * @description `currency_mismatch`: the ad account bills in another currency than the workspace collects in. `spend_currency_unknown`: there is spend but the ad account’s currency is not known.
+             * @enum {string}
+             */
+            reason: "currency_mismatch" | "spend_currency_unknown";
+            details: {
+                spend_currency: string | null;
+                cash_currency: string;
+            };
+        } | null;
         AdsPortfolioClinic: {
             /** Format: uuid */
             tenant_id: string;
@@ -48269,6 +48288,8 @@ export interface components {
                 maturing?: boolean | null;
                 /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
                 matures_on?: string | null;
+                currency?: components["schemas"]["AdsReportCurrency"];
+                ratios_unavailable?: components["schemas"]["AdsRatioGap"];
             } | null;
             cash_recorded: boolean | null;
             /** @description The day the clinic’s figures are counted from (its coverage clip). */
@@ -48295,13 +48316,11 @@ export interface components {
                 treatment_started: "software" | "ghl" | "none";
             } | null;
         };
-        AdsPortfolio: {
-            window: {
-                from: string;
-                to: string;
-            };
-            clinics: components["schemas"]["AdsPortfolioClinic"][];
-            /** @description The sum over the `measured` clinics only (never a sample). A figure any counted clinic does not know is `null`; «Confirmaron» (`funnel.confirmed`, `cost_per.confirmed`) sums the clinics only (`clinic: true`); a cost per step is `null` when a clinic divides another window’s spend. `null` when no clinic was measured. */
+        AdsPortfolioCurrencyTotal: {
+            currency: components["schemas"]["AdsReportCurrency"] & (Record<string, never> | null);
+            /** @description How many clinics this total adds up. */
+            counted: number;
+            /** @description The sum over these clinics, by the same rules as `totals`. A group whose spend and cash currencies differ has every spend ratio `null` (`totals.ratios_unavailable`). */
             totals: {
                 spend: number | null;
                 /** @description Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0. */
@@ -48374,7 +48393,94 @@ export interface components {
                 maturing?: boolean | null;
                 /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
                 matures_on?: string | null;
+                currency?: components["schemas"]["AdsReportCurrency"];
+                ratios_unavailable?: components["schemas"]["AdsRatioGap"];
+            };
+        };
+        AdsPortfolio: {
+            window: {
+                from: string;
+                to: string;
+            };
+            clinics: components["schemas"]["AdsPortfolioClinic"][];
+            /** @description Only when every `measured` clinic shares one pair of currencies (`totals.currency`): that group’s total, as in `totals_by_currency`; `null` when they do not (amounts are never added across currencies). The sum over the `measured` clinics only (never a sample). A figure any counted clinic does not know is `null`; «Confirmaron» (`funnel.confirmed`, `cost_per.confirmed`) sums the clinics only (`clinic: true`); a cost per step is `null` when a clinic divides another window’s spend. `null` when no clinic was measured. */
+            totals: {
+                spend: number | null;
+                /** @description Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0. */
+                funnel: {
+                    conversations: number | null;
+                    replied: number | null;
+                    appointments: number | null;
+                    /** @description «Confirmaron»: of the conversations, those with a cita the recorded appointment status history says was confirmed (never inferred from attendance). `null` when the window ends before the history starts (`confirmed_since`). */
+                    confirmed: number | null;
+                    attended: number | null;
+                    /** @description «Aceptaron presupuesto» at a clinic (a closed sale elsewhere): the conversations with an accepted presupuesto / closed sale recorded against them. */
+                    closes: number | null;
+                    /** @description A clinic's «Aceptaron presupuesto» value: the recorded value of the `closes` (CLP, pipeline, never cash), from the same conversations, so ads add up to their ad set and campaign. `null` outside clinics (every other family reads `accepted_value`), or when unknown or not measured. */
+                    quote_accepted_value?: number | null;
+                    /** @description «Iniciaron tratamiento»: people whose first payment or first performed prestación in the clinic software (whichever came first, once per person, ever) is credited to these conversations (their latest ad conversation started on or before that day). `null` = not measured (no clinic software) or unknown, never 0. */
+                    treatment_started?: number | null;
+                };
+                cost_per: {
+                    conversation: number | null;
+                    appointment: number | null;
+                    confirmed: number | null;
+                    attended: number | null;
+                    close: number | null;
+                    /** @description Spend ÷ `treatment_started`; `null` = none or unknown. */
+                    treatment_started?: number | null;
+                    /** @description Tree read only (`view=tree`): spend ÷ the patients who paid (`patient_return.patients`), on every node and the totals that carry `patient_return`; `null` when nobody paid. */
+                    paying_patient?: number | null;
+                };
+                /** @description Payments credited to the entity (CLP). Cash only. */
+                cash: number | null;
+                /** @description cash ÷ spend. `null` when no payment was recorded in the period (see `cash_recorded`) — the return is unknown then, never 0×. */
+                return: number | null;
+                /** @description The recorded value of the accepted presupuestos / closed sales of the conversations the entity opened (CLP) — pipeline, never cash. `null` = unknown. */
+                accepted_value?: number | null;
+                /** @description How many accepted presupuestos / closed sales `accepted_value` is. Totals and campaign rows: the engine-credited list Resumen sums. */
+                accepted_count?: number | null;
+                /** @description D60 · «Con diagnóstico»: people whose conversation the entity opened and who got a presupuesto presented. Absent = unknown. */
+                diagnosed?: number | null;
+                /** @description `accepted_value` ÷ spend («Retorno en presupuestos»). `null` = unknown or no spend. */
+                accepted_return?: number | null;
+                patient_return?: components["schemas"]["AdsPatientReturn"];
+                ad_set_patient_return?: components["schemas"]["AdsPatientReturn"] & unknown;
+                /** @description «Cobrado»: the cash of the people the row brought, each peso once, split by where it was recorded: `software` is the row’s `patient_return.value` (unchanged), `bank` the strong bank-only movements; `software + bank = amount`. `null` = unknown; absent on ad sets. */
+                collected?: {
+                    amount: number;
+                    /** @description Of `amount`, recorded by the clinic software. */
+                    software: number;
+                    /** @description Of `amount`, what only a Vitrina Finanzas bank movement shows: one matched strongly to the patient (the bank’s payer RUT, or a RUT in the glosa, naming one ficha) that no software payment of the same person within 7 days holds. Fuzzy matches never count; each peso counts once. */
+                    bank: number;
+                } | null;
+                /** @description «Retorno» on «Cobrado» = `collected.amount` ÷ spend. `null` = unknown or no spend. `patient_return.roas` keeps the software-only ratio. */
+                collected_return?: number | null;
+                /** @description Meta’s OWN figures (its 7-day window, every sender) — never added to Vitrina’s. */
+                meta: {
+                    conversations_started: number | null;
+                    cost_per_conversation: number | null;
+                };
+                /** @description The spend the funnel costs divide (the funnel window’s own). `null` = unknown. */
+                funnel_spend?: number | null;
+                /** @description Only with `steps=1`. Every funnel step in order (contacts, qualified, booked, cancelled, confirmed, no_show, attended, quote_accepted, treatment_started, collected, return), each counted from a recorded fact. `booked` («Agendaron») is every booking, cancelled ones too; `cancelled` («Cancelaron») the booked whose citas were all cancelled; `no_show` («No asistieron») a no-show cita with no later attended one; `qualified` («Contacto calificado») is a clinic’s: each person once, at the first qualifying-form verdict or entry into a stage whose outcome is `qualified`. A step the workspace cannot measure yet is all `null` («—»), never 0. */
+                steps?: components["schemas"]["AdsFunnelStepValue"][];
+                ghl_steps?: {
+                    booked: number | null;
+                    attended: number | null;
+                    quote_accepted: number | null;
+                    treatment_started: number | null;
+                    quote_value: number | null;
+                } | null;
+                /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
+                maturing?: boolean | null;
+                /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
+                matures_on?: string | null;
+                currency?: components["schemas"]["AdsReportCurrency"];
+                ratios_unavailable?: components["schemas"]["AdsRatioGap"];
             } | null;
+            /** @description One total per pair of currencies (spend, cash) among the `measured` clinics, the largest group first; empty when none was measured. */
+            totals_by_currency: components["schemas"]["AdsPortfolioCurrencyTotal"][];
             /** @description Per step, from the counted clinics that have a source (`none` is ignored): all `ghl` → `ghl`, all `software` → `software`, both → `mixed`, none → `none`. `totals.ghl_steps` sums each step only over the clinics whose source for it is `ghl`. `null` when no clinic was measured. */
             step_sources: {
                 /** @enum {string} */
@@ -65251,6 +65357,8 @@ export interface components {
             } | null;
             /** @description Clinics only (absent otherwise). «Por cobrar»: per person, accepted presupuesto $ − cobrado $ in the period, floored at 0, summed. */
             to_collect?: number | null;
+            currency?: components["schemas"]["AdsReportCurrency"] & unknown;
+            ratios_unavailable?: components["schemas"]["AdsRatioGap"] & unknown;
         };
         AdsReport: {
             /** @enum {string} */
@@ -65344,6 +65452,8 @@ export interface components {
                 maturing?: boolean | null;
                 /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
                 matures_on?: string | null;
+                currency?: components["schemas"]["AdsReportCurrency"];
+                ratios_unavailable?: components["schemas"]["AdsRatioGap"];
             };
             /** @description Only with `cohort`: what the rows count. */
             cohort?: {
@@ -65973,6 +66083,8 @@ export interface components {
                 crm: components["schemas"]["AdsConversionSourceCrm"];
                 payments: components["schemas"]["AdsConversionSourcePayments"];
             } | null;
+            currency?: components["schemas"]["AdsReportCurrency"] & unknown;
+            ratios_unavailable?: components["schemas"]["AdsRatioGap"] & unknown;
         };
         AdsMeasurementIncident: {
             /** Format: uuid */
