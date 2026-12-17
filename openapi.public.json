@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.81.1",
+    "version": "24.82.3",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -203517,6 +203517,7 @@
                           "fee_effective_from": "2026-04-01"
                         }
                       ],
+                      "observaciones": "Se entrega con dos llaves.",
                       "status": "activa",
                       "abono_disposition": null,
                       "abono_disposition_reason": null,
@@ -203614,7 +203615,7 @@
       "post": {
         "operationId": "reservations_create",
         "summary": "Take a reservation",
-        "description": "**A car returned to its owner** is not sold or reserved: the call answers **409** with `details.reason: vehicle_returned_to_owner`, `details.vehicle_id`, `details.consignment_id` (the returned contract) and a Spanish sentence, before anything is written and before any folio is taken. The ways back are undoing the return (`POST /consignments/{id}/undo-return`) or a new consignment. Voiding a note or a reserva of that car is never refused.\n\nTakes a hold on a unit — the ONLY thing on this wave that locks inventory (a cotización creates no hold). Born `activa`; there is no draft state and no `status` field to supply.\n\n`vehicle_id` and `holder_contact_id` are required and must belong to the calling workspace; a foreign id and a nonexistent one answer identically (404), deliberately, because a difference between them is an existence oracle.\n\n`hold_expires_on` is REQUIRED and has no default (BR-241, corrected): unlike a cotización, a reserva locks the unit and can take a non-refundable deposit, so every hold states its own term rather than inheriting a silent policy number. `agreed_price_clp`, omitted, copies the vehicle's current asking price (BR-242) — that is a real default, not zero. `keep_advertised`, omitted, keeps the column default `true` (the marketplace ads stay live); an explicit `false` is the per-reserva opt-out that retracts them through the existing cierre queue, and it is set-once — there is no endpoint to change it on a standing hold.\n\n**Exactly one ACTIVE hold per unit.** A second `take` on a unit that already has one is a **409**, enforced by a partial unique index so a race loses too. Unknown body keys are a **400**. Answers 201.",
+        "description": "**A car returned to its owner** is not sold or reserved: the call answers **409** with `details.reason: vehicle_returned_to_owner`, `details.vehicle_id`, `details.consignment_id` (the returned contract) and a Spanish sentence, before anything is written and before any folio is taken. The ways back are undoing the return (`POST /consignments/{id}/undo-return`) or a new consignment. Voiding a note or a reserva of that car is never refused.\n\nTakes a hold on a unit — the ONLY thing on this wave that locks inventory (a cotización creates no hold). Born `activa`; there is no draft state and no `status` field to supply.\n\n`vehicle_id` and `holder_contact_id` are required and must belong to the calling workspace; a foreign id and a nonexistent one answer identically (404), deliberately, because a difference between them is an existence oracle.\n\n`hold_expires_on` is REQUIRED and has no default (BR-241, corrected): unlike a cotización, a reserva locks the unit and can take a non-refundable deposit, so every hold states its own term rather than inheriting a silent policy number. `agreed_price_clp`, omitted, copies the vehicle's current asking price (BR-242) — that is a real default, not zero. `keep_advertised`, omitted, keeps the column default `true` (the marketplace ads stay live); an explicit `false` is the per-reserva opt-out that retracts them through the existing cierre queue, and it is set-once — there is no endpoint to change it on a standing hold. `observaciones` is free text printed on the comprobante.\n\n**Exactly one ACTIVE hold per unit.** A second `take` on a unit that already has one is a **409**, enforced by a partial unique index so a race loses too. Unknown body keys are a **400**. Answers 201.",
         "security": [
           {
             "BearerAuth": []
@@ -203728,6 +203729,14 @@
                     ],
                     "minimum": 1,
                     "maximum": 999999999999
+                  },
+                  "observaciones": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000,
+                    "description": "Observaciones que se imprimen en el comprobante de reserva, tal como se escribieron (hasta 2000 caracteres). Pasan a la nota de venta al convertir. Vacío o null las borra. No son notas internas."
                   }
                 },
                 "required": [
@@ -203788,6 +203797,7 @@
                         "fee_effective_from": "2026-04-01"
                       }
                     ],
+                    "observaciones": "Se entrega con dos llaves.",
                     "status": "activa",
                     "abono_disposition": null,
                     "abono_disposition_reason": null,
@@ -203962,6 +203972,7 @@
                         "fee_effective_from": "2026-04-01"
                       }
                     ],
+                    "observaciones": "Se entrega con dos llaves.",
                     "status": "activa",
                     "abono_disposition": null,
                     "abono_disposition_reason": null,
@@ -204091,7 +204102,7 @@
       "patch": {
         "operationId": "reservation_update",
         "summary": "Edit a live reservation",
-        "description": "Changes what a LIVE hold may change after it was taken: the transfer cost (`transfer_cost_clp` alone = a manual amount and clears the breakdown), the term (`hold_expires_on`, never a past day — it also moves the seña’s deadline), the advertising decision (`keep_advertised`, through the existing cierre queue), the salesperson, the holder (`holder_contact_id`, a contact of this workspace — 404 otherwise; the seña expectation and every payment applied to it move to the new holder) and the agreed price (`agreed_price_clp` > 0; 400 when below the money already paid or the expected seña; an estimated transfer cost — one stored with its breakdown — is re-estimated at the new price unless the request states one, a manual amount is kept). Never the unit. **409** once the hold is not `activa` (`details.reason = reservation_not_active`), or when a payment of the hold is also applied to another debt of the current holder (`details.reason = reservation_payment_shared`). Unknown keys are a 400. Answers the same shape as `GET /reservations/{id}`.",
+        "description": "Changes what a LIVE hold may change after it was taken: the transfer cost (`transfer_cost_clp` alone = a manual amount and clears the breakdown), the term (`hold_expires_on`, never a past day — it also moves the seña’s deadline), the advertising decision (`keep_advertised`, through the existing cierre queue), the salesperson, the holder (`holder_contact_id`, a contact of this workspace — 404 otherwise; the seña expectation and every payment applied to it move to the new holder) and the agreed price (`agreed_price_clp` > 0; 400 when below the money already paid or the expected seña; an estimated transfer cost — one stored with its breakdown — is re-estimated at the new price unless the request states one, a manual amount is kept) and the printed `observaciones` (`null` or blank clears them). Never the unit. **409** once the hold is not `activa` (`details.reason = reservation_not_active`), or when a payment of the hold is also applied to another debt of the current holder (`details.reason = reservation_payment_shared`). Unknown keys are a 400. Answers the same shape as `GET /reservations/{id}`.",
         "security": [
           {
             "BearerAuth": []
@@ -204202,6 +204213,14 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 999999999999
+                  },
+                  "observaciones": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000,
+                    "description": "Observaciones que se imprimen en el comprobante de reserva, tal como se escribieron (hasta 2000 caracteres). Pasan a la nota de venta al convertir. Vacío o null las borra. No son notas internas."
                   }
                 },
                 "additionalProperties": false
@@ -204259,6 +204278,7 @@
                         "fee_effective_from": "2026-04-01"
                       }
                     ],
+                    "observaciones": "Se entrega con dos llaves.",
                     "status": "activa",
                     "abono_disposition": null,
                     "abono_disposition_reason": null,
@@ -204940,6 +204960,7 @@
                         "fee_effective_from": "2026-04-01"
                       }
                     ],
+                    "observaciones": "Se entrega con dos llaves.",
                     "status": "anulada",
                     "abono_disposition": null,
                     "abono_disposition_reason": null,
@@ -205152,6 +205173,7 @@
                         "fee_effective_from": "2026-04-01"
                       }
                     ],
+                    "observaciones": "Se entrega con dos llaves.",
                     "status": "anulada",
                     "abono_disposition": "devuelto",
                     "abono_disposition_reason": "el cliente desistió; se devolvió el abono",
@@ -205240,7 +205262,7 @@
       "post": {
         "operationId": "reservation_convert_create",
         "summary": "Convert a reservation into a nota de venta",
-        "description": "**`cancelled_visits`** — when the call takes the car out of stock (sold, or `active: false`), its future visits and test drives are cancelled right after the commit, as always, and the answer says what happened to them: `{ count, told: [{ appointment_id, starts_at, name, channel }], not_told: [{ appointment_id, starts_at, name, phone, reason }], hidden_count, message }`. `told` = the customer gets the cancellation notice through that conversation channel. `not_told` = call them: `reason` is `no_conversation` (typed by hand), `channel_unreachable` or `window_closed` (WhatsApp, Instagram or Messenger and the customer has not written in 24 hours; no template is sent, so the notice is not attempted). `phone` is the contact’s phone, `null` when none is on file. Visits in another salesperson’s agenda that the caller’s role does not see (the GET /appointments ceiling) are only counted, in `hidden_count`. `message` is one Spanish sentence (`null` when `count` is 0). The block is a prediction read a moment before the notices go out, from the rule they obey. ABSENT when the call did not take the car out of stock; `null` when the summary could not be read (the call still succeeded and the visits are still cancelled).\n\n**A car returned to its owner** is not sold or reserved: the call answers **409** with `details.reason: vehicle_returned_to_owner`, `details.vehicle_id`, `details.consignment_id` (the returned contract) and a Spanish sentence, before anything is written and before any folio is taken. The ways back are undoing the return (`POST /consignments/{id}/undo-return`) or a new consignment. Voiding a note or a reserva of that car is never refused.\n\nProduces a NEW sale-note document — 201, the same as `POST /sale-notes`. Scoped `sale_notes:write`, borrowed rather than a fifth reservations scope. `net_clp` omitted = the sale inherits the hold’s `agreed_price_clp`; stated = the sale closes at that price. A hold with no agreed price needs `net_clp` (400 otherwise).\n\n**`approve: true`** is «Emitir y aprobar»: the new nota de venta is approved in the same request with the same rules and the same `approval` outcome as `POST /sale-notes`; `sale_note` is then the approved row. **`registered_owner: { name, tax_id }`** is «compra para tercero», as on `POST /sale-notes`. **`observaciones`**: the text printed on the new nota de venta, as on `POST /sale-notes`; the reserva has none of its own to carry.\n\n**Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.",
+        "description": "**`cancelled_visits`** — when the call takes the car out of stock (sold, or `active: false`), its future visits and test drives are cancelled right after the commit, as always, and the answer says what happened to them: `{ count, told: [{ appointment_id, starts_at, name, channel }], not_told: [{ appointment_id, starts_at, name, phone, reason }], hidden_count, message }`. `told` = the customer gets the cancellation notice through that conversation channel. `not_told` = call them: `reason` is `no_conversation` (typed by hand), `channel_unreachable` or `window_closed` (WhatsApp, Instagram or Messenger and the customer has not written in 24 hours; no template is sent, so the notice is not attempted). `phone` is the contact’s phone, `null` when none is on file. Visits in another salesperson’s agenda that the caller’s role does not see (the GET /appointments ceiling) are only counted, in `hidden_count`. `message` is one Spanish sentence (`null` when `count` is 0). The block is a prediction read a moment before the notices go out, from the rule they obey. ABSENT when the call did not take the car out of stock; `null` when the summary could not be read (the call still succeeded and the visits are still cancelled).\n\n**A car returned to its owner** is not sold or reserved: the call answers **409** with `details.reason: vehicle_returned_to_owner`, `details.vehicle_id`, `details.consignment_id` (the returned contract) and a Spanish sentence, before anything is written and before any folio is taken. The ways back are undoing the return (`POST /consignments/{id}/undo-return`) or a new consignment. Voiding a note or a reserva of that car is never refused.\n\nProduces a NEW sale-note document — 201, the same as `POST /sale-notes`. Scoped `sale_notes:write`, borrowed rather than a fifth reservations scope. `net_clp` omitted = the sale inherits the hold’s `agreed_price_clp`; stated = the sale closes at that price. A hold with no agreed price needs `net_clp` (400 otherwise).\n\n**`approve: true`** is «Emitir y aprobar»: the new nota de venta is approved in the same request with the same rules and the same `approval` outcome as `POST /sale-notes`; `sale_note` is then the approved row. **`registered_owner: { name, tax_id }`** is «compra para tercero», as on `POST /sale-notes`. **`observaciones`**: the text printed on the new nota de venta, as on `POST /sale-notes`; omitted = the reserva’s own are carried, `null` = none.\n\n**Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.",
         "security": [
           {
             "BearerAuth": []
@@ -205413,6 +205435,7 @@
                           "fee_effective_from": "2026-04-01"
                         }
                       ],
+                      "observaciones": "Se entrega con dos llaves.",
                       "status": "completada",
                       "abono_disposition": "aplicado",
                       "abono_disposition_reason": null,

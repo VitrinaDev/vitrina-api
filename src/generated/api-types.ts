@@ -6642,7 +6642,7 @@ export interface paths {
          *
          *     `vehicle_id` and `holder_contact_id` are required and must belong to the calling workspace; a foreign id and a nonexistent one answer identically (404), deliberately, because a difference between them is an existence oracle.
          *
-         *     `hold_expires_on` is REQUIRED and has no default (BR-241, corrected): unlike a cotización, a reserva locks the unit and can take a non-refundable deposit, so every hold states its own term rather than inheriting a silent policy number. `agreed_price_clp`, omitted, copies the vehicle's current asking price (BR-242) — that is a real default, not zero. `keep_advertised`, omitted, keeps the column default `true` (the marketplace ads stay live); an explicit `false` is the per-reserva opt-out that retracts them through the existing cierre queue, and it is set-once — there is no endpoint to change it on a standing hold.
+         *     `hold_expires_on` is REQUIRED and has no default (BR-241, corrected): unlike a cotización, a reserva locks the unit and can take a non-refundable deposit, so every hold states its own term rather than inheriting a silent policy number. `agreed_price_clp`, omitted, copies the vehicle's current asking price (BR-242) — that is a real default, not zero. `keep_advertised`, omitted, keeps the column default `true` (the marketplace ads stay live); an explicit `false` is the per-reserva opt-out that retracts them through the existing cierre queue, and it is set-once — there is no endpoint to change it on a standing hold. `observaciones` is free text printed on the comprobante.
          *
          *     **Exactly one ACTIVE hold per unit.** A second `take` on a unit that already has one is a **409**, enforced by a partial unique index so a race loses too. Unknown body keys are a **400**. Answers 201.
          */
@@ -6672,7 +6672,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a live reservation
-         * @description Changes what a LIVE hold may change after it was taken: the transfer cost (`transfer_cost_clp` alone = a manual amount and clears the breakdown), the term (`hold_expires_on`, never a past day — it also moves the seña’s deadline), the advertising decision (`keep_advertised`, through the existing cierre queue), the salesperson, the holder (`holder_contact_id`, a contact of this workspace — 404 otherwise; the seña expectation and every payment applied to it move to the new holder) and the agreed price (`agreed_price_clp` > 0; 400 when below the money already paid or the expected seña; an estimated transfer cost — one stored with its breakdown — is re-estimated at the new price unless the request states one, a manual amount is kept). Never the unit. **409** once the hold is not `activa` (`details.reason = reservation_not_active`), or when a payment of the hold is also applied to another debt of the current holder (`details.reason = reservation_payment_shared`). Unknown keys are a 400. Answers the same shape as `GET /reservations/{id}`.
+         * @description Changes what a LIVE hold may change after it was taken: the transfer cost (`transfer_cost_clp` alone = a manual amount and clears the breakdown), the term (`hold_expires_on`, never a past day — it also moves the seña’s deadline), the advertising decision (`keep_advertised`, through the existing cierre queue), the salesperson, the holder (`holder_contact_id`, a contact of this workspace — 404 otherwise; the seña expectation and every payment applied to it move to the new holder) and the agreed price (`agreed_price_clp` > 0; 400 when below the money already paid or the expected seña; an estimated transfer cost — one stored with its breakdown — is re-estimated at the new price unless the request states one, a manual amount is kept) and the printed `observaciones` (`null` or blank clears them). Never the unit. **409** once the hold is not `activa` (`details.reason = reservation_not_active`), or when a payment of the hold is also applied to another debt of the current holder (`details.reason = reservation_payment_shared`). Unknown keys are a 400. Answers the same shape as `GET /reservations/{id}`.
          */
         patch: operations["reservation_update"];
         trace?: never;
@@ -6794,7 +6794,7 @@ export interface paths {
          *
          *     Produces a NEW sale-note document — 201, the same as `POST /sale-notes`. Scoped `sale_notes:write`, borrowed rather than a fifth reservations scope. `net_clp` omitted = the sale inherits the hold’s `agreed_price_clp`; stated = the sale closes at that price. A hold with no agreed price needs `net_clp` (400 otherwise).
          *
-         *     **`approve: true`** is «Emitir y aprobar»: the new nota de venta is approved in the same request with the same rules and the same `approval` outcome as `POST /sale-notes`; `sale_note` is then the approved row. **`registered_owner: { name, tax_id }`** is «compra para tercero», as on `POST /sale-notes`. **`observaciones`**: the text printed on the new nota de venta, as on `POST /sale-notes`; the reserva has none of its own to carry.
+         *     **`approve: true`** is «Emitir y aprobar»: the new nota de venta is approved in the same request with the same rules and the same `approval` outcome as `POST /sale-notes`; `sale_note` is then the approved row. **`registered_owner: { name, tax_id }`** is «compra para tercero», as on `POST /sale-notes`. **`observaciones`**: the text printed on the new nota de venta, as on `POST /sale-notes`; omitted = the reserva’s own are carried, `null` = none.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -124876,6 +124876,7 @@ export interface operations {
                      *               "fee_effective_from": "2026-04-01"
                      *             }
                      *           ],
+                     *           "observaciones": "Se entrega con dos llaves.",
                      *           "status": "activa",
                      *           "abono_disposition": null,
                      *           "abono_disposition_reason": null,
@@ -125008,6 +125009,8 @@ export interface operations {
                         fee_effective_from?: string | null;
                     }[] | null;
                     abono_expected_clp?: number | null;
+                    /** @description Observaciones que se imprimen en el comprobante de reserva, tal como se escribieron (hasta 2000 caracteres). Pasan a la nota de venta al convertir. Vacío o null las borra. No son notas internas. */
+                    observaciones?: string | null;
                 };
             };
         };
@@ -125048,6 +125051,7 @@ export interface operations {
                      *             "fee_effective_from": "2026-04-01"
                      *           }
                      *         ],
+                     *         "observaciones": "Se entrega con dos llaves.",
                      *         "status": "activa",
                      *         "abono_disposition": null,
                      *         "abono_disposition_reason": null,
@@ -125169,6 +125173,7 @@ export interface operations {
                      *             "fee_effective_from": "2026-04-01"
                      *           }
                      *         ],
+                     *         "observaciones": "Se entrega con dos llaves.",
                      *         "status": "activa",
                      *         "abono_disposition": null,
                      *         "abono_disposition_reason": null,
@@ -125325,6 +125330,8 @@ export interface operations {
                     /** Format: uuid */
                     holder_contact_id?: string;
                     agreed_price_clp?: number;
+                    /** @description Observaciones que se imprimen en el comprobante de reserva, tal como se escribieron (hasta 2000 caracteres). Pasan a la nota de venta al convertir. Vacío o null las borra. No son notas internas. */
+                    observaciones?: string | null;
                 };
             };
         };
@@ -125365,6 +125372,7 @@ export interface operations {
                      *             "fee_effective_from": "2026-04-01"
                      *           }
                      *         ],
+                     *         "observaciones": "Se entrega con dos llaves.",
                      *         "status": "activa",
                      *         "abono_disposition": null,
                      *         "abono_disposition_reason": null,
@@ -125831,6 +125839,7 @@ export interface operations {
                      *             "fee_effective_from": "2026-04-01"
                      *           }
                      *         ],
+                     *         "observaciones": "Se entrega con dos llaves.",
                      *         "status": "anulada",
                      *         "abono_disposition": null,
                      *         "abono_disposition_reason": null,
@@ -125973,6 +125982,7 @@ export interface operations {
                      *             "fee_effective_from": "2026-04-01"
                      *           }
                      *         ],
+                     *         "observaciones": "Se entrega con dos llaves.",
                      *         "status": "anulada",
                      *         "abono_disposition": "devuelto",
                      *         "abono_disposition_reason": "el cliente desistió; se devolvió el abono",
@@ -126128,6 +126138,7 @@ export interface operations {
                      *               "fee_effective_from": "2026-04-01"
                      *             }
                      *           ],
+                     *           "observaciones": "Se entrega con dos llaves.",
                      *           "status": "completada",
                      *           "abono_disposition": "aplicado",
                      *           "abono_disposition_reason": null,
