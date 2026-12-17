@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.77.0",
+    "version": "24.77.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -76335,6 +76335,14 @@
                       }
                     },
                     "additionalProperties": false
+                  },
+                  "sending_accounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 100
                   }
                 },
                 "required": [
@@ -76807,6 +76815,14 @@
                       }
                     },
                     "additionalProperties": false
+                  },
+                  "sending_accounts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 100
                   }
                 },
                 "required": [
@@ -77536,6 +77552,14 @@
                   }
                 },
                 "additionalProperties": false
+              },
+              "sending_accounts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "maxItems": 100
               }
             },
             "required": [
@@ -79052,7 +79076,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "Open key: origins `form`, `import`, `manual`, `website`, `campaign`, `chileautos`, `yapo`, `mercadolibre`, `facebook_marketplace`, `marketplace`, `whatsapp` (wrote by WhatsApp directly), `instagram`, `email`, `messenger`, `other`; channels `whatsapp`, `instagram`, `email`, `other`; left-out reasons `form`, `team`, `other_followup`, `stopped`, `not_due`. New keys may appear."
+            "description": "Open key: origins `form`, `import`, `manual`, `website`, `campaign`, `chileautos`, `yapo`, `mercadolibre`, `facebook_marketplace`, `marketplace`, `whatsapp` (wrote by WhatsApp directly), `instagram`, `email`, `messenger`, `other`; channels `whatsapp`, `instagram`, `email`, `other`; left-out reasons `form`, `team`, `other_followup`, `account`, `stopped`, `not_due`. New keys may appear."
           },
           "label": {
             "type": "string",
@@ -79245,6 +79269,54 @@
               "null"
             ],
             "description": "«Hoy no les escribe a 7.616 oportunidades abiertas.»"
+          },
+          "accounts": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "selected"
+                ],
+                "description": "`all` = «Cuentas de envío» is not narrowed; `selected` = only the listed accounts."
+              },
+              "list": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "channel": {
+                      "type": "string",
+                      "description": "«WhatsApp», «Instagram»…"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "channel"
+                  ]
+                },
+                "description": "The accounts it writes from, by name."
+              },
+              "sentence": {
+                "type": "string",
+                "description": "«Solo hace seguimiento a conversaciones de Anuncios e Instagram.»"
+              }
+            },
+            "required": [
+              "mode",
+              "list",
+              "sentence"
+            ],
+            "description": "«Cuentas de envío» (`settings.sending_accounts`): the accounts this automation follows up on. The counts above already respect it."
           }
         },
         "required": [
@@ -79254,7 +79326,8 @@
           "by_channel",
           "cost",
           "left_out",
-          "left_out_sentence"
+          "left_out_sentence",
+          "accounts"
         ],
         "description": "«A quién le escribe» if it were switched on now, over the caminos that are on: people today, by origin and channel, the 7-day worst-case cost, who is left out."
       },
@@ -462654,6 +462727,15 @@
                         "help": "Por camino. Las demás empiezan otro día. Vacío: sin máximo."
                       },
                       {
+                        "key": "sending_accounts",
+                        "label": "Cuentas de envío",
+                        "type": "multiselect",
+                        "options_source": "sending_accounts",
+                        "multiple": true,
+                        "help": "Solo hace seguimiento a conversaciones de estas cuentas. Vacío: todas.",
+                        "help_more": "Las cuentas que conectes después quedan fuera hasta que las marques. El mensaje siempre sale desde la cuenta de la conversación."
+                      },
+                      {
                         "key": "followup_policy.voice_examples",
                         "label": "Cómo escribe tu negocio",
                         "type": "lines",
@@ -471813,7 +471895,18 @@
                           "count": 24
                         }
                       ],
-                      "left_out_sentence": "Hoy no les escribe a 7.616 oportunidades abiertas."
+                      "left_out_sentence": "Hoy no les escribe a 7.616 oportunidades abiertas.",
+                      "accounts": {
+                        "mode": "selected",
+                        "list": [
+                          {
+                            "id": "5b1c2f0e-7d1a-4c53-9a58-0c6d3e6f9a11",
+                            "name": "Anuncios",
+                            "channel": "WhatsApp"
+                          }
+                        ],
+                        "sentence": "Solo hace seguimiento a conversaciones de Anuncios."
+                      }
                     },
                     "any_hour_customer_steps": [],
                     "hours_notice": null,

@@ -63543,6 +63543,7 @@ export interface components {
                     };
                     ladder_effective_at?: string | null;
                 };
+                sending_accounts?: string[];
             };
             layout?: {
                 [key: string]: {
@@ -63646,6 +63647,7 @@ export interface components {
                     };
                     ladder_effective_at?: string | null;
                 };
+                sending_accounts?: string[];
             };
             layout?: {
                 [key: string]: {
@@ -63809,6 +63811,7 @@ export interface components {
                     };
                     ladder_effective_at?: string | null;
                 };
+                sending_accounts?: string[];
             };
             layout?: {
                 [key: string]: {
@@ -64224,7 +64227,7 @@ export interface components {
             automation_turned_on?: boolean;
         };
         WorkflowAudienceCount: {
-            /** @description Open key: origins `form`, `import`, `manual`, `website`, `campaign`, `chileautos`, `yapo`, `mercadolibre`, `facebook_marketplace`, `marketplace`, `whatsapp` (wrote by WhatsApp directly), `instagram`, `email`, `messenger`, `other`; channels `whatsapp`, `instagram`, `email`, `other`; left-out reasons `form`, `team`, `other_followup`, `stopped`, `not_due`. New keys may appear. */
+            /** @description Open key: origins `form`, `import`, `manual`, `website`, `campaign`, `chileautos`, `yapo`, `mercadolibre`, `facebook_marketplace`, `marketplace`, `whatsapp` (wrote by WhatsApp directly), `instagram`, `email`, `messenger`, `other`; channels `whatsapp`, `instagram`, `email`, `other`; left-out reasons `form`, `team`, `other_followup`, `account`, `stopped`, `not_due`. New keys may appear. */
             key: string;
             /** @description The words to show («Formularios», «WhatsApp»). */
             label: string;
@@ -64277,6 +64280,24 @@ export interface components {
             left_out: components["schemas"]["WorkflowAudienceCount"][];
             /** @description «Hoy no les escribe a 7.616 oportunidades abiertas.» */
             left_out_sentence: string | null;
+            /** @description «Cuentas de envío» (`settings.sending_accounts`): the accounts this automation follows up on. The counts above already respect it. */
+            accounts: {
+                /**
+                 * @description `all` = «Cuentas de envío» is not narrowed; `selected` = only the listed accounts.
+                 * @enum {string}
+                 */
+                mode: "all" | "selected";
+                /** @description The accounts it writes from, by name. */
+                list: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    /** @description «WhatsApp», «Instagram»… */
+                    channel: string;
+                }[];
+                /** @description «Solo hace seguimiento a conversaciones de Anuncios e Instagram.» */
+                sentence: string;
+            };
         } | null;
         WorkflowActivationSetup: {
             /** @description The automation’s own line: what it does. */
@@ -301312,6 +301333,15 @@ export interface operations {
                      *             "help": "Por camino. Las demás empiezan otro día. Vacío: sin máximo."
                      *           },
                      *           {
+                     *             "key": "sending_accounts",
+                     *             "label": "Cuentas de envío",
+                     *             "type": "multiselect",
+                     *             "options_source": "sending_accounts",
+                     *             "multiple": true,
+                     *             "help": "Solo hace seguimiento a conversaciones de estas cuentas. Vacío: todas.",
+                     *             "help_more": "Las cuentas que conectes después quedan fuera hasta que las marques. El mensaje siempre sale desde la cuenta de la conversación."
+                     *           },
+                     *           {
                      *             "key": "followup_policy.voice_examples",
                      *             "label": "Cómo escribe tu negocio",
                      *             "type": "lines",
@@ -309207,7 +309237,18 @@ export interface operations {
                      *               "count": 24
                      *             }
                      *           ],
-                     *           "left_out_sentence": "Hoy no les escribe a 7.616 oportunidades abiertas."
+                     *           "left_out_sentence": "Hoy no les escribe a 7.616 oportunidades abiertas.",
+                     *           "accounts": {
+                     *             "mode": "selected",
+                     *             "list": [
+                     *               {
+                     *                 "id": "5b1c2f0e-7d1a-4c53-9a58-0c6d3e6f9a11",
+                     *                 "name": "Anuncios",
+                     *                 "channel": "WhatsApp"
+                     *               }
+                     *             ],
+                     *             "sentence": "Solo hace seguimiento a conversaciones de Anuncios."
+                     *           }
                      *         },
                      *         "any_hour_customer_steps": [],
                      *         "hours_notice": null,
