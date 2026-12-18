@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.96.3",
+    "version": "24.98.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -56931,6 +56931,7 @@
                   "form",
                   "media_asset",
                   "webhook_key",
+                  "app_limit",
                   "app"
                 ]
               },
@@ -73041,6 +73042,7 @@
               "stock",
               "clinic",
               "time",
+              "apps",
               "systems",
               "manual"
             ]
@@ -73160,7 +73162,8 @@
                     "webhook",
                     "agent",
                     "list",
-                    "customer_request"
+                    "customer_request",
+                    "apps"
                   ]
                 },
                 "category": {
@@ -73175,6 +73178,7 @@
                     "stock",
                     "clinic",
                     "time",
+                    "apps",
                     "systems",
                     "manual"
                   ]
@@ -73880,6 +73884,26 @@
                 },
                 "builtin_only": {
                   "type": "boolean"
+                },
+                "app": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "icon": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "icon"
+                  ],
+                  "description": "ADR 0207: the automation app this start belongs to (group `apps`, e.g. Google Sheets). Pickers list it under the app; the app's connection is `GET /workflows/apps`."
                 },
                 "available": {
                   "type": "boolean"
@@ -75851,6 +75875,7 @@
               "agent",
               "list",
               "customer_request",
+              "apps",
               null
             ]
           },

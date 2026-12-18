@@ -58749,7 +58749,7 @@ export interface components {
             /** @description `connect` items: what to connect and the page that does it. */
             connect?: {
                 /** @enum {string} */
-                target: "channel" | "whatsapp" | "instagram" | "messenger" | "email" | "sms" | "voice" | "team_whatsapp" | "connection" | "ai_agent" | "whatsapp_form" | "whatsapp_template" | "list" | "form" | "media_asset" | "webhook_key" | "app";
+                target: "channel" | "whatsapp" | "instagram" | "messenger" | "email" | "sms" | "voice" | "team_whatsapp" | "connection" | "ai_agent" | "whatsapp_form" | "whatsapp_template" | "list" | "form" | "media_asset" | "webhook_key" | "app_limit" | "app";
                 /** @description The app page that connects it, workspace-relative (prefix `/w/<workspace>`). */
                 href: string;
                 /** @description The button: «Conectar WhatsApp». */
@@ -62639,7 +62639,7 @@ export interface components {
         };
         WorkflowEntryCategory: {
             /** @enum {string} */
-            key: "conversations" | "contacts_leads" | "appointments" | "forms" | "payments" | "sales" | "stock" | "clinic" | "time" | "systems" | "manual";
+            key: "conversations" | "contacts_leads" | "appointments" | "forms" | "payments" | "sales" | "stock" | "clinic" | "time" | "apps" | "systems" | "manual";
             label: string;
             icon: string;
             /**
@@ -62667,9 +62667,9 @@ export interface components {
             entries: {
                 key: string;
                 /** @enum {string} */
-                group: "vitrina_event" | "inactivity" | "date" | "schedule" | "webhook" | "agent" | "list" | "customer_request";
+                group: "vitrina_event" | "inactivity" | "date" | "schedule" | "webhook" | "agent" | "list" | "customer_request" | "apps";
                 /** @enum {string} */
-                category?: "conversations" | "contacts_leads" | "appointments" | "forms" | "payments" | "sales" | "stock" | "clinic" | "time" | "systems" | "manual";
+                category?: "conversations" | "contacts_leads" | "appointments" | "forms" | "payments" | "sales" | "stock" | "clinic" | "time" | "apps" | "systems" | "manual";
                 subcategory?: string;
                 label: string;
                 description: string;
@@ -62901,6 +62901,12 @@ export interface components {
                     open?: boolean;
                 }[];
                 builtin_only?: boolean;
+                /** @description ADR 0207: the automation app this start belongs to (group `apps`, e.g. Google Sheets). Pickers list it under the app; the app's connection is `GET /workflows/apps`. */
+                app?: {
+                    key: string;
+                    name: string;
+                    icon: string;
+                };
                 available: boolean;
                 unavailable_reason?: string;
                 /** @description Where the workspace gets what it lacks: a workspace-relative app page. */
@@ -63502,7 +63508,7 @@ export interface components {
             entry_summary: string;
             entry_type: string;
             /** @enum {string|null} */
-            entry_group: "vitrina_event" | "inactivity" | "date" | "schedule" | "webhook" | "agent" | "list" | "customer_request" | null;
+            entry_group: "vitrina_event" | "inactivity" | "date" | "schedule" | "webhook" | "agent" | "list" | "customer_request" | "apps" | null;
             /** @enum {string} */
             subject: "contact" | "conversation" | "appointment" | "lead" | "none";
             messages_customer: boolean;
