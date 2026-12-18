@@ -18298,7 +18298,7 @@ export interface paths {
         get: operations["appointments_reminders_plan_list"];
         /**
          * Save the appointment reminder ladder
-         * @description Replaces the rungs. 400 `single_sender_not_confirmed` when `active` is requested without the declaration. `messaging_account_id` picks the sending WhatsApp number (400 `reminder_account_required` when there are several and none is chosen, `reminder_account_not_found` / `reminder_account_disabled`). Outside the 24 h WhatsApp window a rung needs an APPROVED template on that number; `template_name` is checked on save (400 `template_not_found` / `template_not_approved` / `template_positional_variables` / `template_unknown_variable` / `template_unsupported`). Named variables: `nombre`, `fecha`, `hora`, `profesional`, `sucursal`, `tratamiento`, `enlace`, `anfitrion`, `reunion`, `negocio`, `opcion_1`..`opcion_3`, `opciones`. A templated rung's `asks_confirmation` is derived from its quick replies and the manage link rides iff it uses `{{enlace}}`; with `email: "fallback"` a missing template falls back to email instead of staying silent. `audience` («solo estas personas», `{contact_ids, professional_ids}`, `null` clears) limits the ladder to those patients’ or professionals’ citas; while the clinic system still sends it runs as a PILOT without the declaration (`pilot: true`, warning `pilot_double_send`: those people receive both). `late_decline` (`enabled`, `action` `notify_reception` | `mark_no_show`, `status_id`, `text`) is what a «No podré ir» reply inside the clinic’s notice window does: off by default (the cita is cancelled as at any other time); with `enabled: true` and a declared `clinic_attendance.late_cancel_hours` the cita is kept. With `mark_no_show`, `status_id` picks WHICH of the clinic’s `no_show` statuses it is marked (`null` = Vitrina picks); it must be this workspace’s, active, in `no_show` and writable (400 `late_decline_status_not_found` / `_inactive` / `_wrong_bucket` / `_not_writable`). A no-show the clinic system refuses is not written: reception gets the task and the reminder row’s `apply_error` says why. `late_cancel_hours` is that notice window (1–168 h, `null` clears, omitted leaves it), stored in `clinic_attendance.late_cancel_hours` where the attendance counts and the agent’s cancel tool read it; it saves also once the reminders are a normal automation. `skip_confirmed` («No pedir confirmación si la cita ya está confirmada»): a before-start rung that asks for confirmation is not sent (ledger reason `already_confirmed`) when the cita’s clinic status already says confirmed; a plain reminder still goes. Off on plans from before 2026-12-01, on for a plan created since; omitted leaves it. Once the reminders are a normal automation (`edited_in_automation` on the GET), a body that changes `rungs`, `active`, `audience` or `skip_confirmed` from what the GET serves answers 409 `edited_in_automation` (`details.fields`, `details.workflow_id`): they are edited in the automation; the other fields save as before.
+         * @description Replaces the rungs. 400 `single_sender_not_confirmed` when `active` is requested without the declaration. `messaging_account_id` picks the sending WhatsApp number (400 `reminder_account_required` when there are several and none is chosen, `reminder_account_not_found` / `reminder_account_disabled`). Outside the 24 h WhatsApp window a rung needs an APPROVED template on that number; `template_name` is checked on save (400 `template_not_found` / `template_not_approved` / `template_positional_variables` / `template_unknown_variable` / `template_unsupported`). Named variables: `nombre`, `fecha`, `hora`, `profesional`, `sucursal`, `tratamiento`, `enlace`, `anfitrion`, `reunion`, `negocio`, `opcion_1`..`opcion_3`, `opciones`. A templated rung's `asks_confirmation` is derived from its quick replies and the manage link rides iff it uses `{{enlace}}`. A rung that asks to confirm may carry `if_confirmed` («Si ya confirmó», `{template_name}`): a patient whose cita is already confirmed gets that template once instead of the question (400 `if_confirmed_template_asks` when its buttons confirm or decline, `if_confirmed_without_confirmation`, `if_confirmed_template_not_found`, `if_confirmed_template_not_approved`, `if_confirmed_template_unusable`); null = nothing. With `email: "fallback"` a missing template falls back to email instead of staying silent. `audience` («solo estas personas», `{contact_ids, professional_ids}`, `null` clears) limits the ladder to those patients’ or professionals’ citas; while the clinic system still sends it runs as a PILOT without the declaration (`pilot: true`, warning `pilot_double_send`: those people receive both). `late_decline` (`enabled`, `action` `notify_reception` | `mark_no_show`, `status_id`, `text`) is what a «No podré ir» reply inside the clinic’s notice window does: off by default (the cita is cancelled as at any other time); with `enabled: true` and a declared `clinic_attendance.late_cancel_hours` the cita is kept. With `mark_no_show`, `status_id` picks WHICH of the clinic’s `no_show` statuses it is marked (`null` = Vitrina picks); it must be this workspace’s, active, in `no_show` and writable (400 `late_decline_status_not_found` / `_inactive` / `_wrong_bucket` / `_not_writable`). A no-show the clinic system refuses is not written: reception gets the task and the reminder row’s `apply_error` says why. `late_cancel_hours` is that notice window (1–168 h, `null` clears, omitted leaves it), stored in `clinic_attendance.late_cancel_hours` where the attendance counts and the agent’s cancel tool read it; it saves also once the reminders are a normal automation. `skip_confirmed` («No pedir confirmación si la cita ya está confirmada»): a before-start rung that asks for confirmation is not sent (ledger reason `already_confirmed`) when the cita’s clinic status already says confirmed; a plain reminder still goes. Off on plans from before 2026-12-01, on for a plan created since; omitted leaves it. Once the reminders are a normal automation (`edited_in_automation` on the GET), a body that changes `rungs`, `active`, `audience` or `skip_confirmed` from what the GET serves answers 409 `edited_in_automation` (`details.fields`, `details.workflow_id`): they are edited in the automation; the other fields save as before.
          */
         put: operations["appointments_reminders_plan_replace"];
         post?: never;
@@ -29323,7 +29323,7 @@ export interface paths {
         put?: never;
         /**
          * Activate an automation
-         * @description Turns it on: from now on its entry starts runs. The draft is published first when it has unpublished changes, so what you tested is what runs. Read `GET /workflows/{id}/activation-preview` first: it says whether it writes to customers, how many would enter today and what is missing. Every message still passes the workspace’s sending limits (contact hours, daily cap, «no contactar», the 24 h WhatsApp window). 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. Requires `workflows:activate` (owners and admins by default); an included automation whose switch is the follow-up rails’ («Al llegar», «Si no responde», «Avisos») also takes `followups:write`, as its old switch (`POST /followups/resume`) did.
+         * @description Turns it on: from now on its entry starts runs. The draft is published first when it has unpublished changes, so what you tested is what runs. Read `GET /workflows/{id}/activation-preview` first: it says whether it writes to customers, how many would enter today and what is missing. Every message still passes the workspace’s sending limits (contact hours, daily cap, «no contactar», the 24 h WhatsApp window). 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. Requires `workflows:activate` (owners and admins by default); an included automation whose switch is the follow-up rails’ («Al llegar», «Si no responde», «Avisos») also takes `followups:write`, as its old switch (`POST /followups/resume`) did. A connected AI app holds `workflows:activate` only with the area «Encender y pausar automatizaciones», and over MCP (`call_operation`) it runs only with the person’s `confirm: true`, as do a path’s switch-on and a publish over an active automation.
          */
         post: operations["workflow_activate_create"];
         delete?: never;
@@ -44290,7 +44290,7 @@ export interface components {
                  * @description The contract: a stable machine code naming the refusal (ADR 0174 §7). Branch on it, never on `message`.
                  * @enum {string}
                  */
-                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
+                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
                 /** @description For a human developer; may change without notice. */
                 message: string;
                 details?: unknown;
@@ -211178,9 +211178,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -211244,9 +211248,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -211436,6 +211444,7 @@ export interface operations {
                         key: string;
                         name?: string | null;
                         offset_hours: number;
+                        at_time?: string;
                         /** @enum {string} */
                         event?: "before_start" | "booked" | "no_show" | "host_changed";
                         /** @enum {string} */
@@ -211456,6 +211465,9 @@ export interface operations {
                         template_name?: string | null;
                         /** @default false */
                         asks_confirmation?: boolean;
+                        if_confirmed?: {
+                            template_name: string;
+                        } | null;
                         template?: unknown;
                         derived?: unknown;
                     }[];
@@ -211656,9 +211668,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -211722,9 +211738,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -212155,9 +212175,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -212221,9 +212245,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -212539,9 +212567,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -212605,9 +212637,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -212936,9 +212972,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -213002,9 +213042,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -213320,9 +213364,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -213386,9 +213434,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -213704,9 +213756,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -213770,9 +213826,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -214088,9 +214148,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;
@@ -214154,9 +214218,13 @@ export interface operations {
                                     [key: string]: string;
                                 };
                                 offset_hours: number;
+                                at_time?: string;
                                 channel: string;
                                 template_name: string | null;
                                 asks_confirmation: boolean;
+                                if_confirmed?: {
+                                    template_name: string;
+                                };
                                 template: {
                                     name: string;
                                     language: string;

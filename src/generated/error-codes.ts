@@ -340,6 +340,11 @@ export type ErrorCode =
   | 'template_positional_variables'
   | 'template_unknown_variable'
   | 'template_unsupported'
+  | 'if_confirmed_without_confirmation'
+  | 'if_confirmed_template_not_found'
+  | 'if_confirmed_template_not_approved'
+  | 'if_confirmed_template_unusable'
+  | 'if_confirmed_template_asks'
   | 'portal_no_package'
   | 'portal_listing_incomplete'
   | 'portal_listing_rejected'
@@ -722,6 +727,11 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'template_positional_variables',
   'template_unknown_variable',
   'template_unsupported',
+  'if_confirmed_without_confirmation',
+  'if_confirmed_template_not_found',
+  'if_confirmed_template_not_approved',
+  'if_confirmed_template_unusable',
+  'if_confirmed_template_asks',
   'portal_no_package',
   'portal_listing_incomplete',
   'portal_listing_rejected',

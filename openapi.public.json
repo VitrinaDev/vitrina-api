@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.96.2",
+    "version": "24.96.3",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -381,6 +381,11 @@
                   "template_positional_variables",
                   "template_unknown_variable",
                   "template_unsupported",
+                  "if_confirmed_without_confirmation",
+                  "if_confirmed_template_not_found",
+                  "if_confirmed_template_not_approved",
+                  "if_confirmed_template_unusable",
+                  "if_confirmed_template_asks",
                   "portal_no_package",
                   "portal_listing_incomplete",
                   "portal_listing_rejected",
@@ -332521,6 +332526,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -332532,6 +332540,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -332832,6 +332851,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -332843,6 +332865,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -333440,7 +333473,7 @@
       "put": {
         "operationId": "appointments_reminders_plan_replace",
         "summary": "Save the appointment reminder ladder",
-        "description": "Replaces the rungs. 400 `single_sender_not_confirmed` when `active` is requested without the declaration. `messaging_account_id` picks the sending WhatsApp number (400 `reminder_account_required` when there are several and none is chosen, `reminder_account_not_found` / `reminder_account_disabled`). Outside the 24 h WhatsApp window a rung needs an APPROVED template on that number; `template_name` is checked on save (400 `template_not_found` / `template_not_approved` / `template_positional_variables` / `template_unknown_variable` / `template_unsupported`). Named variables: `nombre`, `fecha`, `hora`, `profesional`, `sucursal`, `tratamiento`, `enlace`, `anfitrion`, `reunion`, `negocio`, `opcion_1`..`opcion_3`, `opciones`. A templated rung's `asks_confirmation` is derived from its quick replies and the manage link rides iff it uses `{{enlace}}`; with `email: \"fallback\"` a missing template falls back to email instead of staying silent. `audience` («solo estas personas», `{contact_ids, professional_ids}`, `null` clears) limits the ladder to those patients’ or professionals’ citas; while the clinic system still sends it runs as a PILOT without the declaration (`pilot: true`, warning `pilot_double_send`: those people receive both). `late_decline` (`enabled`, `action` `notify_reception` | `mark_no_show`, `status_id`, `text`) is what a «No podré ir» reply inside the clinic’s notice window does: off by default (the cita is cancelled as at any other time); with `enabled: true` and a declared `clinic_attendance.late_cancel_hours` the cita is kept. With `mark_no_show`, `status_id` picks WHICH of the clinic’s `no_show` statuses it is marked (`null` = Vitrina picks); it must be this workspace’s, active, in `no_show` and writable (400 `late_decline_status_not_found` / `_inactive` / `_wrong_bucket` / `_not_writable`). A no-show the clinic system refuses is not written: reception gets the task and the reminder row’s `apply_error` says why. `late_cancel_hours` is that notice window (1–168 h, `null` clears, omitted leaves it), stored in `clinic_attendance.late_cancel_hours` where the attendance counts and the agent’s cancel tool read it; it saves also once the reminders are a normal automation. `skip_confirmed` («No pedir confirmación si la cita ya está confirmada»): a before-start rung that asks for confirmation is not sent (ledger reason `already_confirmed`) when the cita’s clinic status already says confirmed; a plain reminder still goes. Off on plans from before 2026-12-01, on for a plan created since; omitted leaves it. Once the reminders are a normal automation (`edited_in_automation` on the GET), a body that changes `rungs`, `active`, `audience` or `skip_confirmed` from what the GET serves answers 409 `edited_in_automation` (`details.fields`, `details.workflow_id`): they are edited in the automation; the other fields save as before.",
+        "description": "Replaces the rungs. 400 `single_sender_not_confirmed` when `active` is requested without the declaration. `messaging_account_id` picks the sending WhatsApp number (400 `reminder_account_required` when there are several and none is chosen, `reminder_account_not_found` / `reminder_account_disabled`). Outside the 24 h WhatsApp window a rung needs an APPROVED template on that number; `template_name` is checked on save (400 `template_not_found` / `template_not_approved` / `template_positional_variables` / `template_unknown_variable` / `template_unsupported`). Named variables: `nombre`, `fecha`, `hora`, `profesional`, `sucursal`, `tratamiento`, `enlace`, `anfitrion`, `reunion`, `negocio`, `opcion_1`..`opcion_3`, `opciones`. A templated rung's `asks_confirmation` is derived from its quick replies and the manage link rides iff it uses `{{enlace}}`. A rung that asks to confirm may carry `if_confirmed` («Si ya confirmó», `{template_name}`): a patient whose cita is already confirmed gets that template once instead of the question (400 `if_confirmed_template_asks` when its buttons confirm or decline, `if_confirmed_without_confirmation`, `if_confirmed_template_not_found`, `if_confirmed_template_not_approved`, `if_confirmed_template_unusable`); null = nothing. With `email: \"fallback\"` a missing template falls back to email instead of staying silent. `audience` («solo estas personas», `{contact_ids, professional_ids}`, `null` clears) limits the ladder to those patients’ or professionals’ citas; while the clinic system still sends it runs as a PILOT without the declaration (`pilot: true`, warning `pilot_double_send`: those people receive both). `late_decline` (`enabled`, `action` `notify_reception` | `mark_no_show`, `status_id`, `text`) is what a «No podré ir» reply inside the clinic’s notice window does: off by default (the cita is cancelled as at any other time); with `enabled: true` and a declared `clinic_attendance.late_cancel_hours` the cita is kept. With `mark_no_show`, `status_id` picks WHICH of the clinic’s `no_show` statuses it is marked (`null` = Vitrina picks); it must be this workspace’s, active, in `no_show` and writable (400 `late_decline_status_not_found` / `_inactive` / `_wrong_bucket` / `_not_writable`). A no-show the clinic system refuses is not written: reception gets the task and the reminder row’s `apply_error` says why. `late_cancel_hours` is that notice window (1–168 h, `null` clears, omitted leaves it), stored in `clinic_attendance.late_cancel_hours` where the attendance counts and the agent’s cancel tool read it; it saves also once the reminders are a normal automation. `skip_confirmed` («No pedir confirmación si la cita ya está confirmada»): a before-start rung that asks for confirmation is not sent (ledger reason `already_confirmed`) when the cita’s clinic status already says confirmed; a plain reminder still goes. Off on plans from before 2026-12-01, on for a plan created since; omitted leaves it. Once the reminders are a normal automation (`edited_in_automation` on the GET), a body that changes `rungs`, `active`, `audience` or `skip_confirmed` from what the GET serves answers 409 `edited_in_automation` (`details.fields`, `details.workflow_id`): they are edited in the automation; the other fields save as before.",
         "security": [
           {
             "BearerAuth": []
@@ -333480,6 +333513,10 @@
                           "type": "number",
                           "minimum": 0,
                           "maximum": 720
+                        },
+                        "at_time": {
+                          "type": "string",
+                          "pattern": "^\\d{1,2}:\\d{2}$"
                         },
                         "event": {
                           "type": "string",
@@ -333549,6 +333586,22 @@
                         "asks_confirmation": {
                           "type": "boolean",
                           "default": false
+                        },
+                        "if_confirmed": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "template_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 512
+                            }
+                          },
+                          "required": [
+                            "template_name"
+                          ]
                         },
                         "template": {},
                         "derived": {}
@@ -333821,6 +333874,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -333832,6 +333888,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -334132,6 +334199,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -334143,6 +334213,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -335101,6 +335182,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -335112,6 +335196,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -335412,6 +335507,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -335423,6 +335521,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -336152,6 +336261,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -336163,6 +336275,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -336463,6 +336586,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -336474,6 +336600,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -337246,6 +337383,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -337257,6 +337397,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -337557,6 +337708,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -337568,6 +337722,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -338311,6 +338476,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -338322,6 +338490,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -338622,6 +338801,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -338633,6 +338815,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -339376,6 +339569,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -339387,6 +339583,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -339687,6 +339894,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -339698,6 +339908,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -340441,6 +340662,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -340452,6 +340676,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -340752,6 +340987,9 @@
                               "offset_hours": {
                                 "type": "number"
                               },
+                              "at_time": {
+                                "type": "string"
+                              },
                               "channel": {
                                 "type": "string"
                               },
@@ -340763,6 +341001,17 @@
                               },
                               "asks_confirmation": {
                                 "type": "boolean"
+                              },
+                              "if_confirmed": {
+                                "type": "object",
+                                "properties": {
+                                  "template_name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "template_name"
+                                ]
                               },
                               "template": {
                                 "type": [
@@ -469061,7 +469310,7 @@
       "post": {
         "operationId": "workflow_activate_create",
         "summary": "Activate an automation",
-        "description": "Turns it on: from now on its entry starts runs. The draft is published first when it has unpublished changes, so what you tested is what runs. Read `GET /workflows/{id}/activation-preview` first: it says whether it writes to customers, how many would enter today and what is missing. Every message still passes the workspace’s sending limits (contact hours, daily cap, «no contactar», the 24 h WhatsApp window). 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. Requires `workflows:activate` (owners and admins by default); an included automation whose switch is the follow-up rails’ («Al llegar», «Si no responde», «Avisos») also takes `followups:write`, as its old switch (`POST /followups/resume`) did.",
+        "description": "Turns it on: from now on its entry starts runs. The draft is published first when it has unpublished changes, so what you tested is what runs. Read `GET /workflows/{id}/activation-preview` first: it says whether it writes to customers, how many would enter today and what is missing. Every message still passes the workspace’s sending limits (contact hours, daily cap, «no contactar», the 24 h WhatsApp window). 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. Requires `workflows:activate` (owners and admins by default); an included automation whose switch is the follow-up rails’ («Al llegar», «Si no responde», «Avisos») also takes `followups:write`, as its old switch (`POST /followups/resume`) did. A connected AI app holds `workflows:activate` only with the area «Encender y pausar automatizaciones», and over MCP (`call_operation`) it runs only with the person’s `confirm: true`, as do a path’s switch-on and a publish over an active automation.",
         "security": [
           {
             "BearerAuth": []
