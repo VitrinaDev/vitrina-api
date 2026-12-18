@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.82.3",
+    "version": "24.85.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -258,6 +258,9 @@
                   "GTM_PENDING_CHANGES",
                   "GTM_WORKSPACE_CONFLICT",
                   "GTM_WORKSPACE_LIMIT",
+                  "APP_NOT_CONFIGURED",
+                  "APP_NOT_CONNECTED",
+                  "PICKER_NOT_CONFIGURED",
                   "MISSING_SIGNATURE",
                   "MALFORMED_SIGNATURE",
                   "STALE_SIGNATURE",
@@ -2491,10 +2494,17 @@
                   null
                 ],
                 "description": "`urgency`: Tareas and Llamadas list the urgent flag first, then people waiting for an answer, citas to confirm, second contacts, controls and pending treatments, then the rest. null (default): by day, as before."
+              },
+              "require_close_result": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "«Pedir un resultado al cerrar una tarea». `true`: a person cannot close an ordinary Tarea (kind `other`, not an owner notice) without saying how it went — `POST /tasks/{id}/close` answers 400 `close_result_required` without `close_result`. Calls keep their own Resultado; what Vitrina or an automation closes needs none. `false` / `null` (default): the result stays optional. Written with `tenant:write`, like the rest of `tasks`."
               }
             },
             "additionalProperties": false,
-            "description": "«Quién recibe las tareas» (`default_owner`) and the order of Tareas (`order`). Keys not sent are kept; null clears a key; `tasks: null` clears both. Absent = unchanged behaviour."
+            "description": "«Quién recibe las tareas» (`default_owner`), the order of Tareas (`order`) and «Pedir un resultado al cerrar una tarea» (`require_close_result`). Keys not sent are kept; null clears a key; `tasks: null` clears them all. Absent = unchanged behaviour."
           },
           "keep_customer_seller": {
             "type": [
@@ -3601,10 +3611,17 @@
                   null
                 ],
                 "description": "`urgency`: Tareas and Llamadas list the urgent flag first, then people waiting for an answer, citas to confirm, second contacts, controls and pending treatments, then the rest. null (default): by day, as before."
+              },
+              "require_close_result": {
+                "type": [
+                  "boolean",
+                  "null"
+                ],
+                "description": "«Pedir un resultado al cerrar una tarea». `true`: a person cannot close an ordinary Tarea (kind `other`, not an owner notice) without saying how it went — `POST /tasks/{id}/close` answers 400 `close_result_required` without `close_result`. Calls keep their own Resultado; what Vitrina or an automation closes needs none. `false` / `null` (default): the result stays optional. Written with `tenant:write`, like the rest of `tasks`."
               }
             },
             "additionalProperties": false,
-            "description": "«Quién recibe las tareas» (`default_owner`) and the order of Tareas (`order`). Keys not sent are kept; null clears a key; `tasks: null` clears both. Absent = unchanged behaviour."
+            "description": "«Quién recibe las tareas» (`default_owner`), the order of Tareas (`order`) and «Pedir un resultado al cerrar una tarea» (`require_close_result`). Keys not sent are kept; null clears a key; `tasks: null` clears them all. Absent = unchanged behaviour."
           },
           "clinic_identify_by_unique_name": {
             "type": "boolean",
@@ -56908,7 +56925,8 @@
                   "list",
                   "form",
                   "media_asset",
-                  "webhook_key"
+                  "webhook_key",
+                  "app"
                 ]
               },
               "href": {
@@ -56918,6 +56936,10 @@
               "label": {
                 "type": "string",
                 "description": "The button: «Conectar WhatsApp»."
+              },
+              "app": {
+                "type": "string",
+                "description": "Target `app` only (ADR 0207): the app key to connect with `POST /workflows/apps/{app}/connect`."
               }
             },
             "required": [
@@ -65292,8 +65314,10 @@
               "reason": {
                 "type": "string",
                 "enum": [
-                  "promise_kept"
-                ]
+                  "promise_kept",
+                  "replied"
+                ],
+                "description": "`promise_kept`: our side answered about a promise (round r4). `replied`: a Tarea made with «Cerrar cuando respondan» (an automation’s «Crear tarea» step, `close_on_reply`) closed by itself because a person of the business wrote to the customer in its conversation — read it as «Se cerró sola: {word}». No person closed it and it carries no result; it can be reopened."
               },
               "message_id": {
                 "type": [
@@ -65301,18 +65325,18 @@
                   "null"
                 ],
                 "format": "uuid",
-                "description": "The message that kept the promise (null when deleted)."
+                "description": "The message that kept the promise (null when deleted). Null on `replied`."
               },
               "by_name": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "Who answered: a member’s name, or the AI agent’s."
+                "description": "Who answered: a member’s name, or the AI agent’s. On `replied`: the member who wrote, null for a reply typed in the WhatsApp Business app (no author known)."
               },
               "word": {
                 "type": "string",
-                "description": "es-CL, ready to read after «Vitrina la cerró:», e.g. «ya le respondiste a Macarena» (the caller answered), «Isidora ya le respondió a Macarena»."
+                "description": "es-CL. `promise_kept`: ready to read after «Vitrina la cerró:», e.g. «ya le respondiste a Macarena» (the caller answered), «Isidora ya le respondió a Macarena». `replied`: ready to read after «Se cerró sola:», e.g. «Camila respondió en la conversación», «respondiste en la conversación» (the caller wrote), «alguien del equipo respondió en la conversación» (an app echo)."
               }
             },
             "required": [
@@ -65321,7 +65345,7 @@
               "by_name",
               "word"
             ],
-            "description": "Round r4: Vitrina closed it (done) because our side answered about it. It can be reopened (`can_reopen`), a call included. `closed_by_system` never describes it."
+            "description": "Vitrina closed it (done) because our side answered: about a promise (round r4, `promise_kept`) or, on a Tarea that closes when the team answers, in its conversation (`replied`). It can be reopened (`can_reopen`), a call included. `closed_by_system` never describes it."
           },
           "revert": {
             "type": [
@@ -73078,7 +73102,8 @@
                     "team",
                     "records",
                     "appointment",
-                    "systems"
+                    "systems",
+                    "apps"
                   ]
                 },
                 "label": {
@@ -73888,7 +73913,8 @@
                     "team",
                     "records",
                     "appointment",
-                    "systems"
+                    "systems",
+                    "apps"
                   ]
                 },
                 "label": {
@@ -74559,6 +74585,26 @@
                 },
                 "builtin_only": {
                   "type": "boolean"
+                },
+                "app": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "icon": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "icon"
+                  ],
+                  "description": "ADR 0207: the app this step is an action of (group `apps`), e.g. `google_sheets`. Its connection is `GET /workflows/apps`."
                 },
                 "available": {
                   "type": "boolean"
@@ -151508,7 +151554,7 @@
       "get": {
         "operationId": "memberships_list",
         "summary": "List user memberships for the active tenant",
-        "description": "Every active seat in the workspace — role, custom role, account status and the profile identity (`display_name`/`phone`/`avatar_url`) each member carries, plus their sign-in `user_email` and `last_login_at` — when they last signed in (ISO 8601, from Supabase Auth), `null` for a member who never has.\n\n`partner_seat` marks a partner's «Consultor» seat: `{ partner_id, partner_name }` when the member holds the seat of an agency partner that brought the workspace (`role` is then always `consultant`), `null` for everyone the workspace added itself. A seat is created and removed by the partner, never by invitation; the owner removes it with `DELETE /memberships/{id}` and it does not come back for that person. It cannot change role (409), is never auto-assigned work and receives none of the staff notifications.",
+        "description": "Every active seat in the workspace — role, custom role, account status and the profile identity (`display_name`/`phone`/`avatar_url`) each member carries, plus their sign-in `user_email` and `last_login_at` — when they last signed in (ISO 8601, from Supabase Auth), `null` for a member who never has.\n\n`partner_seat` marks a partner's «Consultor» seat: `{ partner_id, partner_name }` when the member holds the seat of an agency partner that brought the workspace (`role` is then always `consultant`), `null` for everyone the workspace added itself. A seat is created and removed by the partner, never by invitation; the owner removes it with `DELETE /memberships/{id}` and it does not come back for that person. It cannot change role (409), is never auto-assigned work and receives none of the staff notifications.\n\n`label` is how the TEAM names the member everywhere (Tareas, menus, history): their `display_name`, else «Un agente», numbered by join order («Un agente 3») when the workspace has more than one member without a name. `needs_name` is true while `display_name` is empty — set it with `PUT /memberships/{id}` `{ display_name }`.",
         "security": [
           {
             "BearerAuth": []
@@ -151556,7 +151602,9 @@
                       "user_email": "camila.rojas@example.cl",
                       "last_login_at": "2026-09-30T14:12:00.000Z",
                       "partner_id": null,
-                      "partner_seat": null
+                      "partner_seat": null,
+                      "label": "Camila Rojas",
+                      "needs_name": false
                     },
                     {
                       "id": "0190f3a0-0000-7000-8000-0000000086a1",
@@ -151579,7 +151627,9 @@
                       "partner_seat": {
                         "partner_id": "0190f3a0-0000-7000-8000-0000000086a3",
                         "partner_name": "Agencia Ejemplo"
-                      }
+                      },
+                      "label": "Rosa Fuentes",
+                      "needs_name": false
                     }
                   ],
                   "meta": {
@@ -438558,7 +438608,7 @@
       "post": {
         "operationId": "task_close_create",
         "summary": "Close a Tarea or record a call’s outcome",
-        "description": "A Tarea of kind `other` closes done. A call needs `outcome`: `interested` (done; the lead reopens EXACTLY where it was before the loss — its last open stage, whatever the board’s transition rules — and stays with its responsible, who is notified `task.lead_reopened`; only a lead with no responsible goes, with its conversation, to the caller), `no_answer` (stays open on the next working day, attempts +1), `call_later` (stays open on `due_on` / `due_time`), `not_interested` (done; the lost lead’s loss reason becomes `not_interested`, source human, so Recontacto never writes to it). Every Resultado (but `handled`) on a call with a contact writes one contact attempt (`effects.attempt_id`; history in `GET /contact-attempts?task_id=`), and any Resultado except `no_answer` and `handled` heals the lead’s open «sin primer contacto» alert (`effects.first_contact_alert_cleared`). Round r2c: a call’s buttons are its reason’s (`results` on the Tarea, `GET /tasks/reasons`); send one as `result` with what it asks (`decline_reason`, `date`, `days`). Its general kind is stored in `outcome`, the button in `outcome_detail`: `resolved` and `not_interested` close it; `call_later` brings it back on its day (Lo va a pensar: in 3 days; Prometió pagar el…: the day after the promise; Volver a contactar…: in 1..90 days or on a later day); `no_answer` brings it back on the next working day, and at the call’s limit (3 tries for most clinic reasons) the platform closes it (`effects.closed`, `closed_by_system.reason = expired`). Every reason offers `handled` («Ya está resuelto») last: a neutral close for a call already taken care of elsewhere (send `{\"result\":\"handled\"}`). It closes the call done with no follow-up, writes no contact attempt (`effects.attempt_id` null, no «sin primer contacto» healed) and moves no cita, lead, payment or presupuesto follow-up; `POST /tasks/{id}/undo` reopens it within the usual window. `effects.closed` and `effects.back_on` say which. 400 with `details.reason` `outcome_required`, `outcome_not_allowed`, `due_on_required`, `result_not_offered` (`details.results`), `decline_reason_required` or `date_required`; 409 `task_not_open`. Requires `tasks:write`. Audited.",
+        "description": "A Tarea of kind `other` closes done; with `close_result` (and `note`) it records how it went in the same request — required when the workspace has «Pedir un resultado al cerrar una tarea» on (400 `close_result_required` otherwise, the Tarea stays open; an owner notice and a call never need it). A call needs `outcome`: `interested` (done; the lead reopens EXACTLY where it was before the loss — its last open stage, whatever the board’s transition rules — and stays with its responsible, who is notified `task.lead_reopened`; only a lead with no responsible goes, with its conversation, to the caller), `no_answer` (stays open on the next working day, attempts +1), `call_later` (stays open on `due_on` / `due_time`), `not_interested` (done; the lost lead’s loss reason becomes `not_interested`, source human, so Recontacto never writes to it). Every Resultado (but `handled`) on a call with a contact writes one contact attempt (`effects.attempt_id`; history in `GET /contact-attempts?task_id=`), and any Resultado except `no_answer` and `handled` heals the lead’s open «sin primer contacto» alert (`effects.first_contact_alert_cleared`). Round r2c: a call’s buttons are its reason’s (`results` on the Tarea, `GET /tasks/reasons`); send one as `result` with what it asks (`decline_reason`, `date`, `days`). Its general kind is stored in `outcome`, the button in `outcome_detail`: `resolved` and `not_interested` close it; `call_later` brings it back on its day (Lo va a pensar: in 3 days; Prometió pagar el…: the day after the promise; Volver a contactar…: in 1..90 days or on a later day); `no_answer` brings it back on the next working day, and at the call’s limit (3 tries for most clinic reasons) the platform closes it (`effects.closed`, `closed_by_system.reason = expired`). Every reason offers `handled` («Ya está resuelto») last: a neutral close for a call already taken care of elsewhere (send `{\"result\":\"handled\"}`). It closes the call done with no follow-up, writes no contact attempt (`effects.attempt_id` null, no «sin primer contacto» healed) and moves no cita, lead, payment or presupuesto follow-up; `POST /tasks/{id}/undo` reopens it within the usual window. `effects.closed` and `effects.back_on` say which. 400 with `details.reason` `outcome_required`, `outcome_not_allowed`, `due_on_required`, `result_not_offered` (`details.results`), `decline_reason_required` or `date_required`; 409 `task_not_open`. Requires `tasks:write`. Audited.",
         "security": [
           {
             "BearerAuth": []
@@ -438641,6 +438691,19 @@
                       "null"
                     ],
                     "maxLength": 2000
+                  },
+                  "close_result": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "resolved",
+                      "no_answer",
+                      "not_needed",
+                      null
+                    ],
+                    "description": "An ordinary Tarea (kind `other`, not an owner notice): how it went, written with the close itself — `resolved` («Resuelta»), `no_answer` («No respondió»), `not_needed` («Ya no hace falta»); `note` is its note. REQUIRED when the workspace has «Pedir un resultado al cerrar una tarea» on (`tenant.settings.tasks.require_close_result`): without it the close is refused 400 `close_result_required` (`details.results` lists the keys) and the Tarea stays open. Refused on a call or an owner notice (400 `close_result_not_allowed`)."
                   },
                   "due_on": {
                     "type": "string",
