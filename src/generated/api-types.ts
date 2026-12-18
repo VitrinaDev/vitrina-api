@@ -58729,7 +58729,7 @@ export interface components {
             /** @description `connect` items: what to connect and the page that does it. */
             connect?: {
                 /** @enum {string} */
-                target: "channel" | "whatsapp" | "instagram" | "messenger" | "email" | "sms" | "voice" | "team_whatsapp" | "connection" | "ai_agent" | "whatsapp_form" | "whatsapp_template" | "list" | "form" | "media_asset" | "webhook_key" | "app";
+                target: "channel" | "whatsapp" | "instagram" | "messenger" | "email" | "sms" | "voice" | "team_whatsapp" | "connection" | "ai_agent" | "whatsapp_form" | "whatsapp_template" | "list" | "form" | "media_asset" | "webhook_key" | "app" | "calendar";
                 /** @description The app page that connects it, workspace-relative (prefix `/w/<workspace>`). */
                 href: string;
                 /** @description The button: «Conectar WhatsApp». */

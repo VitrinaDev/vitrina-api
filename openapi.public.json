@@ -56926,7 +56926,8 @@
                   "form",
                   "media_asset",
                   "webhook_key",
-                  "app"
+                  "app",
+                  "calendar"
                 ]
               },
               "href": {
