@@ -65883,6 +65883,23 @@
         },
         "additionalProperties": false
       },
+      "TaskOutcomeNoteBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 2000,
+            "description": "The call’s note (stored as `outcome_note`), trimmed, at most 2000 characters. It replaces the note the call has. Blank or `null` clears it."
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "additionalProperties": false
+      },
       "ContactAttempt": {
         "type": "object",
         "properties": {
@@ -439949,6 +439966,261 @@
                     "created_at": "2026-12-04T13:05:00.000Z",
                     "updated_at": "2026-12-04T13:05:00.000Z",
                     "close_result": "resolved"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-connected-app": "pseudonym",
+        "x-required-scopes": [
+          [
+            "tasks:write"
+          ]
+        ]
+      }
+    },
+    "/tasks/{id}/outcome-note": {
+      "patch": {
+        "operationId": "task_outcome_note_update",
+        "summary": "Set the note of a closed call",
+        "description": "Sets the note of a call (kind `call`) that is already closed, without reopening it: `outcome_note` changes and nothing else (no status, no `closed_at`, no Resultado, no automation, no notice). The contact attempt the call’s Resultado wrote, when it wrote one, takes the same note. The note is trimmed (at most 2000 characters) and replaces the one the call has; blank or `null` clears it. Only while the call is done, at any time after the close: 409 `call_not_closed` when it is open or cancelled (`status` in the details), 409 `task_changed` when it was undone, reopened or closed again meanwhile; 400 `outcome_note_not_a_call` for an ordinary Tarea (it uses `POST /tasks/{id}/close-result`). Allowed to the member who closed the call or recorded its Resultado, and to anyone who may act on it (its person, its creator, its group while nobody took it, `tasks_team:read`); 404 for anyone else. Requires `tasks:write`. Audited (`task.outcome_note`).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Tasks"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskOutcomeNoteBody"
+              },
+              "example": {
+                "note": "Ya había pagado por transferencia."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The call",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Task"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "id": "0193f2a1-7c4e-7a10-9b2d-3f6c1e8a4b21",
+                    "kind": "call",
+                    "title": "Llamar a Rodrigo Pérez",
+                    "due_on": "2026-12-07",
+                    "due_time": "10:30",
+                    "overdue": false,
+                    "status": "done",
+                    "responsible": {
+                      "user_id": "5b0e6c1a-2f3d-4e8b-9a71-c2d4e6f80a13",
+                      "name": "Camila Soto"
+                    },
+                    "group": null,
+                    "can_take": false,
+                    "patient": null,
+                    "person_key": "c:0193f19c-2b88-7f10-a3c4-1d2e3f4a5b60",
+                    "source_ref": null,
+                    "created_by": {
+                      "kind": "automation",
+                      "user_id": null,
+                      "workflow_id": "0193a7b2-1c3d-7e4f-8a9b-0c1d2e3f4a5b",
+                      "ai_agent_id": null
+                    },
+                    "lead": {
+                      "id": "0193f19c-2b8a-7d44-8e01-6a9b3c5d7e02",
+                      "display_id": "L-1042",
+                      "intent": "buy",
+                      "status": "lost",
+                      "lost_reason": "price",
+                      "lost_reason_source": "ai"
+                    },
+                    "contact": {
+                      "id": "0193f19c-2b88-7f10-a3c4-1d2e3f4a5b60",
+                      "name": "Rodrigo Pérez",
+                      "phone": "+56912345678"
+                    },
+                    "conversation_id": "0193f19c-2b90-7c21-b5d6-7e8f9a0b1c2d",
+                    "vehicle": {
+                      "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                      "name": "Toyota RAV4 2021"
+                    },
+                    "about": {
+                      "kind": "vehicle",
+                      "id": "0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                      "label": "Toyota RAV4 2021",
+                      "href": "/vehicles/0193e4d0-5a6b-7c8d-9e0f-a1b2c3d4e5f6",
+                      "state": null,
+                      "more": 0
+                    },
+                    "stage": {
+                      "id": "0193f19c-2b70-7a11-8c3d-5e6f7a8b9c0d",
+                      "name": "Perdido"
+                    },
+                    "outcome": null,
+                    "outcome_note": "Ya había pagado por transferencia.",
+                    "attempts": 0,
+                    "lost_lead": true,
+                    "loss_reason": "price",
+                    "suggestion": "Cuéntale que el RAV4 sigue disponible y que podemos revisar el precio con un pie mayor.",
+                    "loss_summary": "Le pareció caro el RAV4 frente a otra automotora.",
+                    "outcome_at": null,
+                    "outcome_by_user_id": null,
+                    "outcome_by": null,
+                    "undo_until": null,
+                    "closed_at": null,
+                    "closed_by_user_id": null,
+                    "closed_by": null,
+                    "cancel_reason": null,
+                    "purpose": null,
+                    "appointment_id": null,
+                    "owner_notice": null,
+                    "can_reopen": false,
+                    "can_delete": false,
+                    "reason": {
+                      "key": "lead_lost",
+                      "word": "Lead perdido"
+                    },
+                    "results": [
+                      {
+                        "key": "interested",
+                        "word": "Contestó y sigue interesado",
+                        "kind": "interested",
+                        "asks": null,
+                        "primary": true
+                      },
+                      {
+                        "key": "no_answer",
+                        "word": "No contestó",
+                        "kind": "no_answer",
+                        "asks": null,
+                        "primary": false
+                      },
+                      {
+                        "key": "call_later",
+                        "word": "Llamar otro día",
+                        "kind": "call_later",
+                        "asks": "date",
+                        "primary": false
+                      },
+                      {
+                        "key": "not_interested",
+                        "word": "No le interesa",
+                        "kind": "not_interested",
+                        "asks": null,
+                        "primary": false
+                      },
+                      {
+                        "key": "handled",
+                        "word": "Ya está resuelto",
+                        "kind": "resolved",
+                        "asks": null,
+                        "primary": false
+                      }
+                    ],
+                    "outcome_detail": null,
+                    "outcome_data": null,
+                    "expires_at": null,
+                    "closed_by_system": null,
+                    "call": null,
+                    "source": null,
+                    "origin": null,
+                    "note": null,
+                    "closed_by_vitrina": null,
+                    "revert": null,
+                    "close_question": null,
+                    "created_at": "2026-12-04T13:05:00.000Z",
+                    "updated_at": "2026-12-04T13:05:00.000Z"
                   }
                 }
               }
