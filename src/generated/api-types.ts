@@ -32477,7 +32477,7 @@ export interface paths {
         get?: never;
         /**
          * Map an Instant Form
-         * @description Creates or replaces the mapping of one Instant Form: which question is the name, phone, email and company, how fit answers are read, which checkbox is the marketing opt-in and whether contacting the person is allowed by the submission itself (`contact_consent`). `intake: demo` feeds the founders’ demo intake (409 `no_demo_booking` for a workspace that takes none). A missing answer never blocks the lead.
+         * @description Creates or replaces the mapping of one Instant Form: which question is the name, phone, email and company, how fit answers are read, which checkbox is the marketing opt-in and whether contacting the person is allowed by the submission itself (`contact_consent`). `intake: demo` feeds the founders’ demo intake (409 `no_demo_booking` for a workspace that takes none). A missing answer never blocks the lead. `vitrina_form` links the Instant Form to a published Vitrina lead form (404 unknown, 409 `vitrina_form_not_published`): its submissions then run that form’s qualifying rules and automations, like the form’s own. `form_id = any` is the entry for every Instant Form without one of its own (inbox intake only).
          */
         put: operations["ads_leadgen_form_replace"];
         post?: never;
@@ -333722,6 +333722,7 @@ export interface operations {
                      *               "vertical": "automotora",
                      *               "rules": []
                      *             },
+                     *             "vitrina_form_id": null,
                      *             "updated_at": "2026-10-11T15:00:00.000Z"
                      *           }
                      *         ],
@@ -333748,6 +333749,8 @@ export interface operations {
                                 mapping: {
                                     [key: string]: unknown;
                                 };
+                                /** @description The Vitrina lead form the Instant Form is linked to (its id), or null. */
+                                vitrina_form_id: string | null;
                                 updated_at: string;
                             }[];
                             presets: string[];
@@ -333852,7 +333855,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The Instant Form's id in Meta (`form_id` of the lead). */
+                /** @description The Instant Form's id in Meta (`form_id` of the lead), or `any`: the fallback for every Instant Form of the workspace that has no entry of its own (inbox intake only). */
                 form_id: string;
             };
             cookie?: never;
@@ -333903,6 +333906,8 @@ export interface operations {
                         /** @enum {string} */
                         vertical?: "automotora" | "clinica" | "otro";
                     };
+                    /** @description Link the Instant Form to one of this workspace’s published Vitrina lead forms (its id, or its `fm_…` embed key; `GET /lead-forms`). Inbox intake only. Linked, a submission behaves like one sent through that form: the lead lands on the form’s destination board, the answers are mapped onto its questions (by the question’s key in Ads Manager, else by its text; options by their text), its qualifying rules can move the lead to the qualifying stage, and its automations («Cuando alguien completa un formulario» on that form, `trigger.entry = instant_form`) start. Answers it cannot place are kept in the lead note and listed in `unmapped` of the submission; they never block the lead. Omitted or null: not linked (this call replaces the whole entry). */
+                    vitrina_form?: string | null;
                     /** @default true */
                     enabled?: boolean;
                 };
@@ -333927,6 +333932,7 @@ export interface operations {
                      *           "vertical": "automotora",
                      *           "rules": []
                      *         },
+                     *         "vitrina_form_id": null,
                      *         "updated_at": "2026-10-11T15:00:00.000Z"
                      *       }
                      *     }
@@ -333946,6 +333952,8 @@ export interface operations {
                             mapping: {
                                 [key: string]: unknown;
                             };
+                            /** @description The Vitrina lead form the Instant Form is linked to (its id), or null. */
+                            vitrina_form_id: string | null;
                             updated_at: string;
                         };
                     };
@@ -334048,7 +334056,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description The Instant Form's id in Meta (`form_id` of the lead). */
+                /** @description The Instant Form's id in Meta (`form_id` of the lead), or `any`: the fallback for every Instant Form of the workspace that has no entry of its own (inbox intake only). */
                 form_id: string;
             };
             cookie?: never;
@@ -334196,6 +334204,8 @@ export interface operations {
                                 leadgen_id: string;
                                 /** @description Same value as `leadgen_id` (kept for clients of the `meta_*` name). */
                                 meta_leadgen: string;
+                                /** @description The Instant Form's id in Meta: the `form_id` to map or link with `PUT /ads/leadgen-forms/{form_id}`. */
+                                form_id: string | null;
                                 /** @enum {string} */
                                 status: "received" | "processed" | "failed";
                                 /** @enum {string|null} */
@@ -334203,6 +334213,17 @@ export interface operations {
                                 /** @description `route = lead_magnet_review`: why the magnet could not take the answers (`role_unmapped`, `cars_unmapped`, `instagram_invalid`, `whatsapp_invalid`, `not_dealer`, `consent_missing`, `notice_version_missing`, `lead_magnet_unavailable`, ...). */
                                 review_reason: string | null;
                                 attempts: number;
+                                /** @description The linked Vitrina lead form it was applied against, or null. */
+                                vitrina_form_id: string | null;
+                                /** @description Answers the linked form could not take (kept in the lead note). Empty when unlinked. */
+                                unmapped: {
+                                    /** @description The Meta question name (never the answer). */
+                                    question: string;
+                                    /** @description `no_question`: the linked form has no such question; `not_an_option`: the answer is none of its options. */
+                                    reason: string;
+                                }[];
+                                /** @description What the linked form’s qualifying rules said: `moved` (qualified), `already_there`, `past_it`, `closed`, `not_qualified`, `no_rules`, `rules_unreadable`, ...; `linked_form_unavailable` when the linked form was deleted or unpublished and the submission ran unlinked. Null when unlinked. */
+                                form_verdict: string | null;
                                 lead_id: string | null;
                                 contact_id: string | null;
                                 error: string | null;
