@@ -61630,6 +61630,32 @@ export interface components {
             notes_ref: string | null;
             /** @description The team notes on `notes_ref`, for the reader (`can_edit` is theirs): the patient's pinned notes first, then the cita's and the call's own, latest first. Empty when `notes_ref` is null. */
             notes: components["schemas"]["TeamNote"][];
+            /** @description The facts the call is about when its list holds several of one person (their plans, controls or quotes): ONE call per person per list. Empty for every other call, and for a call opened before items existed (it is never added to). */
+            items: {
+                /** @description The fact as a `source_ref` (`notice:<id>`, `pending_treatment:<plan>`, `checkup_due:<plan>`, `budget:<followup>`): what `POST /tasks/{id}/close` `answers[].item_ref` names. */
+                ref: string;
+                /** @enum {string} */
+                kind: "treatment_plan" | "control" | "quote";
+                /** @description The words the fact would have had as a call of its own. */
+                label: string;
+                /**
+                 * @description `open`: on the call (it follows the call). `resolved`: the result named it. `left`: its fact resolved while the call stayed (a cita booked, a plan closed, its window). `unanswered`: the call closed with answers that did not name it; owed again on its list’s own cadence.
+                 * @enum {string}
+                 */
+                state: "open" | "resolved" | "left" | "unanswered";
+                /** @description The result key that named it (`resolved`). */
+                result: string | null;
+                /** @description `unanswered` only: the day it is owed again (a plan or a control rests 30 days; a quote returns on its own ladder’s next day, never the same day). */
+                owed_on: string | null;
+                /** @description What this fact is, line by line: the same text the call’s own `lines` give for its first fact (a plan’s pending prestaciones, a quote’s items). Empty for a call that holds one item. */
+                lines: string[];
+                /** @description «Qué decirle» for this fact, as the call’s `say` is for its first. Null for a call that holds one item. */
+                say: string | null;
+                /** @description Why this fact is on the list, as the call’s `detail` is for its first. Null for a call that holds one item. */
+                detail: string | null;
+                /** @description A quote’s amount, only for a reader with `clinic_money:read`. Null otherwise and for a call that holds one item. */
+                amount_clp: number | null;
+            }[];
         } | null;
         /** @description Round r4: «De dónde salió» / «Ver mensaje»; null without a `source`. */
         TaskOrigin: {
@@ -284276,6 +284302,7 @@ export interface operations {
                      *           "appointment": null,
                      *           "actions": [],
                      *           "notes_ref": null,
+                     *           "items": [],
                      *           "notes": []
                      *         },
                      *         "source": null,
@@ -285170,6 +285197,15 @@ export interface operations {
                      * @enum {string}
                      */
                     outcome?: "interested" | "no_answer" | "call_later" | "not_interested";
+                    /** @description For a call that holds several plans, controls or quotes: what was the result for each. The call closes; the items not named are left unanswered and owed again on their list’s own cadence (a plan or a control after 30 days, a quote on its ladder’s next day, never the same day). Without it the result applies to every item, as for any call (except «Aceptó» on two or more quotes: only the quote the call is about is accepted). Each answer must be a result that closes (not «No contestó», «Llamar otro día» or «Lo pensará»). A «No quiere» (`declined`) sent WITHOUT `answers` on a call that holds two or more items answers the FIRST item only: the call stays open with the others and its title’s count drops. 400 `answer_item_unknown`, `answer_item_repeated`, `answers_not_for_this_call`, `answers_need_closing_result`, `answer_result_not_closing`. */
+                    answers?: {
+                        /** @description An item of the call (`call.items[].ref`). */
+                        item_ref: string;
+                        /** @description A key of the call’s `results`, for that item. */
+                        result: string;
+                    }[];
+                    /** @description For a call that holds several plans, controls or quotes: the item refs the caller saw open (`call.items[].ref` with `state: open`). The close settles only those: an item that joined the call after the card was read stays open and the call stays open with it (`effects.closed` false). Without it (an older screen, the mobile app) the result applies to every open item, as it always did: the close is still made under the person lock, but an item that joined after the card was read is closed with it (only a client that sends `seen_items` is protected from that). An answer naming an item that exists but was not in `seen_items`: 400 `answer_item_not_seen`. */
+                    seen_items?: string[];
                     note?: string | null;
                     /**
                      * @description An ordinary Tarea (kind `other`, not an owner notice): how it went, written with the close itself — `resolved` («Resuelta»), `no_answer` («No respondió»), `not_needed` («Ya no hace falta»); `note` is its note. REQUIRED when the workspace has «Pedir un resultado al cerrar una tarea» on (`tenant.settings.tasks.require_close_result`): without it the close is refused 400 `close_result_required` (`details.results` lists the keys) and the Tarea stays open. Refused on a call or an owner notice (400 `close_result_not_allowed`).

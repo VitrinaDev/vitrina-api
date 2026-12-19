@@ -66476,6 +66476,96 @@
               "$ref": "#/components/schemas/TeamNote"
             },
             "description": "The team notes on `notes_ref`, for the reader (`can_edit` is theirs): the patient's pinned notes first, then the cita's and the call's own, latest first. Empty when `notes_ref` is null."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "description": "The fact as a `source_ref` (`notice:<id>`, `pending_treatment:<plan>`, `checkup_due:<plan>`, `budget:<followup>`): what `POST /tasks/{id}/close` `answers[].item_ref` names."
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "treatment_plan",
+                    "control",
+                    "quote"
+                  ]
+                },
+                "label": {
+                  "type": "string",
+                  "description": "The words the fact would have had as a call of its own."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "resolved",
+                    "left",
+                    "unanswered"
+                  ],
+                  "description": "`open`: on the call (it follows the call). `resolved`: the result named it. `left`: its fact resolved while the call stayed (a cita booked, a plan closed, its window). `unanswered`: the call closed with answers that did not name it; owed again on its list’s own cadence."
+                },
+                "result": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The result key that named it (`resolved`)."
+                },
+                "owed_on": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "`unanswered` only: the day it is owed again (a plan or a control rests 30 days; a quote returns on its own ladder’s next day, never the same day)."
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "What this fact is, line by line: the same text the call’s own `lines` give for its first fact (a plan’s pending prestaciones, a quote’s items). Empty for a call that holds one item."
+                },
+                "say": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "«Qué decirle» for this fact, as the call’s `say` is for its first. Null for a call that holds one item."
+                },
+                "detail": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Why this fact is on the list, as the call’s `detail` is for its first. Null for a call that holds one item."
+                },
+                "amount_clp": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "A quote’s amount, only for a reader with `clinic_money:read`. Null otherwise and for a call that holds one item."
+                }
+              },
+              "required": [
+                "ref",
+                "kind",
+                "label",
+                "state",
+                "result",
+                "owed_on",
+                "lines",
+                "say",
+                "detail",
+                "amount_clp"
+              ]
+            },
+            "description": "The facts the call is about when its list holds several of one person (their plans, controls or quotes): ONE call per person per list. Empty for every other call, and for a call opened before items existed (it is never added to)."
           }
         },
         "required": [
@@ -66491,7 +66581,8 @@
           "appointment",
           "actions",
           "notes_ref",
-          "notes"
+          "notes",
+          "items"
         ],
         "description": "Round r2c: what a call is about, resolved at read time. Filled on `GET /tasks/{id}` and on the rows of `GET /tasks/call-list`; null on every other answer and on kind `other`."
       },
@@ -447062,6 +447153,7 @@
                       "appointment": null,
                       "actions": [],
                       "notes_ref": null,
+                      "items": [],
                       "notes": []
                     },
                     "source": null,
@@ -448260,6 +448352,43 @@
                       "not_interested"
                     ],
                     "description": "Release 1’s four; means the result of the same name (`result` is the general form). Required for a `call` when `result` is not sent (400 `outcome_required` without either); refused on `other`. `interested`: done, the lead reopens to its last open stage and its conversation is assigned to the caller. `no_answer`: stays open, back the next working day, attempts +1. `call_later`: stays open on `due_on` / `due_time`. `not_interested`: done, the lead’s loss reason becomes `not_interested` (source human)."
+                  },
+                  "answers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "item_ref": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "description": "An item of the call (`call.items[].ref`)."
+                        },
+                        "result": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "description": "A key of the call’s `results`, for that item."
+                        }
+                      },
+                      "required": [
+                        "item_ref",
+                        "result"
+                      ]
+                    },
+                    "maxItems": 50,
+                    "description": "For a call that holds several plans, controls or quotes: what was the result for each. The call closes; the items not named are left unanswered and owed again on their list’s own cadence (a plan or a control after 30 days, a quote on its ladder’s next day, never the same day). Without it the result applies to every item, as for any call (except «Aceptó» on two or more quotes: only the quote the call is about is accepted). Each answer must be a result that closes (not «No contestó», «Llamar otro día» or «Lo pensará»). A «No quiere» (`declined`) sent WITHOUT `answers` on a call that holds two or more items answers the FIRST item only: the call stays open with the others and its title’s count drops. 400 `answer_item_unknown`, `answer_item_repeated`, `answers_not_for_this_call`, `answers_need_closing_result`, `answer_result_not_closing`."
+                  },
+                  "seen_items": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "description": "For a call that holds several plans, controls or quotes: the item refs the caller saw open (`call.items[].ref` with `state: open`). The close settles only those: an item that joined the call after the card was read stays open and the call stays open with it (`effects.closed` false). Without it (an older screen, the mobile app) the result applies to every open item, as it always did: the close is still made under the person lock, but an item that joined after the card was read is closed with it (only a client that sends `seen_items` is protected from that). An answer naming an item that exists but was not in `seen_items`: 400 `answer_item_not_seen`."
                   },
                   "note": {
                     "type": [
