@@ -3476,7 +3476,7 @@ export interface paths {
         };
         /**
          * Get a lead
-         * @description A member without `leads_team:read` («Ver los leads del equipo») reads only their own leads and the unowned ones, here and on every lead read (list, board, counts, search, `/{id}`: a colleague's lead is a 404). API keys, automations and the AI are not narrowed. Each lead carries `can_edit` beside `owner_actions` and `can_delete`. One opportunity, with its contact, stage and pipeline embedded. On a clinic workspace it also carries `origin`: the Origen of its contact, Meta (with the ad), Orgánico (a linked contact with no ad touch) or Sin dato (no contact) — the attribution Vitrina Ads reports. On a clinic (healthcare) workspace, `value_amount` on a WON lead is cash the patient paid, credited to that lead; before won it is the open presupuesto (a quote), not a sale. For return, ROAS, paid per ad or which ad brought paying patients, call `ads_attributed_sales_list`; never sum lead values. It also carries `form_submissions`: the patient's answers to a clinic landing form, one entry per submission (`source`, `form_id`, `form_name`, `title`, `fields` as ordered {label, value} pairs, `received_at`), newest first, at most 10; empty when the lead never sent a form with answers. Answers can be health data and follow the contact's privacy rule: only callers who also hold `contacts:read` receive the key (it is omitted otherwise, and when its read fails), and the list and kanban reads never carry it. It also carries `qualification` (the `LeadQualification` schema). The form-qualification verdict of the lead, or `null` when it has none (most leads: a lead that came from a chat or a click-to-WhatsApp ad never has one). `state`: `qualified`, `not_qualified`, or `no_answers` (the person never answered the qualifying questions). `source`: `attribution_rules` (the agency rules, judged by the attribution engine) or `site_form` (the owner's answer rules kept in Vitrina, on its Vitrina site form or on its own landing’s form). When a lead has both, the newest `decided_at` wins and, on an exact tie, `site_form`. Read-only. A lead created from a landing also carries `landing_id` and `lead_source_label` («Origen»: the landing's lead-source label, else its name); both keys are absent on a lead that came from no landing. The list and kanban reads carry them too. `{id}` accepts the lead uuid or its ID visible (`L-89`) — the label is a lookup shortcut on the path only, never a value to store.
+         * @description A member without `leads_team:read` («Ver los leads del equipo») reads only their own leads and the unowned ones, here and on every lead read (list, board, counts, search, `/{id}`: a colleague's lead is a 404). API keys, automations and the AI are not narrowed. Each lead carries `can_edit` beside `owner_actions` and `can_delete`. One opportunity, with its contact, stage and pipeline embedded. On a clinic workspace it also carries `origin`: the Origen of its contact, Meta (with the ad), Orgánico (a linked contact with no ad touch) or Sin dato (no contact) — the attribution Vitrina Ads reports. On a clinic (healthcare) workspace, `value_amount` on a WON lead is cash the patient paid, credited to that lead; before won it is the open presupuesto (a quote), not a sale. For return, ROAS, paid per ad or which ad brought paying patients, call `ads_attributed_sales_list`; never sum lead values. It also carries `form_submissions`: the patient's answers to a clinic landing form, one entry per submission (`source`, `form_id`, `form_name`, `title`, `fields` as ordered {label, value} pairs, `received_at`), newest first, at most 10; empty when the lead never sent a form with answers. Answers can be health data and follow the contact's privacy rule: only callers who also hold `contacts:read` receive the key (it is omitted otherwise, and when its read fails), and the list and kanban reads never carry it. It also carries `qualification` (the `LeadQualification` schema). The form-qualification verdict of the lead, or `null` when it has none (most leads: a lead that came from a chat or a click-to-WhatsApp ad never has one). `state`: `qualified`, `not_qualified`, or `no_answers` (the person never answered the qualifying questions). `source`: `attribution_rules` (the agency rules, judged by the attribution engine) or `site_form` (the owner's answer rules kept in Vitrina, on its Vitrina site form or on its own landing’s form). When a lead has both, the newest `decided_at` wins and, on an exact tie, `site_form`. Read-only. A lead created from a landing also carries `landing_id` and `lead_source_label` («Origen»: the landing's lead-source label, else its name); both keys are absent on a lead that came from no landing. The list and kanban reads carry them too. It also carries `follow_up_attempts` (the newest 20, newest first), `follow_up_total` and `follow_up_last_at` (the newest attempt, or null): Follow-up attempts: every time somebody tried to reach the person, derived from what Vitrina already records (no table of its own): a logged contact or call Resultado, a call placed from Vitrina, an automatic follow-up send (Recontacto, a flow, a promised or presupuesto follow-up, the first touch) and a staff message written while the person had not answered (lines in a row count once). Each attempt is `{ at, channel, by, outcome, seq }`: `channel` `call` | `whatsapp` | `email` | `task` (a call Tarea Resultado) | `other`; `by` the member (`kind: member`, `user_id`, `name`) or `automation` / `ai_agent`; `outcome` `no_answer` | `busy` | `voicemail` | `wrong_number` | `answered` | `talked` | `interested` | `not_interested` | `call_later` | `sent` (no reply yet) | `replied` (the person wrote before the next attempt) | `delivered_failed`; `seq` numbers the attempts 1..n by time over the whole history. A call that has both its call row and an attempt appears once; undone attempts never appear. There is no fixed number of follow-ups: each workspace decides how many it makes. Never carries message text, a phone or a note. `follow_up_call_back`: The newest promised call back, or null: the person asked to be called on a day, recorded as a Llamada in Tareas on that day (a «Volver a llamar» with a logged contact, or a call Tarea Resultado `call_later`). `state` `asked` (its day and hour have not come), `due` (the Llamada is late by the Tareas rule and nobody called since the promise: «Pidió llamada para el 7 dic · nadie llamó»), `done` (somebody called after the promise, answered or not, or the Llamada was closed done). A Llamada cancelled before anyone called is no promise (null). Nothing closes by itself. `day` / `time` are the Llamada's, in the workspace's zone; «Programar llamada» moves them with `PATCH /tasks/{task_id}`. All of them: `GET /leads/{id}/follow-up-attempts`. The four keys are absent when their read fails, and the list and kanban reads never carry them. It also carries `outcome` (the `LeadOutcome` shape of `PUT /leads/{id}/outcome-reason`) when the lead has a reason for not booking or not closing (the key is absent otherwise), and `outcome_question` (`not_booked` | `not_closed`) when an open lead has an open question. `{id}` accepts the lead uuid or its ID visible (`L-89`) — the label is a lookup shortcut on the path only, never a value to store.
          */
         get: operations["lead_get"];
         /**
@@ -3509,6 +3509,26 @@ export interface paths {
          * @description Newest first. Every line carries its `author`: the member who acted (with `via` when they acted through a connected app or a personal token — «Camila vía Claude»), the API key that acted («CRM propio (API)», named as it was then), the AI agent, or the system. `kind` says what happened and `data` is kind-specific; `id` is the timeline row's own legacy sequence number, not a uuid — `lead_id` beside it is the reference. Mixed in by time: `contact_attempt` lines (id `contact_attempt:<uuid>`; `data` { source, channel, result, note, task_id }; `created_at` = when it happened) for every contact made outside the inbox that was not undone, and `task` lines (id `task:<uuid>`; `data` { task_id, task_kind, title, status, outcome, due_on, due_time, attempts, responsible }) for the Tareas about the lead the caller may see (not cancelled ones). Neither ever changes the lead.
          */
         get: operations["lead_activity_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads/{id}/follow-up-attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every follow-up attempt of a lead's person
+         * @description Follow-up attempts: every time somebody tried to reach the person, derived from what Vitrina already records (no table of its own): a logged contact or call Resultado, a call placed from Vitrina, an automatic follow-up send (Recontacto, a flow, a promised or presupuesto follow-up, the first touch) and a staff message written while the person had not answered (lines in a row count once). Each attempt is `{ at, channel, by, outcome, seq }`: `channel` `call` | `whatsapp` | `email` | `task` (a call Tarea Resultado) | `other`; `by` the member (`kind: member`, `user_id`, `name`) or `automation` / `ai_agent`; `outcome` `no_answer` | `busy` | `voicemail` | `wrong_number` | `answered` | `talked` | `interested` | `not_interested` | `call_later` | `sent` (no reply yet) | `replied` (the person wrote before the next attempt) | `delivered_failed`; `seq` numbers the attempts 1..n by time over the whole history. A call that has both its call row and an attempt appears once; undone attempts never appear. There is no fixed number of follow-ups: each workspace decides how many it makes. Never carries message text, a phone or a note. Newest first, at most 200 (`total` counts them all). The person is the lead's contact; a lead with no contact, or a person never tried, answers `{ total: 0, last_at: null, attempts: [] }`. Read-only. Same visibility as `GET /leads/{id}`.
+         */
+        get: operations["lead_follow_up_attempts_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3675,6 +3695,46 @@ export interface paths {
          */
         put: operations["lead_linea_replace"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads/{id}/outcome-reason": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set why a lead has not booked or not closed
+         * @description A person records why the lead has not booked (`not_booked`: no cita of any status) or why its presented presupuesto, cotización or propuesta has not closed (`not_closed`). The stage is the lead's current question, decided by the server; a lead with a cita and no pending quote has none (409). The lead reviewer proposes the same reason in the read it already makes (no extra model call) and never overwrites a person's answer for the same stage; when a person changes the AI's value, `edited_by` records who. `reason: no_information` («Quitar») clears it to «Sin información». A reason never closes, moves or reopens the lead, and is not `lost_reason`. Requires `leads:write`.
+         */
+        put: operations["lead_outcome_reason_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads/{id}/outcome-reason/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a person's last edit of the reason
+         * @description «Deshacer»: puts back EXACTLY the reason as it was before the caller's side last edited it (`PUT /leads/{id}/outcome-reason`): its source and signature included, so an AI reason comes back as the AI's. `outcome: null` when there was none. 409 when there is nothing to undo (no edit, or the AI or the rule wrote since). Requires `leads:write`.
+         */
+        post: operations["lead_outcome_reason_undo_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9989,6 +10049,290 @@ export interface paths {
         get: operations["me_ads_portfolio_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-portfolio/clinics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The agency’s Clínicas: each clinic against its last cycle
+         * @description . The clinics among the workspaces of `GET /me/ads-portfolio` (the caller’s ACTIVE agency seats that grant `ads:read`, read on every request; a personal token or connected app reads only its bound workspace; an API key gets 403): only workspaces whose vertical is `healthcare` are listed; an agency seat on any other workspace is read through `GET /me/ads-portfolio` only. Per clinic: the agency fee, the source of its outcomes (clinic software or GoHighLevel only), the executive, the current agency cycle (from `agency_billing_day`, else the 1st, to today, Santiago) and the last cycle at the same age, with Retorno, cost per contact and per booking, the outcome coverage and the change. Money is never mixed: a clinic on clinic software has «Cobrado» and «Retorno sobre lo cobrado»; a GoHighLevel-only clinic has «Abonado según recepción» and «Retorno declarado» (absent with `no_reception_confirmations` until reception confirms a payment). `tables.software` and `tables.ghl` are each ranked by their own Retorno. `totals_by_currency` has one row per ISO currency (the spend under the ad account’s, the money under the clinic’s), never summed or converted across. A clinic whose ad account bills in another currency than it collects in has no Retorno (`currency_mismatch`). `attention` («Piden atención») lists EVERY clinic each rule matches, strict on the figure shown: `retorno_drop` (the one-decimal Retorno fell 0,6× or more), `no_results` (citas booked, none with a result), `low_qualified` (the whole-percent qualified share under 42%). Figures are a weekly precompute (Monday 05:00 Santiago); last week’s are served while they are refilled; a clinic with none yet is `pending` (ask again while `pending` > 0).
+         */
+        get: operations["me_ads_portfolio_clinics_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-portfolio/meetings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The agency’s Reuniones: this week’s client meetings
+         * @description . The clinics of `GET /me/ads-portfolio/clinics` whose `agency_meeting` falls in the week (default this week, Santiago), by day and time, from the same weekly precompute (a card never disagrees with Clínicas). Each: four figures (`figures`; a GoHighLevel-only clinic’s Retorno is «Retorno declarado», `retorno_kind: declarado`), «El paso que más se movió» (`moved`: the step whose rate over Contactos, as a whole percent, changed most against the last cycle at the same age, derived, never typed; step names in the workspace’s own words), every step that fell 10 points or more, «Piden atención», the best and weakest ad («Mejor campaña» on GoHighLevel only), «a quién llamar» (presupuestos por decidir, clinics only), the agency’s notes («SOLO PARA TI»: returned only here, to agency seats) and an owner summary draft to edit. `shape: card` when there is something to raise (Retorno under 1,0× as shown, a step that fell 10 points, a «Piden atención» rule or a note); `line` otherwise. Needs `my_clinics:read`.
+         */
+        get: operations["me_ads_portfolio_meetings_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-portfolio/meetings/{tenant_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave a «SOLO PARA TI» note on a clinic
+         * @description . A note only the clinic’s agency seats ever read (`GET /me/ads-portfolio/meetings`); no owner-seat route returns it. The caller must hold an ACTIVE agency seat (`agency`) on the clinic (a `healthcare` workspace) granting `ads:write`; anyone else, and any other workspace, (the clinic’s owner, admins, staff) gets 404. A personal token or connected app acts only on the workspace it is bound to; an API key gets 403. Needs `my_clinics:write`.
+         */
+        post: operations["me_ads_portfolio_meeting_notes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-portfolio/meetings/{tenant_id}/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an agency note
+         * @description . The caller must hold an ACTIVE agency seat (`agency`) on the clinic (a `healthcare` workspace) granting `ads:write`; anyone else, and any other workspace, (the clinic’s owner, admins, staff) gets 404. A personal token or connected app acts only on the workspace it is bound to; an API key gets 403. Needs `my_clinics:write`.
+         */
+        delete: operations["me_ads_portfolio_meeting_note_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-portfolio/meetings/{tenant_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * «Enviar resumen»: email the edited summary to the clinic’s owners
+         * @description . Sends `text` exactly as given (the agency edits `summary_draft` first) by email to the clinic’s owners with an email (never Vitrina staff), and records the send (`last_summary_sent`). `recipients: 0` = the clinic has no owner with an email: nothing is sent. A demonstration workspace records the mail instead of sending it. The caller must hold an ACTIVE agency seat (`agency`) on the clinic (a `healthcare` workspace) granting `ads:write`; anyone else, and any other workspace, (the clinic’s owner, admins, staff) gets 404. A personal token or connected app acts only on the workspace it is bound to; an API key gets 403. Needs `my_clinics:write`.
+         */
+        post: operations["me_ads_portfolio_meeting_summary_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-portfolio/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The agency’s «Señales a Meta»: what each clinic sends, grouped by type
+         * @description . The clinics of `GET /me/ads-portfolio/clinics` (ACTIVE agency seats granting `ads:read`; healthcare workspaces only, any other is never listed). Per clinic: «n de 8» (steps with a live Atribu rule and events Meta accepted over the last four complete weeks), its WhatsApp lead event (`whatsapp.has_dataset` false = «Sin dataset de WhatsApp»; `lead_step` and `lead_since`; `recommendation` to move it one step lower when one WhatsApp ad set had at least 50 of that step a week for 2 complete weeks — never automatic, those ad sets relearn from that day), who approved the funnel-step template and from when (`approval`), a scheduled apply, and the guards that would refuse it. Clinics with the same steps sent and the same steps the template would add form one group (`groups`, largest first), so the screen says the shared sentence once. A daily precompute per clinic (Atribu read off the request path); yesterday’s is served while refilled; `pending` > 0 = ask again. Needs `my_clinics:read`.
+         */
+        get: operations["me_ads_portfolio_signals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * This clinic against clinics like it
+         * @description . «Clínicas como la tuya»: Retorno, cost per new patient and show rate against the median of the other clinics of the same specialty and city size (set them with `ads.benchmark_specialty` / `ads.benchmark_city_size` in `PUT /tenant/settings`; the city size is derived from the clinic’s comuna when not set). Anonymous: a median exists only over 8 or more OTHER clinics of the same specialty and city size (an amount also the same currency), computed weekly in the background over each clinic’s own Informe of the trailing 90 days, leave-one-out (a clinic’s own figure is never in the median it is shown). Below the threshold the answer is `available: false` and nothing else: no figure, no name, no count. A clinic sees a metric only if it has its own figure for it, and a clinic that opted out of the benchmark program contributes nothing and sees nothing. Clinics only: a workspace of another vertical gets 403 `VERTICAL_NOT_ENABLED`. A read is one lookup, never a read across clinics. Needs `ads:read`.
+         */
+        get: operations["ads_benchmark_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The clinics I work for as their agency, against clinics like them
+         * @description . «Tu cartera frente a clínicas parecidas»: per metric, the median of the figures of the caller’s agency clinics beside the median of the benchmarks those clinics are each shown. The clinics are the same as `GET /me/ads-portfolio`’s (the caller’s ACTIVE agency seats holding `ads:read`). Anonymous: a median exists only over 8 or more OTHER clinics of the same specialty and city size (an amount also the same currency), computed weekly in the background over each clinic’s own Informe of the trailing 90 days, leave-one-out (a clinic’s own figure is never in the median it is shown). Below the threshold the answer is `available: false` and nothing else: no figure, no name, no count. A clinic sees a metric only if it has its own figure for it, and a clinic that opted out of the benchmark program contributes nothing and sees nothing. Clinics only: a workspace of another vertical gets 403 `VERTICAL_NOT_ENABLED`. A read is one lookup, never a read across clinics. Needs `my_clinics:read`.
+         */
+        get: operations["me_ads_benchmark_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * This workspace’s requests to its agency
+         * @description . Newest first, withdrawn ones left out, each with its status (`sent` → `received` → `applied` | `answered`), who asked, who received and resolved it and when, and the agency’s reply. `agency` names the workspace’s agency (null: none, so nothing can be asked). Needs `ads:read` and Vitrina Ads (a sandbox workspace passes).
+         */
+        get: operations["ads_requests_list"];
+        put?: never;
+        /**
+         * Ask the agency: a new creative, more budget, a pause, a step for Meta, or free text
+         * @description . Asking never writes to Meta or Atribu: it stores the request and tells the agency (a bell notice to its seats). Each kind names its object: `new_creative` an ad or an ad set; `pause_ad` an ad, an ad set or a campaign; `resume_ad` an ad; `fix_url_tags` nothing; `more_budget` an ad set or a campaign; `activate_step` a funnel step the workspace’s export matrix can send (else 400 `step_not_activatable`); `free_text` a message. The same open request asked again (kind, object, step) returns the first one with `created: false` (200); a new one is 201. 409 `no_agency` when the workspace has no agency; 403 `agency_seat_cannot_request` from the agency’s own seat. Needs `ads:write` and Vitrina Ads.
+         */
+        post: operations["ads_requests_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/requests/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a request just sent («Deshacer»)
+         * @description . Only the person who asked, only while it is `sent`, and only within 8 s of sending it (`withdrawable_until`). Removes the agency’s notice. 403 `not_requester`; 409 `window_closed` or `already_received`. Needs `ads:write`.
+         */
+        post: operations["ads_request_withdraw_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The requests of every clinic I work for as its agency
+         * @description . Newest first, each with its clinic. `open=1` keeps only those still to apply or answer. Needs the coarse `my_clinics:*` door (every built-in role holds it); the data gate is per clinic: the caller must hold an ACTIVE agency seat (`agency` role) in the request’s clinic with `ads:read` (read, receive) or `ads:write` (apply, answer), read at request time with no cache. A request of any other clinic, a withdrawn one, or one still inside its 8 s withdrawal window answers 404. A personal token or connected app acts only on the workspace it is bound to; an API key is refused.
+         */
+        get: operations["me_ads_requests_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-requests/{id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a clinic’s request as received
+         * @description . `sent` → `received`, stamping who and when (the clinic reads «la recibió el …»). Idempotent: a later status is left alone. Needs the coarse `my_clinics:*` door (every built-in role holds it); the data gate is per clinic: the caller must hold an ACTIVE agency seat (`agency` role) in the request’s clinic with `ads:read` (read, receive) or `ads:write` (apply, answer), read at request time with no cache. A request of any other clinic, a withdrawn one, or one still inside its 8 s withdrawal window answers 404. A personal token or connected app acts only on the workspace it is bound to; an API key is refused.
+         */
+        post: operations["me_ads_request_receive_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-requests/{id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a clinic’s request
+         * @description . → `applied`. For `activate_step` this ensures the Atribu export rule for that step on the clinic’s profile (Atribu’s rule-ensure door, never editing an existing rule, starting now so nothing older is sent); `apply_result` says what Atribu answered. 409 `sales_not_enabled` (the clinic’s link has linked sales off in Atribu), `profile_refused`, `declined_by_profile_owner` or `step_not_activatable`: nothing is written in Atribu, the request stays open (`received`) and `apply_result` says `blocked` with the reason, so the inbox shows it; applying again once Atribu allows it works. A creative, budget or pause request is only marked: the agency acts in Meta itself; Vitrina writes nothing to Meta. `free_text` is answered, not applied (409 `free_text_is_answered`); an already resolved request is 409 `already_resolved`. The person who asked gets a bell notice. Needs the coarse `my_clinics:*` door (every built-in role holds it); the data gate is per clinic: the caller must hold an ACTIVE agency seat (`agency` role) in the request’s clinic with `ads:read` (read, receive) or `ads:write` (apply, answer), read at request time with no cache. A request of any other clinic, a withdrawn one, or one still inside its 8 s withdrawal window answers 404. A personal token or connected app acts only on the workspace it is bound to; an API key is refused.
+         */
+        post: operations["me_ads_request_apply_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/ads-requests/{id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a clinic’s request instead of applying it
+         * @description . → `answered` with `reply`; the person who asked gets a bell notice. 409 `already_resolved`. Needs the coarse `my_clinics:*` door (every built-in role holds it); the data gate is per clinic: the caller must hold an ACTIVE agency seat (`agency` role) in the request’s clinic with `ads:read` (read, receive) or `ads:write` (apply, answer), read at request time with no cache. A request of any other clinic, a withdrawn one, or one still inside its 8 s withdrawal window answers 404. A personal token or connected app acts only on the workspace it is bound to; an API key is refused.
+         */
+        post: operations["me_ads_request_answer_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25766,6 +26110,8 @@ export interface paths {
          * @description The ticket the thread hangs off and every open lead it feeds, each annotated with its board and the columns the card may move to next (`allowed_transitions_to`) — so a caller can offer the legal moves without reading the pipeline separately. `ticket` is `null` on a thread that never needed one; `leads` is `[]` when nothing commercial came of it.
          *
          *     Each lead row says what THIS caller may do with it: `can_edit` («Trabajar los leads del equipo»: a member without it works only their own and unowned leads; when `false` every `stages[].allowed` is `false`, and the row names its `owner` {user_id, name}) and `restricted`. A colleague's lead the caller may not read («Ver los leads del equipo» off) comes back `restricted: true` with only its name, board, current stage and `owner`, and `stages: []`.
+         *
+         *     A lead the caller may read that has an open question carries `outcome_question` (`not_booked`: no cita; `not_closed`: a presented quote not accepted) and `outcome` (the `LeadOutcome` shape of `PUT /leads/{id}/outcome-reason`: why, by the AI or a person, or `null` while nobody has said). Both keys are absent on a lead with a cita and no pending quote, and on restricted rows.
          */
         get: operations["conversation_linked_records_list"];
         put?: never;
@@ -27533,6 +27879,66 @@ export interface paths {
          * @description The caller’s own Agenda choices in the active workspace, the same on web and phone: `hidden` (legend pills switched off — appointment type ids, `call`, `task`, `expected_visit`; nothing by default) and `scope` (`mine` «Mía» or `team` «Todo el equipo»; never chosen: `team` with `tasks_team:read`, else `mine`; always `mine` without `appointments_team:read`). A workspace member only: an `sk_*` API key gets 403 `member_required`. Requires `appointments:read`. At least one field; a field left out keeps its stored value, `hidden` replaces the stored list (at most 100 entries, each a uuid, `call`, `task` or `expected_visit`). `scope: team` without `appointments_team:read` is 403 `appointments_team_read_required`.
          */
         put: operations["me_agenda_preferences_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads/ghl-citas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A GoHighLevel-only clinic’s citas and «¿Qué pasó con la cita?»
+         * @description A clinic with no clinic software and GoHighLevel connected (60 of Óptima’s 61 clinics) records nothing inside the clinic, so Vitrina records it. Each cita is one GoHighLevel booking of a person (fed by the GoHighLevel mirror), with GoHighLevel’s own attendance where the clinic records it. The AI reads the conversation in its existing review and PROPOSES what happened («La IA leyó la conversación y propone: Asistió», with its evidence sentence): a proposal is never a result, counts in no figure and is never written to GoHighLevel. Reception confirms with one tap, signed and timed. Money is DECLARED by reception («Cerró por $» is Presupuesto aceptado, never a purchase; «Abonó $»): «Vendido / Abonado según recepción», never Cobrado, never summed with clinic cash, never sent to Meta. Writing confirmed taps back to the agency’s GoHighLevel stage is: each tap carries `writeback_status` (`not_built` until then). Clinics only: any other vertical gets 403 `VERTICAL_NOT_ENABLED`; a clinic with clinic software answers `ghl_only: false` with nothing listed. Lists the citas in the window (by their time, or the booking day when GoHighLevel did not send the time), the queue of past citas with no confirmed outcome, and the coverage «Citas pasadas con resultado confirmado: 19 de 24». Requires `leads:read`.
+         */
+        get: operations["leads_ghl_citas_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads/ghl-citas/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A GoHighLevel-only clinic’s funnel by campaign, confirmed results only
+         * @description A clinic with no clinic software and GoHighLevel connected (60 of Óptima’s 61 clinics) records nothing inside the clinic, so Vitrina records it. Each cita is one GoHighLevel booking of a person (fed by the GoHighLevel mirror), with GoHighLevel’s own attendance where the clinic records it. The AI reads the conversation in its existing review and PROPOSES what happened («La IA leyó la conversación y propone: Asistió», with its evidence sentence): a proposal is never a result, counts in no figure and is never written to GoHighLevel. Reception confirms with one tap, signed and timed. Money is DECLARED by reception («Cerró por $» is Presupuesto aceptado, never a purchase; «Abonó $»): «Vendido / Abonado según recepción», never Cobrado, never summed with clinic cash, never sent to Meta. Writing confirmed taps back to the agency’s GoHighLevel stage is: each tap carries `writeback_status` (`not_built` until then). Clinics only: any other vertical gets 403 `VERTICAL_NOT_ENABLED`; a clinic with clinic software answers `ghl_only: false` with nothing listed. Agendaron · Asistieron · Presupuesto presentado · Cerraron with vendido, abonado and saldo, per campaign the engine credited the booking to. «Retorno declarado» is `paid` ÷ the campaign’s spend (the Informe’s), labelled declared. Requires `leads:read`.
+         */
+        get: operations["leads_ghl_citas_summary_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads/ghl-citas/to-mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many past citas wait for their result («N POR MARCAR»)
+         * @description A clinic with no clinic software and GoHighLevel connected (60 of Óptima’s 61 clinics) records nothing inside the clinic, so Vitrina records it. Each cita is one GoHighLevel booking of a person (fed by the GoHighLevel mirror), with GoHighLevel’s own attendance where the clinic records it. The AI reads the conversation in its existing review and PROPOSES what happened («La IA leyó la conversación y propone: Asistió», with its evidence sentence): a proposal is never a result, counts in no figure and is never written to GoHighLevel. Reception confirms with one tap, signed and timed. Money is DECLARED by reception («Cerró por $» is Presupuesto aceptado, never a purchase; «Abonó $»): «Vendido / Abonado según recepción», never Cobrado, never summed with clinic cash, never sent to Meta. Writing confirmed taps back to the agency’s GoHighLevel stage is: each tap carries `writeback_status` (`not_built` until then). Clinics only: any other vertical gets 403 `VERTICAL_NOT_ENABLED`; a clinic with clinic software answers `ghl_only: false` with nothing listed. The in-app badge: past citas of the last 30 days with no confirmed outcome (the same rule as the coverage line). Each morning reception (members with `leads:write`) can also get yesterday’s list, once per clinic day and never on a day with nothing to mark: by email when the clinic turned on `settings.notifications.ghl_citas_email`, by WhatsApp when it turned on `settings.notifications.ghl_citas_whatsapp`. Both are off by default; the badge is always on. Requires `leads:read`.
+         */
+        get: operations["leads_ghl_citas_to_mark_list"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -31255,6 +31661,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ads/report/resumen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resumen: Retorno at the same age, cost per new patient, the funnel with overlaps, bookings, presupuestos
+         * @description One read for the owner’s Resumen (Vitrina Ads v2), folded from the same read as `GET /ads/report?steps=1` for the window, filters and contact cohort, so its totals equal the table’s total row. `hero`: Retorno, Invertido (without IVA or fee), Cobrado, Por cobrar, cost per new patient (a new patient = a person who paid) and the change against the previous cohort cut at the SAME AGE. `funnel.steps`: the family’s steps (a clinic: eight) with count, cost per person, `measured` and `rate_of` (people in the step AND its base; `null` when a base is not measured). Clinics also get `bookings` (Agendaron split, the parts sum to it), `quotes` and `by_treatment`. `agency_cycle` only when the workspace configured its cycle. A part whose source has not shipped is absent, never 0. The monthly series is `GET /ads/monthly-return`.
+         */
+        get: operations["ads_report_resumen_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ads/report/filters": {
         parameters: {
             query?: never;
@@ -31307,6 +31733,26 @@ export interface paths {
          * @description One ad: the creative and delivery metrics, the SAME funnel/costs/cash as its Reporte row for the window, and the conversations it opened (a label, the furthest stage, its value). Never a phone or an e-mail; for healthcare the label is always initials. There is no export of people.
          */
         get: operations["ads_ad_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/ad-detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ad drawer: one ad’s action, funnel against your average, contacts per week, campaign type and people
+         * @description Everything about ONE ad for the period and the table’s filters, in one read: the creative; the row’s verdict and its ONE action for the caller’s seat (a clinic seat gets a request to the agency, never a Meta write; a budget action targets the campaign or the ad set where Meta holds the budget, never the ad); Invertido, Cobrado, Por cobrar and Retorno; the funnel in the vertical family’s steps, each count the ad’s `GET /ads/report?steps=1&level=ad` row count, each rate its `rate_of` with the workspace average; contacts per week with each week’s dates, and the «se está agotando» comment when the row’s verdict says so; the campaign type of its ad set and the steps that are its lead today (Atribu’s signals); «Personas que trajo»: those who need work first (presupuesto por decidir, no asistió, cita por venir), then a payer, with the total (open the full list with `GET /ads/people?metric=step_contacts&ad_id=`); and what the ad sells. People follow the identity gate of `GET /ads/people`. Read only.
+         */
+        get: operations["ads_ad_detail_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -31395,6 +31841,86 @@ export interface paths {
          *     The owner and admins are told by WhatsApp and email at +0 h, +3 d and +7 d while an incident stays open. `/ads/overview` and `/ads/campaigns` carry the same incidents as `gaps` over their window.
          */
         get: operations["ads_measurement_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/meta-signals/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many funnel steps Meta receives («Meta recibe N de M pasos»)
+         * @description For the period, how many of the workspace’s funnel steps reach Meta: `sent_steps` of `total_steps`, and per step its `state`. The steps come from the workspace’s vocabulary family (a clinic has eight: contact, qualified, booked, confirmed, attended, won, started, paid; a dealer, a real-estate or any other workspace six, without confirmed and started). A step is `sent` when a live rule covers it AND Meta accepted at least one of its events in the period, read from the attribution engine’s export ledger; a step a decision holds is never `sent` (today the AI’s Calificado: only the agency’s form Calificado reaches Meta). The Ads header chip, the «A META» column of the Resumen funnel and Señales a Meta read this same answer. Cached for about a minute. A workspace whose Ads cannot reach the engine answers 0 with `reason`. Counts only — no person is identified.
+         */
+        get: operations["ads_meta_signals_summary_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How fresh each source of the Ads screens is
+         * @description The Ads sources line: for the inbox, the clinic software (Dentalink / Medilink sync, or GoHighLevel for a clinic without clinic software) and Meta's delivery sync through Atribu, when each last synced and whether it is behind. A light read, kept 60 s. A source the workspace does not have is absent, never `null`.
+         */
+        get: operations["ads_sources_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/meta-signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Señales a Meta: what Meta receives from the clinic today
+         * @description For the period, what each funnel step sent to Meta, read from the attribution engine’s export ledger and live rules: the ladder (per step: recorded, credited to an ad, accepted by Meta per lane, not sent for lack of data to recognise the person, who sends it), the step a rule can add today, «what is not sent yet and when it starts» (each row only while it is not live: the AI’s Calificado, the WhatsApp lead, patient data, patients who did not come from an ad), what counts as a lead per campaign type, the match keys sent today (shares, never values), per ad set (they sum to the ladder), Calificó by source compared only inside one campaign type, the recommendation to move the WhatsApp lead to Agendó (≥ 50 a week in one ad set for 2 weeks; never automatic) and the latest signals. It returns only what the engine does today; a decided behaviour that is not live is never returned as live. Healthcare workspaces only (other verticals: 403 `VERTICAL_NOT_ENABLED`). Names in `latest` need patient identity access; no treatment or interest is ever returned.
+         */
+        get: operations["ads_meta_signals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/meta-signals/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What Meta received for each named person
+         * @description For up to 100 contacts, each funnel event in the period and what Meta made of it: `accepted`, `pending`, `skipped` (with the engine’s code) or `held` (a decision keeps it out: today the AI’s Calificado). Who marked a Calificó (`ai`, the agency’s `form`, or `vitrina`). The Meta event name only when it is a fixed treatment-free name; rule names never. A lower step written by someone else (the agency’s CRM) is not returned per person. Healthcare workspaces only.
+         */
+        get: operations["ads_meta_signals_people_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -31753,6 +32279,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ads/first-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How fast the workspace answers the people ads bring
+         * @description Per conversation an ad opened in the window (the conversations the Informe counts; every vertical, the same read), the FIRST REPLY: the earliest message in that conversation, at or after the person’s first message, written by a person on the team, by the AI agent as its own answer, or by an integration (an API key) when it is not a template send — the same definition as `/ads/stages` `m2.answered` and `m2.median_first_response_minutes`. Never an automated send (reminders, notices, campaigns, follow-ups, flow sends: `metadata.automated_outbound` or not an agent reply), an AI internal row (tool calls, reasoning, events) or a failed delivery. Wall-clock time: business hours are not subtracted. A conversation with no reply counts as not answered, never as zero. `totals` = the scope (`campaign_id` / `ad_set_id` / `ad_id`, or every ad), `rows` the same conversations split by `level`; `median_seconds` over the answered, `under_5_min_rate` over all. `waited_longest` names the conversations behind the slow end.
+         */
+        get: operations["ads_first_reply_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ads/health": {
         parameters: {
             query?: never;
@@ -31935,6 +32481,8 @@ export interface paths {
         /**
          * Confirm and run a previewed action
          * @description Spends the preview’s single-use approval and queues the engine write; poll `GET /ads/actions/executions/{id}`. **`Idempotency-Key` is required** (400 without): a replay with the same key answers the first execution and writes nothing.
+         *
+         *     409 `agency_handles_meta`: in a workspace with an active agency seat, a pause (`pause_ad`, `adset_pause`, `campaign_pause`), a budget change, resuming an ad (`ad_resume`), a new creative (`adset_duplicate_swap`) or a URL tags fix (`url_tags_fix`) from any seat but the agency’s is the agency’s job; `details.request` names the request to send instead (`POST /ads/requests`) and nothing is executed. A workspace without an agency, a sample execute and the other kinds are unchanged.
          *
          *     409 `ADS_ACTION_REPLAY_BLOCKED` when the approval cannot be spent — `details.reason` is `expired` (preview older than 10 minutes), `consumed` (already confirmed, e.g. from another tab), `not_found` or `binding_mismatch` (another person’s preview, or another action — incl. a real preview sent with `sample: true`). In sample mode nothing reaches the engine: the execution is born `succeeded` with `simulated: true`, and only a sample preview can be spent.
          *
@@ -32399,6 +32947,28 @@ export interface paths {
          * @description The workspace’s Conversion source for Vitrina Ads, derived on every read from its live connections and never stored. `crm`: the CRM the workspace connected (GoHighLevel) while that connection is live — otherwise `vitrina`, Vitrina’s own bookings and sales, which take over the moment the CRM is disconnected. `payments`: the connected payment provider (Mercado Pago) while live — otherwise `vitrina`. A `needs_reconnect` connection is still the source; its data stops until it is reconnected. Connect or disconnect a provider with `/integrations/connections/{provider}/…`. The same object rides on `/ads/overview` (`conversion_source`) and `/ads/feed` (`meta.conversion_source`).
          */
         get: operations["ads_conversion_source_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What changed in the ad account: budgets, pauses and new ads
+         * @description «Lo que cambió tu agencia en tus anuncios». Every budget or spend-cap change, status change (paused, activated, archived, deleted) and new campaign, ad set or ad made in the workspace’s Meta ad accounts in the window, newest first, each with the object it touched, the old and new value where Meta states them, and **who** made it by one rule: a person holding the agency’s partner seat → the agency’s name; a change Vitrina made (its own Meta app, by app id, or an Ads action it executed on the same object) → «Vitrina»; otherwise the name Meta shows. `months` is the count per month of exactly the listed changes, for the dots under the monthly chart.
+         *
+         *     **Read-only.** Atribu’s stored copy of each account’s activity log (read every 6 hours; no request reaches Meta), so nothing here can change a Meta account. Meta’s person and app ids and the agency’s internal notes are never returned. `state` says when the list is unknown rather than empty (`not_read_yet`, `unavailable`). A window of at most 366 days. With `sample=1` answers an example.
+         */
+        get: operations["ads_changes_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -44621,7 +45191,7 @@ export interface components {
                 /** @description The catalogue models this list prices (exact model names). Empty or absent = a list with no model. */
                 models?: string[];
             }[];
-            /** @description Workspace notification rails. The staff WhatsApp rails (`staff_whatsapp`, `unanswered_supervisor_whatsapp`, `booking_whatsapp`, `reminder_whatsapp`, `finanzas_whatsapp`) are opt-in: arming one (`enabled: true` with an `account_id`) submits its template to Meta on that number and wires it on approval. Each rail sent replaces that rail whole; rails not sent are kept. */
+            /** @description Workspace notification rails. The staff WhatsApp rails (`staff_whatsapp`, `unanswered_supervisor_whatsapp`, `booking_whatsapp`, `reminder_whatsapp`, `finanzas_whatsapp`, `ghl_citas_whatsapp`) are opt-in: arming one (`enabled: true` with an `account_id`) submits its template to Meta on that number and wires it on approval. Each rail sent replaces that rail whole; rails not sent are kept. */
             notifications?: {
                 staff_whatsapp?: {
                     enabled?: boolean;
@@ -44647,6 +45217,18 @@ export interface components {
                     account_id?: string;
                     template_name?: string;
                     template_language?: string;
+                };
+                /** @description A GoHighLevel-only clinic's morning list of yesterday's citas with no confirmed outcome, by WhatsApp to reception (members with `leads:write`; template citas_por_marcar_v1). Off by default: unset = the list goes by email only. Healthcare workspaces only; nothing is sent on a day with nothing to mark. Opt-in: each send costs a WhatsApp conversation. */
+                ghl_citas_whatsapp?: {
+                    enabled?: boolean;
+                    /** Format: uuid */
+                    account_id?: string;
+                    template_name?: string;
+                    template_language?: string;
+                };
+                /** @description A GoHighLevel-only clinic's morning email to reception (members with `leads:write`) listing yesterday's citas with no confirmed outcome, each linking to its one-tap row. Off by default: unset or `enabled: false` sends nothing. Healthcare workspaces only; nothing is sent on a day with nothing to mark. The in-app badge (`GET /ads/ghl-citas/to-mark`) does not depend on it. */
+                ghl_citas_email?: {
+                    enabled?: boolean;
                 };
                 booking_whatsapp?: {
                     enabled?: boolean;
@@ -44785,6 +45367,26 @@ export interface components {
                         rejection_reason: string | null;
                     }[];
                 };
+                ghl_citas_whatsapp: {
+                    /** @description The rail is switched on (`enabled: true`). */
+                    armed: boolean;
+                    /**
+                     * @description Worst state across the rail templates (blocked, rejected, missing, pending, approved); `off` when not armed or nothing to provision; `no_number` when armed without a sending number.
+                     * @enum {string}
+                     */
+                    template_state: "off" | "no_number" | "missing" | "pending" | "approved" | "rejected" | "blocked";
+                    reason: string | null;
+                    /** @description The rail has its template name set (by an admin or on approval). */
+                    wired: boolean;
+                    templates: {
+                        key: string;
+                        name: string;
+                        language: string;
+                        /** @enum {string} */
+                        state: "missing" | "pending" | "approved" | "rejected" | "blocked";
+                        rejection_reason: string | null;
+                    }[];
+                };
             };
             /** @description Read-only (lane NZ5): per feature whose old settings an automation took over («Si no responde», «Al llegar», «Avisos», «Conversación asignada sin respuesta»), whether it is edited in an automation now. Ignored on write. */
             edited_in_automation?: {
@@ -44904,6 +45506,25 @@ export interface components {
                 agency_fee?: number | null;
                 /** @description The day of the month the agency bills from (1–28): the Informe offers a «Ciclo de la agencia» period from it. Absent/`null` = none. */
                 agency_billing_day?: number | null;
+                /**
+                 * @description The clinic's specialty for «Clínicas como la tuya» (`GET /ads/benchmark`); absent/`null` = not compared.
+                 * @enum {string|null}
+                 */
+                benchmark_specialty?: "dental" | "estetica" | "kinesiologia" | "otra" | null;
+                /**
+                 * @description The clinic's city size for «Clínicas como la tuya»; absent/`null` = derived from the comuna of its branch (`GET /ads/benchmark` states which).
+                 * @enum {string|null}
+                 */
+                benchmark_city_size?: "large" | "medium" | "small" | null;
+                /** @description Who at the agency runs the clinic's account (a name). Absent/`null` = nobody named. */
+                agency_executive?: string | null;
+                /** @description The agency's weekly meeting with the clinic. Absent/`null` = none. */
+                agency_meeting?: {
+                    /** @description ISO weekday: 1 = lunes … 7 = domingo. */
+                    weekday: number;
+                    /** @description Santiago wall-clock time, `HH:MM`. */
+                    time: string;
+                } | null;
                 /** @description A clinic linked to its agency's attribution profile reports its mirrored payments and accepted plans into it. Absent/`null`/`false` = off (the default). */
                 linked_profile_money?: boolean | null;
                 /**
@@ -45028,7 +45649,7 @@ export interface components {
                 /** @description The catalogue models this list prices (exact model names). Empty or absent = a list with no model. */
                 models?: string[];
             }[] | null;
-            /** @description Vitrina Ads workspace choices. `tag_choice`: how the «Instalar el tag» step was answered — `site` (the tag goes on the workspace's website, pasted or through Google Tag Manager) or `no_site` (no website; step skipped on purpose); `null` clears it. `goal`: the monthly goal the Ads hero measures pace against (`{kind, target, period:'month'}`; `null` clears it — `PUT /ads/goal` is the dedicated door). `dismissed_actions`: `{ [action id]: until ISO }` merged onto the stored map (`null` removes an id; expired entries are pruned). `specialty_map`: which specialty (and professionals, entry-visit length and price) each campaign / ad set / ad books — the agenda-capacity check behind «Pausar» / «Subir» reads it before the name match; replaces the stored list whole (`null` clears it). `agency_billing_day`: the day of the month the workspace's agency bills from (1–28), which gives the Informe its «Ciclo de la agencia» period (from that day to the day before, a month later); `null` clears it. `linked_profile_money`: for a clinic linked to its agency's attribution profile whose clinic software is mirrored (Dentalink or Medilink), `true` reports its payments and accepted plans into the agency's profile; only payments received from the release day on and mirrored after it was switched on may reach the agency's Meta rules (the server stamps `linked_profile_money_since`), accepted plans and older payments are counted in the attribution engine only. Off by default; `false` switches it off. Merged into the stored `ads` object; the server stamps `tag_choice_at` / `goal_at` / `goal_by` on every write, and `GET /tenant/settings` returns them under `ads`. */
+            /** @description Vitrina Ads workspace choices. `tag_choice`: how the «Instalar el tag» step was answered — `site` (the tag goes on the workspace's website, pasted or through Google Tag Manager) or `no_site` (no website; step skipped on purpose); `null` clears it. `goal`: the monthly goal the Ads hero measures pace against (`{kind, target, period:'month'}`; `null` clears it — `PUT /ads/goal` is the dedicated door). `dismissed_actions`: `{ [action id]: until ISO }` merged onto the stored map (`null` removes an id; expired entries are pruned). `specialty_map`: which specialty (and professionals, entry-visit length and price) each campaign / ad set / ad books — the agenda-capacity check behind «Pausar» / «Subir» reads it before the name match; replaces the stored list whole (`null` clears it). `agency_billing_day`: the day of the month the workspace's agency bills from (1–28), which gives the Informe its «Ciclo de la agencia» period (from that day to the day before, a month later); `null` clears it. `agency_executive`: who at the agency runs the clinic's account (a name, the agency's «Ejecutivo» filter); `null` clears it. `agency_meeting`: the agency's weekly meeting with the clinic (`{weekday: 1–7, lunes = 1, time: 'HH:MM'}`, Santiago); `null` clears it. `linked_profile_money`: for a clinic linked to its agency's attribution profile whose clinic software is mirrored (Dentalink or Medilink), `true` reports its payments and accepted plans into the agency's profile; only payments received from the release day on and mirrored after it was switched on may reach the agency's Meta rules (the server stamps `linked_profile_money_since`), accepted plans and older payments are counted in the attribution engine only. Off by default; `false` switches it off. `benchmark_specialty` / `benchmark_city_size`: the clinic's specialty (`dental`, `estetica`, `kinesiologia`, `otra`) and city size (`large` = Gran Santiago, Gran Valparaíso, Gran Concepción; `medium` = comunas of 100.000+ inhabitants; `small` = the rest) that place it in «Clínicas como la tuya» (`GET /ads/benchmark`); healthcare workspaces only. A size never set is derived from the comuna of its branch; `null` clears either. Changing one drops the clinic's stored comparison until the next weekly run. Merged into the stored `ads` object; the server stamps `tag_choice_at` / `goal_at` / `goal_by` on every write, and `GET /tenant/settings` returns them under `ads`. */
             ads?: {
                 /** @enum {string|null} */
                 tag_choice?: "site" | "no_site" | null;
@@ -45063,7 +45684,18 @@ export interface components {
                 }[] | null;
                 agency_fee?: number | null;
                 agency_billing_day?: number | null;
+                /** @enum {string|null} */
+                benchmark_specialty?: "dental" | "estetica" | "kinesiologia" | "otra" | null;
+                /** @enum {string|null} */
+                benchmark_city_size?: "large" | "medium" | "small" | null;
                 linked_profile_money?: boolean;
+                agency_executive?: string | null;
+                agency_meeting?: {
+                    /** @description ISO weekday: 1 = lunes … 7 = domingo. */
+                    weekday: number;
+                    /** @description Santiago wall-clock time, `HH:MM`. */
+                    time: string;
+                } | null;
             };
             voice?: {
                 /** @description Brand name templates say literally ("te escribimos de Automec"). Absent = the workspace name. */
@@ -45113,6 +45745,18 @@ export interface components {
                     account_id?: string;
                     template_name?: string;
                     template_language?: string;
+                };
+                /** @description A GoHighLevel-only clinic's morning list of yesterday's citas with no confirmed outcome, by WhatsApp to reception (members with `leads:write`; template citas_por_marcar_v1). Off by default: unset = the list goes by email only. Healthcare workspaces only; nothing is sent on a day with nothing to mark. Opt-in: each send costs a WhatsApp conversation. */
+                ghl_citas_whatsapp?: {
+                    enabled?: boolean;
+                    /** Format: uuid */
+                    account_id?: string;
+                    template_name?: string;
+                    template_language?: string;
+                };
+                /** @description A GoHighLevel-only clinic's morning email to reception (members with `leads:write`) listing yesterday's citas with no confirmed outcome, each linking to its one-tap row. Off by default: unset or `enabled: false` sends nothing. Healthcare workspaces only; nothing is sent on a day with nothing to mark. The in-app badge (`GET /ads/ghl-citas/to-mark`) does not depend on it. */
+                ghl_citas_email?: {
+                    enabled?: boolean;
                 };
                 booking_whatsapp?: {
                     enabled?: boolean;
@@ -46889,6 +47533,48 @@ export interface components {
             author: components["schemas"]["Author"];
             created_at: string;
         };
+        FollowUpAttempt: {
+            /** @description When it happened (ISO). */
+            at: string;
+            /** @enum {string} */
+            channel: "call" | "whatsapp" | "email" | "task" | "other";
+            by: {
+                /** @enum {string} */
+                kind: "member" | "automation" | "ai_agent";
+                /** Format: uuid */
+                user_id: string | null;
+                /** @description The member's team label; null for an automation or the AI agent. */
+                name: string | null;
+            };
+            /** @enum {string} */
+            outcome: "no_answer" | "busy" | "voicemail" | "wrong_number" | "answered" | "talked" | "interested" | "not_interested" | "call_later" | "sent" | "replied" | "delivered_failed";
+            /** @description 1..n per person by time; the oldest is 1. */
+            seq: number;
+        };
+        /** @description The newest promised call back, or null: the person asked to be called on a day, recorded as a Llamada in Tareas on that day (a «Volver a llamar» with a logged contact, or a call Tarea Resultado `call_later`). `state` `asked` (its day and hour have not come), `due` (the Llamada is late by the Tareas rule and nobody called since the promise: «Pidió llamada para el 7 dic · nadie llamó»), `done` (somebody called after the promise, answered or not, or the Llamada was closed done). A Llamada cancelled before anyone called is no promise (null). Nothing closes by itself. `day` / `time` are the Llamada's, in the workspace's zone; «Programar llamada» moves them with `PATCH /tasks/{task_id}`. */
+        FollowUpCallBack: {
+            /** @enum {string} */
+            state: "asked" | "due" | "done";
+            /** @description YYYY-MM-DD, the workspace day promised. */
+            day: string;
+            /** @description HH:MM, or null when only the day was agreed. */
+            time: string | null;
+            /** @description When the promise was recorded (ISO). */
+            asked_at: string;
+            /**
+             * Format: uuid
+             * @description The Llamada in Tareas.
+             */
+            task_id: string;
+        } | null;
+        FollowUpAttempts: {
+            total: number;
+            /** @description The newest attempt (ISO); null with none. */
+            last_at: string | null;
+            /** @description Newest first. */
+            attempts: components["schemas"]["FollowUpAttempt"][];
+            call_back: components["schemas"]["FollowUpCallBack"];
+        };
         ContactTagRef: {
             /** Format: uuid */
             id: string;
@@ -48287,6 +48973,27 @@ export interface components {
                 cash_currency: string;
             };
         } | null;
+        AdsRowStepRate: {
+            /** @enum {string} */
+            step: "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid";
+            /**
+             * @description The step the rate is OF (its base).
+             * @enum {string}
+             */
+            base_step: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid";
+            /** @description The step’s people (its column). */
+            count: number | null;
+            /** @description People in the step AND in its base. Steps are not nested: a payer with no attended cita counts in `count` but not here, so `both` can be smaller than `count` («15 de los 59 que asistieron»). */
+            both: number | null;
+            /** @description The base step’s people (its column). */
+            base: number | null;
+            /** @description `both ÷ base` (0–1, four decimals); `null` when the base is 0 or not measured. */
+            rate: number | null;
+            /** @description The workspace’s rate on the same step (`workspace_rates`). */
+            average: number | null;
+            /** @description ▾: `rate` under `verdict_rules.low_ratio` of `average`, with at least `verdict_rules.low_min_base` people in the base. */
+            low: boolean;
+        };
         AdsPortfolioClinic: {
             /** Format: uuid */
             tenant_id: string;
@@ -48374,6 +49081,10 @@ export interface components {
                 matures_on?: string | null;
                 currency?: components["schemas"]["AdsReportCurrency"];
                 ratios_unavailable?: components["schemas"]["AdsRatioGap"];
+                /** @description Only with `steps=1`. «Retorno» = Cobrado ÷ Invertido; `null` when nobody paid («sin pagos», never 0×) or across currencies. */
+                retorno?: number | null;
+                /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
+                rates?: components["schemas"]["AdsRowStepRate"][];
             } | null;
             cash_recorded: boolean | null;
             /** @description The day the clinic’s figures are counted from (its coverage clip). */
@@ -48479,6 +49190,10 @@ export interface components {
                 matures_on?: string | null;
                 currency?: components["schemas"]["AdsReportCurrency"];
                 ratios_unavailable?: components["schemas"]["AdsRatioGap"];
+                /** @description Only with `steps=1`. «Retorno» = Cobrado ÷ Invertido; `null` when nobody paid («sin pagos», never 0×) or across currencies. */
+                retorno?: number | null;
+                /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
+                rates?: components["schemas"]["AdsRowStepRate"][];
             };
         };
         AdsPortfolio: {
@@ -48562,6 +49277,10 @@ export interface components {
                 matures_on?: string | null;
                 currency?: components["schemas"]["AdsReportCurrency"];
                 ratios_unavailable?: components["schemas"]["AdsRatioGap"];
+                /** @description Only with `steps=1`. «Retorno» = Cobrado ÷ Invertido; `null` when nobody paid («sin pagos», never 0×) or across currencies. */
+                retorno?: number | null;
+                /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
+                rates?: components["schemas"]["AdsRowStepRate"][];
             } | null;
             /** @description One total per pair of currencies (spend, cash) among the `measured` clinics, the largest group first; empty when none was measured. */
             totals_by_currency: components["schemas"]["AdsPortfolioCurrencyTotal"][];
@@ -48580,6 +49299,388 @@ export interface components {
             counted: number;
             /** @description How many clinics are still being read: ask again while > 0. */
             pending: number;
+        };
+        /** @description The current agency cycle (billing day → today). */
+        AdsAgencyCycle: {
+            /** @description Santiago days, inclusive. */
+            window: {
+                from: string;
+                to: string;
+            };
+            /**
+             * @description The workspace’s vocabulary family: only `healthcare` has the clinic steps (Confirmaron, Iniciaron tratamiento, presupuestos) and the Cobrado / declarado money.
+             * @enum {string}
+             */
+            family: "automotive" | "healthcare" | "real-estate" | "ecommerce" | "generic";
+            currency: components["schemas"]["AdsReportCurrency"] & (Record<string, never> | null);
+            ratios_unavailable: components["schemas"]["AdsRatioGap"];
+            /**
+             * @description `software`: the clinic’s outcomes come from its clinic software (Dentalink, Medilink…). `ghl`: GoHighLevel only. `none`: neither (or not a clinic).
+             * @enum {string}
+             */
+            source: "software" | "ghl" | "none";
+            /** @description In `currency.spend`. */
+            spend: number | null;
+            contacts: number | null;
+            qualified: number | null;
+            booked: number | null;
+            confirmed: number | null;
+            attended: number | null;
+            quote_accepted: number | null;
+            treatment_started: number | null;
+            /** @description People who paid («Pagaron»). */
+            paid: number | null;
+            /** @description Clinic-software payments, in `currency.cash`; `null` on a GoHighLevel-only clinic. */
+            cobrado: number | null;
+            /** @description «Abonado según recepción», in `currency.cash`; GoHighLevel-only clinics; `null` until reception confirms one. */
+            declarado: number | null;
+            /** @description Over the clinic’s own kind of money: Cobrado on clinic software, declarado on GoHighLevel only; not a clinic: its Informe’s own Retorno. */
+            retorno: number | null;
+            retorno_unavailable: {
+                /**
+                 * @description `currency_mismatch`: the ad account bills in another currency than the clinic collects in («moneda distinta»), `details` names both. `spend_currency_unknown`: there is spend but its currency is unknown. `no_payments`: no payment recorded in the cycle. `no_reception_confirmations`: a GoHighLevel-only clinic whose reception has confirmed no payment yet. `no_spend`: nothing spent. `no_source`: neither clinic software nor GoHighLevel.
+                 * @enum {string}
+                 */
+                reason: "currency_mismatch" | "spend_currency_unknown" | "no_payments" | "no_reception_confirmations" | "no_spend" | "no_source";
+                details?: {
+                    spend_currency: string | null;
+                    cash_currency: string;
+                };
+            } | null;
+            /** @description A workspace that is not a clinic: its Informe’s payments, in `currency.cash`; `null` on a clinic. */
+            cash: number | null;
+            /** @description In `currency.spend`. */
+            cost_per_contact: number | null;
+            /** @description In `currency.spend`. */
+            cost_per_booking: number | null;
+            /** @description Booked citas carrying a result (attended, missed, cancelled) ÷ booked; `null` = unknown. */
+            outcome_coverage: number | null;
+            /** @description «A quién llamar»: people with a presupuesto presented and not decided (current cycle); `null` = not read. */
+            to_call: number | null;
+        } | null;
+        AdsAgencyClinic: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            slug: string;
+            logo_url: string | null;
+            /**
+             * @description As in `GET /me/ads-portfolio`. `pending`: being computed now, ask again.
+             * @enum {string}
+             */
+            state: "measured" | "sample" | "pending" | "not_entitled" | "unavailable";
+            executive: string | null;
+            /** @description The agency’s weekly meeting: ISO weekday (1 = lunes) and Santiago `HH:MM`. */
+            meeting: {
+                weekday: number;
+                time: string;
+            } | null;
+            /** @description The agency’s monthly fee in the clinic’s currency; `null` = none set. */
+            fee: {
+                monthly: number;
+                currency: string | null;
+            } | null;
+            /**
+             * @description `software`: the clinic’s outcomes come from its clinic software (Dentalink, Medilink…). `ghl`: GoHighLevel only. `none`: neither (or not a clinic).
+             * @enum {string|null}
+             */
+            source: "software" | "ghl" | "none" | null;
+            /**
+             * @description `cash`: a workspace that is not a clinic.
+             * @enum {string|null}
+             */
+            money_kind: "cobrado" | "declarado" | "cash" | null;
+            current: components["schemas"]["AdsAgencyCycle"];
+            previous: components["schemas"]["AdsAgencyCycle"] & unknown;
+            /** @description Current minus previous; `null` where either is unknown. */
+            change: {
+                retorno: number | null;
+                contacts: number | null;
+                cost_per_contact: number | null;
+                cost_per_booking: number | null;
+            } | null;
+            attention: ("retorno_drop" | "no_results" | "low_qualified")[];
+            /** @description The current cycle’s best and weakest ad: Retorno high to low, then cost per booking low to high. `null` = not read. */
+            ads: {
+                /**
+                 * @description `campaign` on a GoHighLevel-only clinic («Mejor campaña»).
+                 * @enum {string}
+                 */
+                level: "ad" | "campaign";
+                best: {
+                    external_id: string | null;
+                    name: string;
+                    spend: number | null;
+                    booked: number | null;
+                    retorno: number | null;
+                    cost_per_booking: number | null;
+                } | null;
+                weakest: {
+                    external_id: string | null;
+                    name: string;
+                    spend: number | null;
+                    booked: number | null;
+                    retorno: number | null;
+                    cost_per_booking: number | null;
+                } | null;
+            } | null;
+            computed_at: string | null;
+        };
+        AdsAgencyClinics: {
+            /** @description The Monday (Santiago) of the precompute’s week. */
+            week: string;
+            executives: string[];
+            executive: string | null;
+            clinics: components["schemas"]["AdsAgencyClinic"][];
+            tables: {
+                /** @description «Con software clínico · Retorno sobre lo cobrado», Retorno high to low. */
+                software: components["schemas"]["AdsAgencyClinic"][];
+                /** @description «Solo GoHighLevel · Retorno declarado», Retorno high to low. */
+                ghl: components["schemas"]["AdsAgencyClinic"][];
+                other: components["schemas"]["AdsAgencyClinic"][];
+            };
+            /** @description One row per currency; never summed or converted across. Cobrado and declarado stay apart. */
+            totals_by_currency: {
+                currency: string;
+                spend: {
+                    amount: number;
+                    clinics: number;
+                } | null;
+                cobrado: {
+                    amount: number;
+                    clinics: number;
+                } | null;
+                declarado: {
+                    amount: number;
+                    clinics: number;
+                } | null;
+                cash: {
+                    amount: number;
+                    clinics: number;
+                } | null;
+            }[];
+            /** @description Clinics whose spend currency is unknown: their spend is in no total. */
+            unplaced_spend: number;
+            /** @description «Piden atención»: every clinic each rule matches. */
+            attention: {
+                /** @enum {string} */
+                key: "retorno_drop" | "no_results" | "low_qualified";
+                count: number;
+                clinics: {
+                    /** Format: uuid */
+                    tenant_id: string;
+                    name: string;
+                    figure: {
+                        /** @enum {string} */
+                        kind: "retorno_drop";
+                        from: number;
+                        to: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "no_results";
+                        booked: number;
+                    } | {
+                        /** @enum {string} */
+                        kind: "low_qualified";
+                        share: number;
+                        qualified: number;
+                        contacts: number;
+                    };
+                }[];
+            }[];
+            pending: number;
+        };
+        AdsAgencyNote: {
+            /** Format: uuid */
+            id: string;
+            body: string;
+            /** Format: uuid */
+            author_user_id: string;
+            created_at: string;
+        };
+        AdsAgencyMeeting: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            slug: string;
+            logo_url: string | null;
+            /** @description The meeting day (Santiago). */
+            date: string;
+            /** @description `HH:MM`, Santiago. */
+            time: string;
+            executive: string | null;
+            /** @enum {string} */
+            state: "measured" | "sample" | "pending" | "not_entitled" | "unavailable";
+            /**
+             * @description `card`: something to raise (`raise`). `line`: nothing to raise, one line.
+             * @enum {string}
+             */
+            shape: "card" | "line";
+            raise: ("retorno_under_one" | "step_fell" | "retorno_drop" | "no_results" | "low_qualified" | "notes")[];
+            figures: {
+                spend: number | null;
+                contacts: number | null;
+                booked: number | null;
+                retorno: number | null;
+                /**
+                 * @description `declarado`: a GoHighLevel-only clinic, «Retorno declarado».
+                 * @enum {string|null}
+                 */
+                retorno_kind: "cobrado" | "declarado" | "cash" | null;
+            };
+            currency: components["schemas"]["AdsReportCurrency"] & (Record<string, never> | null);
+            retorno_unavailable: {
+                /**
+                 * @description `currency_mismatch`: the ad account bills in another currency than the clinic collects in («moneda distinta»), `details` names both. `spend_currency_unknown`: there is spend but its currency is unknown. `no_payments`: no payment recorded in the cycle. `no_reception_confirmations`: a GoHighLevel-only clinic whose reception has confirmed no payment yet. `no_spend`: nothing spent. `no_source`: neither clinic software nor GoHighLevel.
+                 * @enum {string}
+                 */
+                reason: "currency_mismatch" | "spend_currency_unknown" | "no_payments" | "no_reception_confirmations" | "no_spend" | "no_source";
+                details?: {
+                    spend_currency: string | null;
+                    cash_currency: string;
+                };
+            } | null;
+            /** @description «El paso que más se movió»: derived from the clinic’s own current and previous-cycle rates; `null` = nothing moved. */
+            moved: {
+                /** @enum {string} */
+                key: "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid";
+                label: string;
+                /** @description Previous cycle rate (÷ Contactos). */
+                from: number;
+                /** @description Current cycle rate (÷ Contactos). */
+                to: number;
+                /** @description The move in whole points, as shown. */
+                points: number;
+            } | null;
+            /** @description Every step that fell 10 points or more. */
+            fell: {
+                /** @enum {string} */
+                key: "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid";
+                label: string;
+                /** @description Previous cycle rate (÷ Contactos). */
+                from: number;
+                /** @description Current cycle rate (÷ Contactos). */
+                to: number;
+                /** @description The move in whole points, as shown. */
+                points: number;
+            }[];
+            attention: ("retorno_drop" | "no_results" | "low_qualified")[];
+            /** @description The current cycle’s best and weakest ad: Retorno high to low, then cost per booking low to high. `null` = not read. */
+            ads: {
+                /**
+                 * @description `campaign` on a GoHighLevel-only clinic («Mejor campaña»).
+                 * @enum {string}
+                 */
+                level: "ad" | "campaign";
+                best: {
+                    external_id: string | null;
+                    name: string;
+                    spend: number | null;
+                    booked: number | null;
+                    retorno: number | null;
+                    cost_per_booking: number | null;
+                } | null;
+                weakest: {
+                    external_id: string | null;
+                    name: string;
+                    spend: number | null;
+                    booked: number | null;
+                    retorno: number | null;
+                    cost_per_booking: number | null;
+                } | null;
+            } | null;
+            to_call: number | null;
+            /** @description «SOLO PARA TI»: only the clinic’s agency seats ever read them. */
+            notes: components["schemas"]["AdsAgencyNote"][];
+            /** @description The owner summary to edit before sending. */
+            summary_draft: string;
+            last_summary_sent: {
+                at: string;
+                recipients: number;
+            } | null;
+        };
+        AdsAgencyMeetings: {
+            week: string;
+            meetings: components["schemas"]["AdsAgencyMeeting"][];
+            banner: {
+                meetings: number;
+                to_raise: number;
+                retorno_under_one: number;
+            };
+            pending: number;
+        };
+        AdsAgencyRequest: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenant_id: string;
+            /**
+             * @description `new_creative` (an ad or an ad set), `more_budget` (an ad set or a campaign), `pause_ad` (an ad, an ad set or a campaign), `resume_ad` (an ad), `fix_url_tags` (the ads’ «Parámetros de URL»; no object), `activate_step` (a funnel step for Meta, «Activarlo con mi agencia»), `free_text`.
+             * @enum {string}
+             */
+            kind: "new_creative" | "more_budget" | "pause_ad" | "resume_ad" | "fix_url_tags" | "activate_step" | "free_text";
+            /** @enum {string|null} */
+            object_level: "campaign" | "ad_set" | "ad" | null;
+            object_id: string | null;
+            object_name: string | null;
+            step: string | null;
+            verdict: string | null;
+            message: string | null;
+            /**
+             * @description `sent` → `received` (an agency seat saw it) → `applied` (the agency did it) or `answered` (it replied instead). `withdrawn`: the person who asked took it back within 8 s.
+             * @enum {string}
+             */
+            status: "sent" | "received" | "applied" | "answered" | "withdrawn";
+            /** Format: uuid */
+            requested_by: string | null;
+            requested_by_name: string | null;
+            created_at: string;
+            received_at: string | null;
+            /** Format: uuid */
+            received_by: string | null;
+            received_by_name: string | null;
+            resolved_at: string | null;
+            /** Format: uuid */
+            resolved_by: string | null;
+            resolved_by_name: string | null;
+            reply: string | null;
+            apply_result: {
+                /** @description What Atribu’s rule ensure answered for a step: `created`, `exists`, `event_taken`; `sandbox` on a demo workspace (nothing called). `blocked` while Atribu refuses it (the request stays open as `received`): `reason` is `sales_not_enabled` (the clinic’s link has linked sales off in Atribu: «Atribu aún no tiene habilitadas las ventas para esta clínica»), `profile_refused`, `declined_by_profile_owner` or `step_not_activatable`, with `at`. */
+                result: string;
+                rule_id: string | null;
+            } | null;
+            withdrawn_at: string | null;
+            /** @description While the request may still be withdrawn («Deshacer»): until when. Null after. */
+            withdrawable_until: string | null;
+        };
+        AdsAgencyRequestCreate: {
+            /**
+             * @description `new_creative` (an ad or an ad set), `more_budget` (an ad set or a campaign), `pause_ad` (an ad, an ad set or a campaign), `resume_ad` (an ad), `fix_url_tags` (the ads’ «Parámetros de URL»; no object), `activate_step` (a funnel step for Meta, «Activarlo con mi agencia»), `free_text`.
+             * @enum {string}
+             */
+            kind: "new_creative" | "more_budget" | "pause_ad" | "resume_ad" | "fix_url_tags" | "activate_step" | "free_text";
+            /**
+             * @description The Meta object: `ad` or `ad_set` for `new_creative`; `ad`, `ad_set` or `campaign` for `pause_ad`; `ad` for `resume_ad`; none for `fix_url_tags`; `ad_set` or `campaign` for `more_budget`; optional for `free_text`; none for `activate_step`.
+             * @enum {string|null}
+             */
+            object_level?: "campaign" | "ad_set" | "ad" | null;
+            /** @description The Meta id of that object (`platform_id` of an Ads row). */
+            object_id?: string | null;
+            /** @description Its name as the screen shows it, for the agency’s inbox. */
+            object_name?: string | null;
+            /** @description `activate_step` only: the funnel step key (`booked`, `attended`, …). Refused (400 `step_not_activatable`) when the workspace’s export matrix does not send that step to Meta. */
+            step?: string | null;
+            /** @description The row’s verdict that offered the action, when it came from one. */
+            verdict?: string | null;
+            /** @description The owner’s words. Required for `free_text`. */
+            message?: string | null;
+        };
+        AdsAgencyInboxRequest: components["schemas"]["AdsAgencyRequest"] & {
+            clinic: {
+                name: string;
+                slug: string;
+                logo_url: string | null;
+            };
         };
         TeamNote: {
             /** Format: uuid */
@@ -61050,7 +62151,7 @@ export interface components {
              * @description The general kind: the five of «Registrar contacto», plus `resolved` for a call Resultado that settled what the call was for (round r2c: Confirmó, Reagendó, Pagó, Aceptó, Avisado; the button is `result_detail`).
              * @enum {string}
              */
-            result: "talked" | "interested" | "not_interested" | "call_later" | "no_answer" | "resolved";
+            result: "talked" | "interested" | "not_interested" | "call_later" | "no_answer" | "busy" | "voicemail" | "wrong_number" | "resolved";
             /** @description Round r2c: a call Resultado’s exact button (a result key of the call’s reason, `GET /tasks/reasons`; e.g. `confirmed`, `promised`, `declined`). Null for «Registrar contacto». */
             result_detail: string | null;
             note: string | null;
@@ -65175,6 +66276,61 @@ export interface components {
             /** @description `true` when the measurement start could not be read: every ratio (return, primer pago, MER, accepted plans) is unknown — show «—», never a return over days nobody measured. */
             start_unknown?: boolean;
         };
+        /** @description Ad rows only: the creative at full size, a square thumbnail, its size, aspect and format, or why there is none. Served from Vitrina’s stored copy, so it keeps loading after Meta’s own link expires; the first read of a new ad may carry Meta’s live link (`state: live`) while the copy is taken. */
+        AdsReportCreative: {
+            /** @description The picture at full size (the stored copy is at most 1200 px wide, never enlarged). `null` only with `state: missing`. */
+            image_url: string | null;
+            /** @description A 320 px square (cover crop) for a phone card. With `state: live` the same link as `image_url`: crop it square. */
+            thumbnail_url: string | null;
+            /** @description The full picture’s width in px; `null` until stored. */
+            width: number | null;
+            /** @description The full picture’s height in px; `null` until stored. */
+            height: number | null;
+            /** @description width ÷ height, 3 decimals; `null` until stored. */
+            aspect: number | null;
+            /**
+             * @description The ad’s format: `video` when it carries a video, `carousel` when the source names it, otherwise `image`; `null` = unknown.
+             * @enum {string|null}
+             */
+            format: "image" | "video" | "carousel" | null;
+            /**
+             * @description `stored`: Vitrina’s copy, it keeps loading; `live`: Meta’s own link while the copy is taken; `missing`: no picture, see `missing_reason`.
+             * @enum {string}
+             */
+            state: "stored" | "live" | "missing";
+            /**
+             * @description Why there is no picture: `no_creative` (the engine holds none), `source_expired` (Meta’s link died before a copy was taken), `not_an_image`, `unreadable`. `null` unless `state: missing`.
+             * @enum {string|null}
+             */
+            missing_reason: "no_creative" | "source_expired" | "not_an_image" | "unreadable" | null;
+        };
+        /** @description Only with `steps=1`. The row’s ONE verdict (`verdict_rules`); `null` on the unmapped bucket. Its `action` comes from the same place. */
+        AdsRowVerdict: {
+            /** @enum {string} */
+            key: "young" | "tired" | "pause" | "more" | "good" | "loss" | "watch";
+            /** @description «Ponle más plata» · «Funciona» · «Funciona, se está agotando» · «Vigilar» · «Muy nuevo» · «Pausar» · «Pierde plata». */
+            label: string;
+            /** @description One sentence, the owner’s words. */
+            reason: string;
+            /**
+             * @description `cash` from `verdict_rules.cash_min_payments` payments of the row’s own (with a Retorno); else `bookings`.
+             * @enum {string}
+             */
+            judged_on: "cash" | "bookings";
+            /** @description Payments of its own. */
+            payments: number;
+            /** @description `young` only: the day it is judged from («se juzga el 6 ene»). */
+            judged_from: string | null;
+        } | null;
+        /** @description Only with `steps=1`. The verdict’s one action: `budget` for «Ponle más plata», `creative` for «Funciona, se está agotando», `pause` for «Pausar» and «Pierde plata»; `null` otherwise. */
+        AdsRowAction: {
+            /** @enum {string} */
+            key: "budget" | "creative" | "pause";
+            /** @description The owner’s button: a request to the agency. */
+            owner_label: string;
+            /** @description The agency’s button: the change in Meta. */
+            agency_label: string;
+        } | null;
         AdsReportRow: {
             spend: number | null;
             /** @description Vitrina’s own funnel: conversations each ad OPENED in the period and the stages recorded against them (a campaign / ad set sums its ads). `null` = unknown (the read failed), never 0. */
@@ -65246,7 +66402,9 @@ export interface components {
                 external_id: string | null;
                 name: string | null;
             } | null;
+            /** @description The engine’s picture link as Meta signed it (it expires within days). Prefer `creative` on ad rows. */
             thumbnail_url: string | null;
+            creative?: components["schemas"]["AdsReportCreative"];
             /** @description Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not). */
             ghl_steps?: {
                 booked: number | null;
@@ -65266,6 +66424,26 @@ export interface components {
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
             matures_on?: string | null;
+            /** @description Only with `steps=1`. «Retorno» = Cobrado ÷ Invertido; `null` when nobody paid («sin pagos», never 0×) or across currencies. */
+            retorno?: number | null;
+            verdict?: components["schemas"]["AdsRowVerdict"];
+            action?: components["schemas"]["AdsRowAction"];
+            /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
+            rates?: components["schemas"]["AdsRowStepRate"][];
+            /**
+             * @description Only with `steps=1`. The step whose rate is lowest against the workspace’s, among steps with ≥ `low_min_base` in the base.
+             * @enum {string|null}
+             */
+            weakest_step?: "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid" | null;
+            /** @description Only with `steps=1`. The Galería’s one comparison: the weakest step when under `comparison_weak_gap` of the average, else the strongest. */
+            comparison?: {
+                /** @enum {string} */
+                step: "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid";
+                /** @enum {string} */
+                kind: "weakest" | "strongest";
+                rate: number;
+                average: number;
+            } | null;
         };
         AdsReportBranch: {
             spend: number | null;
@@ -65338,7 +66516,9 @@ export interface components {
                 external_id: string | null;
                 name: string | null;
             } | null;
+            /** @description The engine’s picture link as Meta signed it (it expires within days). Prefer `creative` on ad rows. */
             thumbnail_url: string | null;
+            creative?: components["schemas"]["AdsReportCreative"];
             /** @description Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not). */
             ghl_steps?: {
                 booked: number | null;
@@ -65358,6 +66538,26 @@ export interface components {
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
             matures_on?: string | null;
+            /** @description Only with `steps=1`. «Retorno» = Cobrado ÷ Invertido; `null` when nobody paid («sin pagos», never 0×) or across currencies. */
+            retorno?: number | null;
+            verdict?: components["schemas"]["AdsRowVerdict"];
+            action?: components["schemas"]["AdsRowAction"];
+            /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
+            rates?: components["schemas"]["AdsRowStepRate"][];
+            /**
+             * @description Only with `steps=1`. The step whose rate is lowest against the workspace’s, among steps with ≥ `low_min_base` in the base.
+             * @enum {string|null}
+             */
+            weakest_step?: "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid" | null;
+            /** @description Only with `steps=1`. The Galería’s one comparison: the weakest step when under `comparison_weak_gap` of the average, else the strongest. */
+            comparison?: {
+                /** @enum {string} */
+                step: "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid";
+                /** @enum {string} */
+                kind: "weakest" | "strongest";
+                rate: number;
+                average: number;
+            } | null;
             /** @description `view=tree`: the rows one level down (an ad set’s ads). */
             children?: components["schemas"]["AdsReportRow"][];
         };
@@ -65432,7 +66632,9 @@ export interface components {
                 external_id: string | null;
                 name: string | null;
             } | null;
+            /** @description The engine’s picture link as Meta signed it (it expires within days). Prefer `creative` on ad rows. */
             thumbnail_url: string | null;
+            creative?: components["schemas"]["AdsReportCreative"];
             /** @description Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not). */
             ghl_steps?: {
                 booked: number | null;
@@ -65452,6 +66654,26 @@ export interface components {
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
             matures_on?: string | null;
+            /** @description Only with `steps=1`. «Retorno» = Cobrado ÷ Invertido; `null` when nobody paid («sin pagos», never 0×) or across currencies. */
+            retorno?: number | null;
+            verdict?: components["schemas"]["AdsRowVerdict"];
+            action?: components["schemas"]["AdsRowAction"];
+            /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
+            rates?: components["schemas"]["AdsRowStepRate"][];
+            /**
+             * @description Only with `steps=1`. The step whose rate is lowest against the workspace’s, among steps with ≥ `low_min_base` in the base.
+             * @enum {string|null}
+             */
+            weakest_step?: "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid" | null;
+            /** @description Only with `steps=1`. The Galería’s one comparison: the weakest step when under `comparison_weak_gap` of the average, else the strongest. */
+            comparison?: {
+                /** @enum {string} */
+                step: "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid";
+                /** @enum {string} */
+                kind: "weakest" | "strongest";
+                rate: number;
+                average: number;
+            } | null;
             /** @description `view=tree`: the rows one level down (a campaign’s ad sets, each with its ads; an ad set’s ads). Absent on a leaf and in `flat`. */
             children?: components["schemas"]["AdsReportBranch"][];
         };
@@ -65613,6 +66835,35 @@ export interface components {
                 matures_on?: string | null;
                 currency?: components["schemas"]["AdsReportCurrency"];
                 ratios_unavailable?: components["schemas"]["AdsRatioGap"];
+                /** @description Only with `steps=1`. «Retorno» = Cobrado ÷ Invertido; `null` when nobody paid («sin pagos», never 0×) or across currencies. */
+                retorno?: number | null;
+                /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
+                rates?: components["schemas"]["AdsRowStepRate"][];
+            };
+            /** @description Only with `steps=1`. The workspace’s rate per step (the totals’ `rate_of`): the average each row’s ▾ and comparison read. */
+            workspace_rates?: {
+                qualified?: number | null;
+                booked?: number | null;
+                confirmed?: number | null;
+                attended?: number | null;
+                quote_accepted?: number | null;
+                treatment_started?: number | null;
+                paid?: number | null;
+            };
+            /** @description Only with `steps=1`. The thresholds behind every verdict, ▾ and comparison, named (product constants, the same on every screen). */
+            verdict_rules?: {
+                low_ratio: number;
+                low_min_base: number;
+                cash_min_payments: number;
+                more_min_return: number;
+                good_min_return: number;
+                pause_min_expected_bookings: number;
+                young_days: number;
+                young_after_window_days: number;
+                tired_last_quarter_below: number;
+                tired_third_quarter_below: number;
+                tired_min_first_quarter: number;
+                comparison_weak_gap: number;
             };
             /** @description Only with `cohort`: what the rows count. */
             cohort?: {
@@ -65677,6 +66928,134 @@ export interface components {
                  */
                 collected_bank: "included" | "excluded";
             };
+        };
+        /** @description The previous window of the same length, its payments cut at the same age as this cohort. `null` = not measured, or the read is filtered. */
+        AdsResumenPeriod: {
+            from: string;
+            to: string;
+            /** @description Payments counted up to this day: the same age as this cohort. */
+            as_of: string;
+            spend: number | null;
+            collected: number | null;
+            retorno: number | null;
+            new_patients: number | null;
+            cost_per_new_patient: number | null;
+        } | null;
+        AdsResumenHero: {
+            /** @description Cobrado ÷ Invertido. `null` without payments (never 0) or across currencies. */
+            retorno: number | null;
+            /** @description The spend, without IVA or any agency fee. */
+            invertido: number | null;
+            cobrado: number | null;
+            /** @description Clinics: per accepted plan, its accepted value minus every payment ever made on the plan’s lineage (before the period too), floored at 0. */
+            por_cobrar?: number | null;
+            /** @description People who paid («paciente nuevo»). */
+            new_patients: number | null;
+            cost_per_new_patient: number | null;
+            currency?: components["schemas"]["AdsReportCurrency"] & unknown;
+            ratios_unavailable?: components["schemas"]["AdsRatioGap"];
+            previous: components["schemas"]["AdsResumenPeriod"];
+            /** @description This period minus `previous`, per figure. */
+            change: {
+                retorno: number | null;
+                invertido: number | null;
+                cobrado: number | null;
+                new_patients: number | null;
+                cost_per_new_patient: number | null;
+            } | null;
+        };
+        AdsResumenRate: {
+            /** @enum {string} */
+            base_step: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid";
+            /** @description `both` ÷ `base`, four decimals. `null` when the step or its base is not measured over the whole window. */
+            rate: number | null;
+            /** @description People in the step AND in its base (steps are not nested). */
+            both: number | null;
+            base: number | null;
+        } | null;
+        AdsResumenStep: {
+            /** @enum {string} */
+            key: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid";
+            /** @description The table’s total-row count; `null` = unknown. */
+            count: number | null;
+            cost_per: number | null;
+            /** @description The step’s fact is recorded over the whole window. */
+            measured: boolean;
+            rate_of: components["schemas"]["AdsResumenRate"];
+        };
+        AdsResumen: {
+            window: {
+                from: string;
+                to: string;
+            };
+            /** @description The workspace’s vocabulary family. `healthcare` gets every block; any other family the hero, its own funnel steps and the «leads or follow-up» facts (clinic blocks absent). */
+            family: string;
+            cohort: {
+                /** @enum {string} */
+                patients: "new" | "all";
+                as_of: string;
+            };
+            hero: components["schemas"]["AdsResumenHero"];
+            funnel: {
+                steps: components["schemas"]["AdsResumenStep"][];
+            };
+            /** @description Clinics: Agendaron split from one filter set; the parts sum to `booked`. `null` = unknown (bookings from GoHighLevel, a failed read). */
+            bookings?: {
+                booked: number;
+                attended: number;
+                no_show: number;
+                cancelled: number;
+                /** @description Attended, already the clinic’s patients before. */
+                returning: number;
+                upcoming: number;
+                other: number;
+            } | null;
+            /** @description `not_booked`: the people (each once) who did not book; `null` = unknown. The reasons, follow-ups and the concluding sentence are absent until their sources ship. */
+            leads_or_follow_up: {
+                not_booked: number | null;
+            };
+            /** @description Clinics: the presupuestos, in people. */
+            quotes?: {
+                presented: number;
+                accepted: {
+                    people: number;
+                    value: number;
+                };
+                pending: {
+                    people: number;
+                    value: number;
+                } | null;
+                said_no: {
+                    people: number;
+                    value: number;
+                } | null;
+                to_collect: number | null;
+            } | null;
+            /** @description Clinics: each person once, under their primary treatment. */
+            by_treatment?: {
+                treatments: {
+                    treatment: string;
+                    people: number;
+                    booked: number;
+                    attended: number;
+                    paid: number;
+                }[];
+                without: number;
+            } | null;
+            /** @description «Ciclo de la agencia», a period preset: only when the workspace configured its agency cycle’s start day. */
+            agency_cycle?: {
+                start_day: number;
+                current: {
+                    from: string;
+                    to: string;
+                };
+                previous: {
+                    from: string;
+                    to: string;
+                };
+            };
+            coverage?: components["schemas"]["AdsCoverage"];
+            computed_at?: string;
         };
         AdsReportFilterOptions: {
             window: {
@@ -65829,6 +67208,373 @@ export interface components {
             people_more: boolean;
             /** @description The caller lacks `contacts:read`: `people` is empty on purpose. */
             people_hidden: boolean;
+        };
+        AdsAdDetailStep: {
+            /** @enum {string} */
+            key: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid" | "quoted" | "reserved";
+            /** @description People in the step: the ad’s table row count for the same period and filters; `null` = the workspace does not record it («no registrado»), never 0. `quoted`: a cotización presented; `reserved`: a reserva paid (not recorded per ad yet). */
+            count: number | null;
+            /** @description `null` for Contactos and where the row carries no rates. */
+            rate_of: {
+                /** @enum {string} */
+                base_step: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid" | "quoted" | "reserved";
+                /** @description People in the step AND its base (steps are not nested). */
+                both: number | null;
+                base: number | null;
+                /** @description `both ÷ base`; `null` = unknown. */
+                rate: number | null;
+            } | null;
+            /** @description The workspace’s rate on the same step and base. */
+            workspace_avg: number | null;
+            /** @description ▾: under 75 % of the average, base ≥ 5. */
+            low: boolean;
+        };
+        /** @description The linked roster patient; `null` unless `patient_link` is `linked`. For a payment it is the ficha the payment was FOR (a parent paying for a child is the child), else the contact’s own patient. **Identity gate:** `name`, `rut` and `phone` are present only when the roster has the value AND the caller may read the clinic register — `contacts:read` + `clinic:read` (a signed-in member), plus `clinic_patients:read` for an API key / token. Absent (never blank) otherwise; `id` is always present. */
+        AdsLinkedPatient: {
+            /**
+             * Format: uuid
+             * @description The ROSTER patient id (`clinic_patient.id`) — the id `GET /clinic/patients/{id}` loads. Never the contact id: link the ficha with this, the contact with `contact.id`.
+             */
+            id: string;
+            /** @description The roster’s «nombre apellidos». Identity-gated (below). */
+            name?: string;
+            /** @description The patient’s RUT as the roster stores it. Identity-gated (below). Read from the clinic’s own roster at response time; never sent to the attribution engine or to Meta. */
+            rut?: string;
+            /** @description The roster’s phone. Identity-gated (below). */
+            phone?: string;
+        } | null;
+        AdsPersonRow: {
+            /** @description Stable within one response: the roster patient id, else the contact id, else `conversation:<id>`. */
+            key: string;
+            /**
+             * @description Whether this is a clinic ROSTER patient: `linked` — `patient` is set; `none` — it resolves to no roster patient (not a patient, or a non-clinic workspace): link to the contact instead; `unknown` — the roster could not be read right now (a lookup failure, NOT «no patient»): retry, never say «no vinculado».
+             * @enum {string}
+             */
+            patient_link: "linked" | "none" | "unknown";
+            patient: components["schemas"]["AdsLinkedPatient"];
+            contact: {
+                /** @description The CONTACT id, never a roster id; `null` when unknown. */
+                id: string | null;
+                /** @description The contact’s name (`contacts:read`), else the roster patient’s (identity gate); `null` otherwise. */
+                display_name: string | null;
+                /** @description Last 4 hex of the contact id. */
+                key: string;
+            };
+            /** @description Patient return: the ad (and its campaign) that counts the person’s first payment of the scope. Conversations: the ad that opened it. `null` on the funnel (it has no ad grain). */
+            origin: {
+                /** @description Platform (Meta) ad id. */
+                ad_external_id: string;
+                /** @description Platform campaign id; `null` = no known campaign. */
+                campaign_external_id: string | null;
+            } | null;
+            /**
+             * @description Funnel metrics: the furthest step reached in the window.
+             * @enum {string|null}
+             */
+            stage: "contacted" | "booked" | "attended" | "quote_presented" | "accepted" | "paid" | null;
+            /**
+             * @description «llegaron» (first message from an ad) / «volvieron por un anuncio». Patient return: by the first counted payment of the scope. `null` on conversations.
+             * @enum {string|null}
+             */
+            kind: "arrived" | "returned" | null;
+            /** @description Funnel: first contact (ISO). Conversations: when it started (ISO). Patient return: the first counted payment’s day. */
+            first_at: string | null;
+            /** @description Patient-return metrics only. */
+            paid: {
+                /** @description CLP, the scope’s counted payments. */
+                total: number;
+                count: number;
+                /** @description Of `total`, the person’s first payment ever. */
+                first_value: number;
+                /** @description Oldest first. */
+                payments: {
+                    /** @description Clinic (Santiago) day the payment was received. */
+                    day: string;
+                    /** @description CLP. */
+                    amount: number;
+                    /** @description The person’s first payment ever (counted or not). */
+                    is_first_payment: boolean;
+                    /**
+                     * @description «llegaron» / «volvieron por un anuncio» for this payment.
+                     * @enum {string}
+                     */
+                    kind: "arrived" | "returned";
+                    /** @description The ad that counts it (platform id). */
+                    ad_external_id: string;
+                    /** @description That ad’s campaign (platform id); `null` = no known campaign. */
+                    campaign_external_id: string | null;
+                }[];
+            } | null;
+            /** @description Conversation metrics only. */
+            conversation: {
+                /** Format: uuid */
+                id: string;
+                replied: boolean;
+                /** @description A booked or attended cita. */
+                appointment: boolean;
+                attended: boolean;
+                closed: boolean;
+            } | null;
+            /** @description `step_*` metrics only: the Informe’s people columns. */
+            facts?: {
+                /** @description The contact’s phone — identity gate (see `patient`). */
+                phone: string | null;
+                /** @description ISO: the conversation’s start (`step_collected`: the first counted payment’s day). */
+                contact_at: string | null;
+                /** @description ISO: the first cita booked since the window started. */
+                booked_at: string | null;
+                attended: boolean | null;
+                /** @description What they came for — identity gate (`[]` when hidden); a clinic’s only (`[]` for any other family). */
+                treatments: string[];
+                /** @description CLP of the accepted presupuestos recorded against them. */
+                quote_accepted: number | null;
+                /** @description CLP of their counted ad payments in the window. */
+                collected: number | null;
+                /** @description CLP: presupuesto − cobrado, never below 0; `null` without a presupuesto. */
+                balance: number | null;
+                /** @description The latest written note (a cita’s, else the contact’s) — identity gate. */
+                note: string | null;
+                /** @description The contact’s email — identity gate. */
+                email: string | null;
+                /** @description The roster patient’s comuna (the ficha) — identity gate; `null` for a person who is not a patient. */
+                comuna: string | null;
+                /**
+                 * @description «Llegó hoy» / «Llegó ayer» (clinic days): too early to judge, never a reason. `null` = earlier.
+                 * @enum {string|null}
+                 */
+                arrival: "today" | "yesterday" | null;
+                /** @description When each of the eight steps happened (ISO instant, or a clinic day for `treatment_started` / `collected`); `null` = not reached. Read from the facts the counts are made of. */
+                step_dates: {
+                    contacts: string | null;
+                    qualified: string | null;
+                    booked: string | null;
+                    confirmed: string | null;
+                    attended: string | null;
+                    quote_accepted: string | null;
+                    treatment_started: string | null;
+                    collected: string | null;
+                };
+                /** @description The row’s status (one per person, never «cerrado»). */
+                status: {
+                    /**
+                     * @description The furthest thing that happened. `no_booking`: no cita; the status is the reason itself.
+                     * @enum {string}
+                     */
+                    key: "arrived_today" | "arrived_yesterday" | "paid" | "treatment_started" | "quote_accepted" | "quote_pending" | "attended" | "no_show" | "cancelled" | "confirmed" | "booked" | "no_booking";
+                    /** @description When that step happened. */
+                    on: string | null;
+                    /** @description `no_booking`: why they did not book (vitrina-app#12364); `quote_pending`: why the presupuesto has not closed (#12446, adds `said_no`); `null` while unknown or on any other status. `went_silent` needs two days of silence. */
+                    reason: string | null;
+                };
+                /** @description Follow-ups. */
+                follow_up: {
+                    /** @description The next programmed follow-up (ISO). */
+                    programmed_at: string | null;
+                    /** @description Every follow-up attempt so far (vitrina-app#12360), any channel, by anyone: «3 seguimientos · ayer». No fixed number: never «N de M». `null` when the read failed. */
+                    total?: number | null;
+                    /** @description The newest attempt (ISO). */
+                    last_at?: string | null;
+                    last?: components["schemas"]["FollowUpAttempt"] & (Record<string, never> | null);
+                    call_back?: components["schemas"]["FollowUpCallBack"] & unknown;
+                };
+                /** @description Who answered first and how fast; `null` = no answer yet. */
+                first_reply: {
+                    /** @enum {string} */
+                    by: "ai_agent" | "team" | "integration";
+                    /** @description The AI agent’s or the team member’s name. */
+                    name: string | null;
+                    /** @description From the person’s first message to the answer. */
+                    seconds: number;
+                } | null;
+                /** @description The last message (either side) or answered call (ISO). */
+                last_activity_at: string | null;
+                /** @description Whole clinic days since `last_activity_at`. */
+                silent_days: number | null;
+                /** @description Start (ISO) of the next cita that still stands: after now, not cancelled or ended. `null` = none («cita por venir» needs one). */
+                next_cita_at?: string | null;
+                /** @description Why they have not booked (`stage: not_booked`) or why their presupuesto has not closed (`not_closed`), as stored on their lead (vitrina-app#12364, #12446): `{stage, reason, note, source, at, by, edited_by}`, signed («por IA · editado por Camila»). Edited with `PUT /leads/{id}/outcome-reason`. `null` = none. The `note` is `null` for a caller without the patient-contact permission. `status.reason` is the same reason when it answers the person’s current question. */
+                lead_outcome?: {
+                    /**
+                     * @description Which question the reason answers: `not_booked` (no cita, any status) or `not_closed` (a presented presupuesto, cotización or propuesta not accepted).
+                     * @enum {string}
+                     */
+                    stage: "not_booked" | "not_closed";
+                    /** @enum {string} */
+                    reason: "price" | "no_budget" | "distance_or_time" | "thinking" | "elsewhere" | "not_fit" | "unreachable" | "went_silent" | "said_no" | "other" | "no_information";
+                    /** @description A person's note, or the AI's one-line evidence. */
+                    note: string | null;
+                    /**
+                     * @description `ai`: the lead reviewer set it; `rule`: «No se pudo contactar» derived with no model call (the customer never wrote back and was followed up at least once; the AI and a person override it); `human`: a person did.
+                     * @enum {string}
+                     */
+                    source: "ai" | "rule" | "human";
+                    /** @description When it was last set (ISO). */
+                    at: string | null;
+                    /** @description The person who set it; `null` when the AI did. */
+                    by: {
+                        user_id: string;
+                        name: string | null;
+                    } | null;
+                    /** @description The person who changed a reason the AI had set («por IA · editado por Camila»). */
+                    edited_by: {
+                        user_id: string;
+                        name: string | null;
+                    } | null;
+                } | null;
+                /** @description The lead the reason sits on: `PUT /leads/{id}/outcome-reason` edits it. `null` = the person has no lead. */
+                outcome_lead_id?: string | null;
+            };
+        };
+        AdsAdDetailPerson: components["schemas"]["AdsPersonRow"] & {
+            /**
+             * @description Why the person is shown: presupuesto por decidir, no asistió, cita por venir; then one payer.
+             * @enum {string}
+             */
+            need: "quote_pending" | "no_show" | "upcoming" | "payer";
+        };
+        AdsAdDetail: {
+            ad_external_id: string;
+            /** @enum {string} */
+            family: "automotive" | "healthcare" | "real-estate" | "ecommerce" | "generic";
+            /** @description The family’s funnel steps, in order (VERTICALS §4): a clinic’s eight; a dealer’s six (… Vinieron · Cotización · Compraron); real estate’s seven (… Cotización · Reserva · Promesa); ecommerce and generic six. The screen names them from its vocabulary. */
+            step_keys: ("contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid" | "quoted" | "reserved")[];
+            /**
+             * @description The caller: the agency’s seat, else the clinic’s.
+             * @enum {string}
+             */
+            seat: "owner" | "agency";
+            window: {
+                from: string;
+                to: string;
+            };
+            /** @description `false`: the ad has no row in the period and filters. */
+            found: boolean;
+            name: string | null;
+            ad_set: {
+                external_id: string | null;
+                name: string | null;
+            } | null;
+            campaign: {
+                external_id: string | null;
+                name: string | null;
+            } | null;
+            thumbnail_url: string | null;
+            /** @description The creative and the delivery metrics; `null` when the engine read failed. */
+            creative: {
+                external_id: string;
+                name: string;
+                ad_set: {
+                    external_id: string | null;
+                    name: string | null;
+                } | null;
+                campaign: {
+                    external_id: string;
+                } | null;
+                thumbnail_url: string | null;
+                title: string | null;
+                body: string | null;
+                has_video: boolean;
+                /** @description Meta’s id of the ad’s video; `null` for an image ad. Play it with `GET /ads/ads/{id}/video` (the source is short-lived: ask on play). */
+                video_external_id: string | null;
+                /** @description The ad in Meta Ads Manager (opens in a new tab); `null` when the ad account is unknown. */
+                ads_manager_url: string | null;
+                spend: number | null;
+                impressions: number;
+                clicks: number;
+                ctr: number;
+                cpm: number;
+                cpc: number;
+                cash_count: number;
+                cash_value: number;
+                meta_conversations_started: number | null;
+            } | null;
+            verdict: components["schemas"]["AdsRowVerdict"] & unknown;
+            /** @description The verdict’s ONE action (the row’s); `null` = none. */
+            action: {
+                /** @enum {string} */
+                key: "budget" | "creative" | "pause";
+                /** @description The row’s button for this seat. */
+                label: string;
+                /**
+                 * @description `request`: a request to the agency, the ONLY kind a clinic seat gets (Vitrina never writes to Meta from it). `meta`: the change in Meta, an agency seat’s.
+                 * @enum {string}
+                 */
+                kind: "request" | "meta";
+                /** @description A budget lives on the campaign (Advantage campaign budget) or the ad set, never the ad; a new creative goes into the ad set; a pause stops the ad. */
+                target: {
+                    /** @enum {string} */
+                    level: "ad" | "ad_set" | "campaign";
+                    external_id: string | null;
+                    name: string | null;
+                };
+                note: string | null;
+            } | null;
+            money: {
+                /** @description Invertido (in Meta, without IVA). */
+                spend: number | null;
+                /** @description Cobrado. */
+                collected: number | null;
+                /** @description Por cobrar (a clinic’s), the Resumen’s definition (per accepted plan, its lineage’s lifetime payments) over the plans of the PEOPLE this ad brought: a plan one of them accepted through another ad counts here too, until plans carry their ad. */
+                to_collect: number | null;
+                /** @description Cobrado ÷ Invertido; `null` without payments, never 0. */
+                retorno: number | null;
+            };
+            currency: {
+                spend: string | null;
+                cash: string | null;
+            } | null;
+            ratios_unavailable: components["schemas"]["AdsRatioGap"] & unknown;
+            funnel: components["schemas"]["AdsAdDetailStep"][];
+            /** @description Contacts per week from the period’s first day: the weeks cover the period with no gap or overlap. `null` = unreadable. */
+            weekly: {
+                weeks: {
+                    from: string;
+                    to: string;
+                    partial: boolean;
+                    contacts: number;
+                }[];
+                /** @description The row’s verdict is «se está agotando». */
+                tired: boolean;
+                comment: string | null;
+            } | null;
+            campaign_type: {
+                /** @enum {string} */
+                state: "ready" | "unavailable";
+                /** @enum {string|null} */
+                type: "whatsapp" | "website" | "instant_form" | "other" | null;
+                lead_steps: ("contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid" | "quoted" | "reserved")[];
+                lead_events: {
+                    /** @enum {string} */
+                    step: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid" | "quoted" | "reserved";
+                    event_name: string;
+                }[];
+                /** @description Events Meta accepted from the ad set in the period, per step. */
+                received: {
+                    /** @enum {string} */
+                    step: "contacts" | "qualified" | "booked" | "confirmed" | "attended" | "quote_accepted" | "treatment_started" | "paid" | "quoted" | "reserved";
+                    accepted: number;
+                }[];
+            };
+            people: {
+                /** @enum {string} */
+                state: "ready" | "pending" | "unavailable";
+                /** @description Everyone the ad brought (its Contactos cell). */
+                total: number | null;
+                shown: components["schemas"]["AdsAdDetailPerson"][];
+            };
+            /** @description What the ad sells; change it with `PUT /ad-item-links/{metaAdId}`. `null` = not identified yet. */
+            item: {
+                /** @enum {string} */
+                kind: "item" | "general";
+                item: {
+                    type: string;
+                    id: string;
+                    title: string | null;
+                } | null;
+                /** @enum {string} */
+                scope: "ad" | "creative";
+                set_by_person: boolean;
+            } | null;
         };
         AdsAdVideo: {
             /**
@@ -66478,20 +68224,6 @@ export interface components {
              */
             joins_state?: "ready" | "pending" | "unavailable";
         };
-        /** @description The linked roster patient; `null` unless `patient_link` is `linked`. For a payment it is the ficha the payment was FOR (a parent paying for a child is the child), else the contact’s own patient. **Identity gate:** `name`, `rut` and `phone` are present only when the roster has the value AND the caller may read the clinic register — `contacts:read` + `clinic:read` (a signed-in member), plus `clinic_patients:read` for an API key / token. Absent (never blank) otherwise; `id` is always present. */
-        AdsLinkedPatient: {
-            /**
-             * Format: uuid
-             * @description The ROSTER patient id (`clinic_patient.id`) — the id `GET /clinic/patients/{id}` loads. Never the contact id: link the ficha with this, the contact with `contact.id`.
-             */
-            id: string;
-            /** @description The roster’s «nombre apellidos». Identity-gated (below). */
-            name?: string;
-            /** @description The patient’s RUT as the roster stores it. Identity-gated (below). Read from the clinic’s own roster at response time; never sent to the attribution engine or to Meta. */
-            rut?: string;
-            /** @description The roster’s phone. Identity-gated (below). */
-            phone?: string;
-        } | null;
         AdsAttributedPerson: {
             /** @description Stable within one response: the roster patient id, else the contact id, else the engine’s customer / conversion id. */
             key: string;
@@ -66560,149 +68292,6 @@ export interface components {
              * @enum {string}
              */
             people_state: "ready" | "unavailable";
-        };
-        AdsPersonRow: {
-            /** @description Stable within one response: the roster patient id, else the contact id, else `conversation:<id>`. */
-            key: string;
-            /**
-             * @description Whether this is a clinic ROSTER patient: `linked` — `patient` is set; `none` — it resolves to no roster patient (not a patient, or a non-clinic workspace): link to the contact instead; `unknown` — the roster could not be read right now (a lookup failure, NOT «no patient»): retry, never say «no vinculado».
-             * @enum {string}
-             */
-            patient_link: "linked" | "none" | "unknown";
-            patient: components["schemas"]["AdsLinkedPatient"];
-            contact: {
-                /** @description The CONTACT id, never a roster id; `null` when unknown. */
-                id: string | null;
-                /** @description The contact’s name (`contacts:read`), else the roster patient’s (identity gate); `null` otherwise. */
-                display_name: string | null;
-                /** @description Last 4 hex of the contact id. */
-                key: string;
-            };
-            /** @description Patient return: the ad (and its campaign) that counts the person’s first payment of the scope. Conversations: the ad that opened it. `null` on the funnel (it has no ad grain). */
-            origin: {
-                /** @description Platform (Meta) ad id. */
-                ad_external_id: string;
-                /** @description Platform campaign id; `null` = no known campaign. */
-                campaign_external_id: string | null;
-            } | null;
-            /**
-             * @description Funnel metrics: the furthest step reached in the window.
-             * @enum {string|null}
-             */
-            stage: "contacted" | "booked" | "attended" | "quote_presented" | "accepted" | "paid" | null;
-            /**
-             * @description «llegaron» (first message from an ad) / «volvieron por un anuncio». Patient return: by the first counted payment of the scope. `null` on conversations.
-             * @enum {string|null}
-             */
-            kind: "arrived" | "returned" | null;
-            /** @description Funnel: first contact (ISO). Conversations: when it started (ISO). Patient return: the first counted payment’s day. */
-            first_at: string | null;
-            /** @description Patient-return metrics only. */
-            paid: {
-                /** @description CLP, the scope’s counted payments. */
-                total: number;
-                count: number;
-                /** @description Of `total`, the person’s first payment ever. */
-                first_value: number;
-                /** @description Oldest first. */
-                payments: {
-                    /** @description Clinic (Santiago) day the payment was received. */
-                    day: string;
-                    /** @description CLP. */
-                    amount: number;
-                    /** @description The person’s first payment ever (counted or not). */
-                    is_first_payment: boolean;
-                    /**
-                     * @description «llegaron» / «volvieron por un anuncio» for this payment.
-                     * @enum {string}
-                     */
-                    kind: "arrived" | "returned";
-                    /** @description The ad that counts it (platform id). */
-                    ad_external_id: string;
-                    /** @description That ad’s campaign (platform id); `null` = no known campaign. */
-                    campaign_external_id: string | null;
-                }[];
-            } | null;
-            /** @description Conversation metrics only. */
-            conversation: {
-                /** Format: uuid */
-                id: string;
-                replied: boolean;
-                /** @description A booked or attended cita. */
-                appointment: boolean;
-                attended: boolean;
-                closed: boolean;
-            } | null;
-            /** @description `step_*` metrics only: the Informe’s people columns. */
-            facts?: {
-                /** @description The contact’s phone — identity gate (see `patient`). */
-                phone: string | null;
-                /** @description ISO: the conversation’s start (`step_collected`: the first counted payment’s day). */
-                contact_at: string | null;
-                /** @description ISO: the first cita booked since the window started. */
-                booked_at: string | null;
-                attended: boolean | null;
-                /** @description What they came for — identity gate (`[]` when hidden); a clinic’s only (`[]` for any other family). */
-                treatments: string[];
-                /** @description CLP of the accepted presupuestos recorded against them. */
-                quote_accepted: number | null;
-                /** @description CLP of their counted ad payments in the window. */
-                collected: number | null;
-                /** @description CLP: presupuesto − cobrado, never below 0; `null` without a presupuesto. */
-                balance: number | null;
-                /** @description The latest written note (a cita’s, else the contact’s) — identity gate. */
-                note: string | null;
-                /** @description The contact’s email — identity gate. */
-                email: string | null;
-                /** @description The roster patient’s comuna (the ficha) — identity gate; `null` for a person who is not a patient. */
-                comuna: string | null;
-                /**
-                 * @description «Llegó hoy» / «Llegó ayer» (clinic days): too early to judge, never a reason. `null` = earlier.
-                 * @enum {string|null}
-                 */
-                arrival: "today" | "yesterday" | null;
-                /** @description When each of the eight steps happened (ISO instant, or a clinic day for `treatment_started` / `collected`); `null` = not reached. Read from the facts the counts are made of. */
-                step_dates: {
-                    contacts: string | null;
-                    qualified: string | null;
-                    booked: string | null;
-                    confirmed: string | null;
-                    attended: string | null;
-                    quote_accepted: string | null;
-                    treatment_started: string | null;
-                    collected: string | null;
-                };
-                /** @description The row’s status (one per person, never «cerrado»). */
-                status: {
-                    /**
-                     * @description The furthest thing that happened. `no_booking`: no cita; the status is the reason itself.
-                     * @enum {string}
-                     */
-                    key: "arrived_today" | "arrived_yesterday" | "paid" | "treatment_started" | "quote_accepted" | "quote_pending" | "attended" | "no_show" | "cancelled" | "confirmed" | "booked" | "no_booking";
-                    /** @description When that step happened. */
-                    on: string | null;
-                    /** @description `no_booking` only: why they did not book (vitrina-app#12364); `null` while unknown. `went_silent` needs two days of silence. */
-                    reason: string | null;
-                };
-                /** @description Follow-ups. */
-                follow_up: {
-                    /** @description The next programmed follow-up (ISO). */
-                    programmed_at: string | null;
-                };
-                /** @description Who answered first and how fast; `null` = no answer yet. */
-                first_reply: {
-                    /** @enum {string} */
-                    by: "ai_agent" | "team" | "integration";
-                    /** @description The AI agent’s or the team member’s name. */
-                    name: string | null;
-                    /** @description From the person’s first message to the answer. */
-                    seconds: number;
-                } | null;
-                /** @description The last message (either side) or answered call (ISO). */
-                last_activity_at: string | null;
-                /** @description Whole clinic days since `last_activity_at`. */
-                silent_days: number | null;
-            };
         };
         AdsPeople: {
             /** @enum {string} */
@@ -66869,9 +68458,46 @@ export interface components {
                     name: string | null;
                 };
             }[];
+            /** @description The programmed follow-up, and the attempts and promised call back when their read succeeded. */
             follow_up: {
                 programmed_at: string | null;
+                total?: number;
+                last_at?: string | null;
+                /** @description Every attempt, newest first, up to 50 (vitrina-app#12360): the person drawer’s «Seguimientos». */
+                attempts?: components["schemas"]["FollowUpAttempt"][];
+                call_back?: components["schemas"]["FollowUpCallBack"];
             };
+            /** @description Why they have not booked or not closed (vitrina-app#12364, #12446), signed; the `note` only for a caller with the patient-contact permission. `null` = none. */
+            lead_outcome?: {
+                /**
+                 * @description Which question the reason answers: `not_booked` (no cita, any status) or `not_closed` (a presented presupuesto, cotización or propuesta not accepted).
+                 * @enum {string}
+                 */
+                stage: "not_booked" | "not_closed";
+                /** @enum {string} */
+                reason: "price" | "no_budget" | "distance_or_time" | "thinking" | "elsewhere" | "not_fit" | "unreachable" | "went_silent" | "said_no" | "other" | "no_information";
+                /** @description A person's note, or the AI's one-line evidence. */
+                note: string | null;
+                /**
+                 * @description `ai`: the lead reviewer set it; `rule`: «No se pudo contactar» derived with no model call (the customer never wrote back and was followed up at least once; the AI and a person override it); `human`: a person did.
+                 * @enum {string}
+                 */
+                source: "ai" | "rule" | "human";
+                /** @description When it was last set (ISO). */
+                at: string | null;
+                /** @description The person who set it; `null` when the AI did. */
+                by: {
+                    user_id: string;
+                    name: string | null;
+                } | null;
+                /** @description The person who changed a reason the AI had set («por IA · editado por Camila»). */
+                edited_by: {
+                    user_id: string;
+                    name: string | null;
+                } | null;
+            } | null;
+            /** @description The lead the reason sits on: `PUT /leads/{id}/outcome-reason` edits it. */
+            outcome_lead_id?: string | null;
         };
         AdsCreatives: {
             data: {
@@ -67489,11 +69115,11 @@ export interface components {
             m2: {
                 /** @description PEOPLE of the M1 cohort (their first message in the window came from an ad — `m1.conversations`), the base of `answered`; never more than M1. */
                 ad_conversations: number;
-                /** @description Of those people, the ones who saw an answer after their first message (the team, the AI or an integration). */
+                /** @description Of those people, the ones who got a first reply after their first message: the `/ads/first-reply` definition (the team, the AI agent’s own answer, an integration’s non-template send; never an automated send). Every vertical. */
                 answered: number;
                 /** @description A share of COUNTS (0–1); `null` when its base is 0. */
                 answered_rate: number | null;
-                /** @description Median minutes from the person’s first message to the first answer. */
+                /** @description Median minutes from the person’s first message to that first reply (`answered`’s definition). */
                 median_first_response_minutes: number | null;
                 booked: number;
                 attended: number;
@@ -67647,6 +69273,77 @@ export interface components {
             };
             /** @description `false` when the attribution credit could not be read: «from ads» rests on Vitrina’s ad touches only. */
             credit_known: boolean;
+        };
+        /** @description The scope’s figures: the same conversations `rows` and `unplaced` split. */
+        AdsFirstReplySummary: {
+            /** @description The conversations ads opened in the window in which the person wrote (the conversations the Informe counts), minus those still inside their first 5 minutes without a reply. */
+            conversations: number;
+            /** @description Of them, the conversations with a first reply. */
+            answered: number;
+            /** @description Of them, the conversations with no reply yet: not answered, never counted as zero seconds. */
+            unanswered: number;
+            /** @description Unanswered conversations whose person wrote less than 5 minutes ago: outside every other figure until answered or the 5 minutes run out. */
+            pending: number;
+            /** @description The median first-reply time over `answered`, in seconds, wall clock (business hours are not subtracted). `null` when none was answered. */
+            median_seconds: number | null;
+            /** @description Conversations answered in less than 5 minutes. */
+            under_5_min: number;
+            /** @description `under_5_min` ÷ `conversations` (0–1): an unanswered conversation lowers it. `null` when `conversations` is 0. */
+            under_5_min_rate: number | null;
+        };
+        /** @description Who wrote the first reply; `null` = not answered yet. */
+        AdsFirstReplyBy: {
+            /**
+             * @description The AI agent, a person on the team, or an integration (an API key: e.g. setters answering through GoHighLevel).
+             * @enum {string}
+             */
+            kind: "ai_agent" | "member" | "integration";
+            /** @description The AI agent’s id, or the member’s user id. */
+            id: string | null;
+            /** @description The AI agent’s name, or the member’s display name (only for a caller holding `memberships:read`; else `null`). `null` for an integration. */
+            name: string | null;
+        } | null;
+        AdsFirstReplyConversation: {
+            /** Format: uuid */
+            conversation_id: string;
+            /** Format: uuid */
+            contact_id: string | null;
+            /** @description The ad that opened it (PLATFORM id). */
+            ad_external_id: string;
+            /** @description ISO: the person’s first message in the conversation. */
+            first_inbound_at: string | null;
+            /** @description ISO: the first reply; `null` = not answered yet. */
+            first_reply_at: string | null;
+            /** @description `first_reply_at` − `first_inbound_at`, whole seconds. */
+            seconds: number | null;
+            by: components["schemas"]["AdsFirstReplyBy"];
+        };
+        AdsFirstReply: {
+            window: {
+                from: string;
+                to: string;
+            };
+            scope: {
+                campaign_external_id: string | null;
+                ad_set_external_id: string | null;
+                ad_external_id: string | null;
+            };
+            /** @enum {string} */
+            level: "campaign" | "ad_set" | "ad";
+            totals: components["schemas"]["AdsFirstReplySummary"];
+            /** @description One row per campaign, ad set or ad (`level`) with a conversation in the scope, most conversations first. A row’s figures are counted over its own conversations; together with `unplaced` they are `totals`’ conversations. */
+            rows: (components["schemas"]["AdsFirstReplySummary"] & {
+                /** @description The campaign / ad set / ad PLATFORM id (Meta’s own). */
+                external_id: string;
+            })[];
+            unplaced: components["schemas"]["AdsFirstReplySummary"] & (Record<string, never> | null);
+            /** @description Up to 10 conversations of the scope whose person waited longest: unanswered first (oldest first), then the slowest answered. */
+            waited_longest: components["schemas"]["AdsFirstReplyConversation"][];
+            /**
+             * @description `unavailable` = the read failed: empty figures, show «—».
+             * @enum {string}
+             */
+            state: "ready" | "unavailable";
         };
         AdsSignalComponent: {
             /** @enum {string} */
@@ -68591,6 +70288,92 @@ export interface components {
         AdsConversionSource: {
             crm: components["schemas"]["AdsConversionSourceCrm"];
             payments: components["schemas"]["AdsConversionSourcePayments"];
+        };
+        AdsChangesAccount: {
+            external_id: string;
+            name: string | null;
+            /** @description When the account’s changes were last read; `null` = never. */
+            synced_at: string | null;
+        };
+        AdsChangeWho: {
+            /**
+             * @description `vitrina`: Vitrina made the change (its own app, or an Ads action it executed on the same object). `agency`: a person holding the agency’s partner seat in this workspace — `name` is the agency’s, never the person’s. `person`: anyone else, by the name Meta shows. `unknown`: Meta shows no name.
+             * @enum {string}
+             */
+            kind: "vitrina" | "agency" | "person" | "unknown";
+            /** @description Ready to render: «Vitrina», the agency’s name or a person’s name. */
+            name: string | null;
+        };
+        AdsChangeObject: {
+            /** @description The Meta object’s id. */
+            external_id: string | null;
+            name: string | null;
+        };
+        AdsChangeAccount: {
+            /** @description The Meta ad account (`act_…`). */
+            external_id: string;
+            name: string | null;
+        };
+        AdsChange: {
+            /** @description A composite key to key a list by — not a resource id. */
+            key: string;
+            /**
+             * @description Atribu’s grouping of Meta’s activity type.
+             * @enum {string}
+             */
+            kind: "budget" | "status" | "created";
+            /**
+             * @description What the change did: a budget or spend cap changed, an object was paused, activated, archived or deleted (`status` for any other status word), or created.
+             * @enum {string}
+             */
+            action: "budget" | "spend_cap" | "paused" | "activated" | "archived" | "deleted" | "status" | "created";
+            /** @description Meta’s activity type, verbatim (`update_ad_set_budget`, …). */
+            event_type: string;
+            /**
+             * @description What the change touched.
+             * @enum {string|null}
+             */
+            level: "campaign" | "ad_set" | "ad" | null;
+            /** @description When Meta recorded it, ISO-8601 UTC. */
+            occurred_at: string;
+            /** @description `YYYY-MM-DD` in the ad account’s time zone: the month it counts in. */
+            date: string;
+            who: components["schemas"]["AdsChangeWho"];
+            object: components["schemas"]["AdsChangeObject"];
+            /** @description Before: a budget in major units of `currency` (whole pesos for CLP), a status in Meta’s own word; `null` when Meta stated none (always for `created`). */
+            old_value: string | null;
+            /** @description After; same rules as `old_value`. */
+            new_value: string | null;
+            /** @description Set when the values are money. */
+            currency: string | null;
+            account: components["schemas"]["AdsChangeAccount"];
+        };
+        AdsChangesMonth: {
+            /** @description `YYYY-MM`. */
+            month: string;
+            /** @description Changes listed in `changes` whose `date` is in this month. */
+            count: number;
+        };
+        AdsChanges: {
+            /**
+             * @description `ok`: read (the list may be empty). `not_read_yet`: an ad account is connected but its activity log has not been read yet — not «no changes». `no_account`: no Meta ad account is connected. `unavailable`: the read failed — unknown, never «no changes».
+             * @enum {string}
+             */
+            state: "ok" | "not_read_yet" | "no_account" | "unavailable";
+            /** @description The workspace’s agency (the partner its agency seats belong to); `null` without one. Screens say «Lo que cambió {name} en tus anuncios». */
+            agency: {
+                name: string;
+            } | null;
+            accounts: components["schemas"]["AdsChangesAccount"][];
+            /** @description Newest first. */
+            changes: components["schemas"]["AdsChange"][];
+            /** @description Every month of the window, oldest first, zeros included: the dots under the monthly chart. Their sum is `total`. */
+            months: components["schemas"]["AdsChangesMonth"][];
+            /** @description `changes.length`. */
+            total: number;
+        };
+        AdsChangesResponse: {
+            data: components["schemas"]["AdsChanges"];
         };
         AdsExperimentOffer: {
             available: boolean;
@@ -103838,7 +105621,51 @@ export interface operations {
                      *             ],
                      *             "received_at": "2026-09-19T09:12:44.000Z"
                      *           }
-                     *         ]
+                     *         ],
+                     *         "follow_up_attempts": [
+                     *           {
+                     *             "at": "2026-12-17T15:20:00.000Z",
+                     *             "channel": "call",
+                     *             "by": {
+                     *               "kind": "member",
+                     *               "user_id": "6f1c2b8e-3a4d-4e5f-9a0b-1c2d3e4f5a6b",
+                     *               "name": "Camila"
+                     *             },
+                     *             "outcome": "call_later",
+                     *             "seq": 3
+                     *           },
+                     *           {
+                     *             "at": "2026-12-16T13:05:00.000Z",
+                     *             "channel": "task",
+                     *             "by": {
+                     *               "kind": "member",
+                     *               "user_id": "6f1c2b8e-3a4d-4e5f-9a0b-1c2d3e4f5a6b",
+                     *               "name": "Camila"
+                     *             },
+                     *             "outcome": "busy",
+                     *             "seq": 2
+                     *           },
+                     *           {
+                     *             "at": "2026-12-15T12:00:00.000Z",
+                     *             "channel": "whatsapp",
+                     *             "by": {
+                     *               "kind": "ai_agent",
+                     *               "user_id": null,
+                     *               "name": null
+                     *             },
+                     *             "outcome": "sent",
+                     *             "seq": 1
+                     *           }
+                     *         ],
+                     *         "follow_up_total": 3,
+                     *         "follow_up_last_at": "2026-12-17T15:20:00.000Z",
+                     *         "follow_up_call_back": {
+                     *           "state": "asked",
+                     *           "day": "2026-12-21",
+                     *           "time": "10:00",
+                     *           "asked_at": "2026-12-17T15:20:00.000Z",
+                     *           "task_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
+                     *         }
                      *       }
                      *     }
                      */
@@ -104281,6 +106108,125 @@ export interface operations {
                      */
                     "application/json": {
                         data: components["schemas"]["LeadActivity"][];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lead_follow_up_attempts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Follow-up attempts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "total": 3,
+                     *         "last_at": "2026-12-17T15:20:00.000Z",
+                     *         "attempts": [
+                     *           {
+                     *             "at": "2026-12-17T15:20:00.000Z",
+                     *             "channel": "call",
+                     *             "by": {
+                     *               "kind": "member",
+                     *               "user_id": "6f1c2b8e-3a4d-4e5f-9a0b-1c2d3e4f5a6b",
+                     *               "name": "Camila"
+                     *             },
+                     *             "outcome": "call_later",
+                     *             "seq": 3
+                     *           },
+                     *           {
+                     *             "at": "2026-12-16T13:05:00.000Z",
+                     *             "channel": "task",
+                     *             "by": {
+                     *               "kind": "member",
+                     *               "user_id": "6f1c2b8e-3a4d-4e5f-9a0b-1c2d3e4f5a6b",
+                     *               "name": "Camila"
+                     *             },
+                     *             "outcome": "busy",
+                     *             "seq": 2
+                     *           },
+                     *           {
+                     *             "at": "2026-12-15T12:00:00.000Z",
+                     *             "channel": "whatsapp",
+                     *             "by": {
+                     *               "kind": "ai_agent",
+                     *               "user_id": null,
+                     *               "name": null
+                     *             },
+                     *             "outcome": "sent",
+                     *             "seq": 1
+                     *           }
+                     *         ],
+                     *         "call_back": {
+                     *           "state": "asked",
+                     *           "day": "2026-12-21",
+                     *           "time": "10:00",
+                     *           "asked_at": "2026-12-17T15:20:00.000Z",
+                     *           "task_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["FollowUpAttempts"];
                     };
                 };
             };
@@ -105724,6 +107670,283 @@ export interface operations {
                         data?: unknown;
                         meta?: {
                             [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lead_outcome_reason_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "price",
+                 *       "note": "Lo encontró caro"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @description The reason. `said_no` only on a lead whose quote is pending (`not_closed`). `no_information` clears it to «Sin información».
+                     * @enum {string}
+                     */
+                    reason: "price" | "no_budget" | "distance_or_time" | "thinking" | "elsewhere" | "not_fit" | "unreachable" | "went_silent" | "said_no" | "other" | "no_information";
+                    /** @description One optional short line (≤ 280 characters). */
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The lead id and its reason, as every read serves it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "lead_id": "7c2d9a10-0000-4000-8000-000000000011",
+                     *         "outcome": {
+                     *           "stage": "not_booked",
+                     *           "reason": "price",
+                     *           "note": "Lo encontró caro",
+                     *           "source": "human",
+                     *           "at": "2026-12-18T15:00:00.000Z",
+                     *           "by": {
+                     *             "user_id": "0b6c5f50-0000-4000-8000-000000000021",
+                     *             "name": "Camila"
+                     *           },
+                     *           "edited_by": {
+                     *             "user_id": "0b6c5f50-0000-4000-8000-000000000021",
+                     *             "name": "Camila"
+                     *           }
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            lead_id: string;
+                            outcome: {
+                                /**
+                                 * @description Which question the reason answers: `not_booked` (no cita, any status) or `not_closed` (a presented presupuesto, cotización or propuesta not accepted).
+                                 * @enum {string}
+                                 */
+                                stage: "not_booked" | "not_closed";
+                                /** @enum {string} */
+                                reason: "price" | "no_budget" | "distance_or_time" | "thinking" | "elsewhere" | "not_fit" | "unreachable" | "went_silent" | "said_no" | "other" | "no_information";
+                                /** @description A person's note, or the AI's one-line evidence. */
+                                note: string | null;
+                                /**
+                                 * @description `ai`: the lead reviewer set it; `rule`: «No se pudo contactar» derived with no model call (the customer never wrote back and was followed up at least once; the AI and a person override it); `human`: a person did.
+                                 * @enum {string}
+                                 */
+                                source: "ai" | "rule" | "human";
+                                /** @description When it was last set (ISO). */
+                                at: string | null;
+                                /** @description The person who set it; `null` when the AI did. */
+                                by: {
+                                    user_id: string;
+                                    name: string | null;
+                                } | null;
+                                /** @description The person who changed a reason the AI had set («por IA · editado por Camila»). */
+                                edited_by: {
+                                    user_id: string;
+                                    name: string | null;
+                                } | null;
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lead_outcome_reason_undo_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The lead id and its restored reason. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "lead_id": "7c2d9a10-0000-4000-8000-000000000011",
+                     *         "outcome": {
+                     *           "stage": "not_booked",
+                     *           "reason": "went_silent",
+                     *           "note": null,
+                     *           "source": "ai",
+                     *           "at": "2026-12-18T14:00:00.000Z",
+                     *           "by": null,
+                     *           "edited_by": null
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            lead_id: string;
+                            outcome: {
+                                /**
+                                 * @description Which question the reason answers: `not_booked` (no cita, any status) or `not_closed` (a presented presupuesto, cotización or propuesta not accepted).
+                                 * @enum {string}
+                                 */
+                                stage: "not_booked" | "not_closed";
+                                /** @enum {string} */
+                                reason: "price" | "no_budget" | "distance_or_time" | "thinking" | "elsewhere" | "not_fit" | "unreachable" | "went_silent" | "said_no" | "other" | "no_information";
+                                /** @description A person's note, or the AI's one-line evidence. */
+                                note: string | null;
+                                /**
+                                 * @description `ai`: the lead reviewer set it; `rule`: «No se pudo contactar» derived with no model call (the customer never wrote back and was followed up at least once; the AI and a person override it); `human`: a person did.
+                                 * @enum {string}
+                                 */
+                                source: "ai" | "rule" | "human";
+                                /** @description When it was last set (ISO). */
+                                at: string | null;
+                                /** @description The person who set it; `null` when the AI did. */
+                                by: {
+                                    user_id: string;
+                                    name: string | null;
+                                } | null;
+                                /** @description The person who changed a reason the AI had set («por IA · editado por Camila»). */
+                                edited_by: {
+                                    user_id: string;
+                                    name: string | null;
+                                } | null;
+                            } | null;
                         };
                     };
                 };
@@ -150622,6 +152845,1477 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_portfolio_clinics_list: {
+        parameters: {
+            query?: {
+                /** @description Only the clinics this executive runs (`agency_executive`; case and accents ignored). Absent = every clinic. */
+                executive?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The agency’s clinics */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdsAgencyClinics"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_portfolio_meetings_list: {
+        parameters: {
+            query?: {
+                /** @description Any day (YYYY-MM-DD) of the week to show; default this week (Santiago). */
+                week?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The week’s meetings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdsAgencyMeetings"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_portfolio_meeting_notes_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description The note, as typed (1 to 2000 characters). */
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The note */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdsAgencyNote"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_portfolio_meeting_note_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_portfolio_meeting_summary_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description The owner summary as edited: sent exactly as given. */
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description Owners it was sent to; 0 = the clinic has no owner with an email (nothing sent). */
+                            recipients: number;
+                            sent_at: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_portfolio_signals_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The agency’s clinics by type */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            rule: {
+                                min_per_week_in_one_ad_set: number;
+                                consecutive_weeks: number;
+                                /** @enum {boolean} */
+                                automatic: false;
+                            };
+                            /** @description The last four complete ISO weeks (Santiago). */
+                            window: {
+                                from: string;
+                                to: string;
+                            };
+                            /** @description Clinics of the same type together: same steps sent, same steps that can be added. Largest first. */
+                            groups: {
+                                key: string;
+                                /** @description What every clinic of the group sends today. */
+                                sent_steps: ("contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid")[];
+                                /** @description What the template would add to every clinic of the group. */
+                                addable_steps: ("contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid")[];
+                                clinics: {
+                                    /** Format: uuid */
+                                    tenant_id: string;
+                                    name: string;
+                                    slug: string;
+                                    logo_url: string | null;
+                                    /**
+                                     * @description `pending`: not read yet, ask again. `not_entitled`: Vitrina Ads is off. `unavailable`: could not be read.
+                                     * @enum {string}
+                                     */
+                                    state: "measured" | "pending" | "not_entitled" | "unavailable";
+                                    /** @description n of «n de 8»: steps with a live rule and events Meta accepted in the window. */
+                                    sent_count: number;
+                                    total_steps: number;
+                                    sent_steps: ("contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid")[];
+                                    /** @description The steps the funnel-step template would add today. */
+                                    addable_steps: ("contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid")[];
+                                    whatsapp: {
+                                        /** @description false = «Sin dataset de WhatsApp». */
+                                        has_dataset: boolean;
+                                        /**
+                                         * @description The lead event the clinic’s WhatsApp ad sets carry today.
+                                         * @enum {string|null}
+                                         */
+                                        lead_step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid" | null;
+                                        /** @description Since when, when known (`YYYY-MM-DD`). */
+                                        lead_since: string | null;
+                                        /** @description Moving the WhatsApp lead one step lower is recommended (never applied by itself): one WhatsApp ad set had at least `rule.min_per_week_in_one_ad_set` of the next step every week for `rule.consecutive_weeks` complete weeks. Null = not recommended. */
+                                        recommendation: {
+                                            /**
+                                             * @description The step the WhatsApp lead may move to.
+                                             * @enum {string}
+                                             */
+                                            step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid";
+                                            /** @description The lowest weekly count of that step Meta accepted in the streak, in one ad set. */
+                                            per_week: number;
+                                            /** @description Complete weeks running at or above the rule. */
+                                            weeks: number;
+                                            ad_set_name: string | null;
+                                        } | null;
+                                    } | null;
+                                    /** @description The funnel-step template in force: who approved it and from when. Null = never applied. */
+                                    approval: {
+                                        approved_by: string;
+                                        start_date: string;
+                                        applied_at: string;
+                                        version: number;
+                                    } | null;
+                                    /** @description Why Atribu would refuse the template today (its guard, «Un solo remitente por paso»). Empty = it can apply. Nothing is ever archived: a step both the agency and Vitrina send names the agency’s rule so the agency resolves it. */
+                                    refusals: {
+                                        guard: string;
+                                        message: string;
+                                        /**
+                                         * @description A funnel step, named by the outcome: contact (Contacto), qualified (Calificó), booked (Agendó), confirmed (Confirmó), attended (Asistió), won (Aceptó presupuesto), started (Inició tratamiento), paid (Pagó).
+                                         * @enum {string|null}
+                                         */
+                                        step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid" | null;
+                                        /** @description The agency’s rules it names («Ya lo envía la regla de la agencia "X"»). */
+                                        owner_rule_names: string[];
+                                    }[];
+                                    /** @description Steps the template leaves to the agency: Vitrina never renames an event or moves a mode on the agency’s own rules (`owner_rule_change_needed`); the rest applies. */
+                                    step_refusals: {
+                                        guard: string;
+                                        message: string;
+                                        /**
+                                         * @description A funnel step, named by the outcome: contact (Contacto), qualified (Calificó), booked (Agendó), confirmed (Confirmó), attended (Asistió), won (Aceptó presupuesto), started (Inició tratamiento), paid (Pagó).
+                                         * @enum {string|null}
+                                         */
+                                        step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid" | null;
+                                        /** @description The agency’s rules it names («Ya lo envía la regla de la agencia "X"»). */
+                                        owner_rule_names: string[];
+                                    }[];
+                                }[];
+                            }[];
+                            /** @description Clinics not grouped: pending, unavailable or with Ads off. */
+                            others: {
+                                /** Format: uuid */
+                                tenant_id: string;
+                                name: string;
+                                slug: string;
+                                logo_url: string | null;
+                                /**
+                                 * @description `pending`: not read yet, ask again. `not_entitled`: Vitrina Ads is off. `unavailable`: could not be read.
+                                 * @enum {string}
+                                 */
+                                state: "measured" | "pending" | "not_entitled" | "unavailable";
+                                /** @description n of «n de 8»: steps with a live rule and events Meta accepted in the window. */
+                                sent_count: number;
+                                total_steps: number;
+                                sent_steps: ("contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid")[];
+                                /** @description The steps the funnel-step template would add today. */
+                                addable_steps: ("contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid")[];
+                                whatsapp: {
+                                    /** @description false = «Sin dataset de WhatsApp». */
+                                    has_dataset: boolean;
+                                    /**
+                                     * @description The lead event the clinic’s WhatsApp ad sets carry today.
+                                     * @enum {string|null}
+                                     */
+                                    lead_step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid" | null;
+                                    /** @description Since when, when known (`YYYY-MM-DD`). */
+                                    lead_since: string | null;
+                                    /** @description Moving the WhatsApp lead one step lower is recommended (never applied by itself): one WhatsApp ad set had at least `rule.min_per_week_in_one_ad_set` of the next step every week for `rule.consecutive_weeks` complete weeks. Null = not recommended. */
+                                    recommendation: {
+                                        /**
+                                         * @description The step the WhatsApp lead may move to.
+                                         * @enum {string}
+                                         */
+                                        step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid";
+                                        /** @description The lowest weekly count of that step Meta accepted in the streak, in one ad set. */
+                                        per_week: number;
+                                        /** @description Complete weeks running at or above the rule. */
+                                        weeks: number;
+                                        ad_set_name: string | null;
+                                    } | null;
+                                } | null;
+                                /** @description The funnel-step template in force: who approved it and from when. Null = never applied. */
+                                approval: {
+                                    approved_by: string;
+                                    start_date: string;
+                                    applied_at: string;
+                                    version: number;
+                                } | null;
+                                /** @description Why Atribu would refuse the template today (its guard, «Un solo remitente por paso»). Empty = it can apply. Nothing is ever archived: a step both the agency and Vitrina send names the agency’s rule so the agency resolves it. */
+                                refusals: {
+                                    guard: string;
+                                    message: string;
+                                    /**
+                                     * @description A funnel step, named by the outcome: contact (Contacto), qualified (Calificó), booked (Agendó), confirmed (Confirmó), attended (Asistió), won (Aceptó presupuesto), started (Inició tratamiento), paid (Pagó).
+                                     * @enum {string|null}
+                                     */
+                                    step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid" | null;
+                                    /** @description The agency’s rules it names («Ya lo envía la regla de la agencia "X"»). */
+                                    owner_rule_names: string[];
+                                }[];
+                                /** @description Steps the template leaves to the agency: Vitrina never renames an event or moves a mode on the agency’s own rules (`owner_rule_change_needed`); the rest applies. */
+                                step_refusals: {
+                                    guard: string;
+                                    message: string;
+                                    /**
+                                     * @description A funnel step, named by the outcome: contact (Contacto), qualified (Calificó), booked (Agendó), confirmed (Confirmó), attended (Asistió), won (Aceptó presupuesto), started (Inició tratamiento), paid (Pagó).
+                                     * @enum {string|null}
+                                     */
+                                    step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid" | null;
+                                    /** @description The agency’s rules it names («Ya lo envía la regla de la agencia "X"»). */
+                                    owner_rule_names: string[];
+                                }[];
+                            }[];
+                            pending: number;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_benchmark_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The clinic’s comparison, or `available: false` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "available": true,
+                     *         "inputs": {
+                     *           "specialty": "dental",
+                     *           "city_size": "large",
+                     *           "city_size_source": "derived"
+                     *         },
+                     *         "specialty": "dental",
+                     *         "city_size": "large",
+                     *         "period": {
+                     *           "from": "2026-09-18",
+                     *           "to": "2026-12-16"
+                     *         },
+                     *         "computed_at": "2026-12-20T07:00:00.000Z",
+                     *         "metrics": [
+                     *           {
+                     *             "metric": "cost_per_patient",
+                     *             "own": 118000,
+                     *             "peer_median": 152353,
+                     *             "clinics": 14,
+                     *             "currency": "CLP",
+                     *             "better_when": "lower",
+                     *             "standing": "better"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description «Clínicas como la tuya»: the clinic against the anonymous medians of clinics of its specialty and city size. */
+                        data: {
+                            /** @description `false` = nothing to compare yet (the clinic sets no specialty or city size, or fewer than 8 other clinics of its cell contribute): then NO figure, name or count is in the answer. */
+                            available: boolean;
+                            /** @description The clinic’s own two inputs (`ads.benchmark_specialty`, `ads.benchmark_city_size` in `PUT /tenant/settings`). */
+                            inputs: {
+                                /**
+                                 * @description The clinic’s specialty setting; `null` = not set.
+                                 * @enum {string|null}
+                                 */
+                                specialty: "dental" | "estetica" | "kinesiologia" | "otra" | null;
+                                /**
+                                 * @description The clinic’s city size: its own setting, else derived from the comuna of its branch; `null` = neither.
+                                 * @enum {string|null}
+                                 */
+                                city_size: "large" | "medium" | "small" | null;
+                                /**
+                                 * @description Whether `city_size` is the clinic’s choice or derived.
+                                 * @enum {string|null}
+                                 */
+                                city_size_source: "set" | "derived" | null;
+                            };
+                            /**
+                             * @description Only when `available`.
+                             * @enum {string}
+                             */
+                            specialty?: "dental" | "estetica" | "kinesiologia" | "otra";
+                            /**
+                             * @description Only when `available`.
+                             * @enum {string}
+                             */
+                            city_size?: "large" | "medium" | "small";
+                            /** @description Only when `available`: the trailing 90 days the figures are read over (`YYYY-MM-DD`). */
+                            period?: {
+                                from: string;
+                                to: string;
+                            };
+                            /**
+                             * Format: date-time
+                             * @description Only when `available`: when the weekly job stored it.
+                             */
+                            computed_at?: string;
+                            /** @description Only when `available`: one entry per metric whose cell holds 8 or more clinics (a clinic with no figure on a metric does not get it). */
+                            metrics?: {
+                                /**
+                                 * @description `return` (Cobrado ÷ Invertido, a ratio), `cost_per_patient` (Invertido ÷ people who paid, an amount in `currency`), `show_rate` (Asistieron ÷ Agendaron, 0–1).
+                                 * @enum {string}
+                                 */
+                                metric: "return" | "cost_per_patient" | "show_rate";
+                                /** @description The clinic’s own figure over `period`. */
+                                own: number;
+                                /** @description The median of the OTHER clinics of its cell: the clinic’s own figure is never in it. */
+                                peer_median: number;
+                                /** @description Clinics the median is over: the OTHER clinics of the cell, never this one. Always 8 or more: below it the read returns nothing. */
+                                clinics: number;
+                                /** @description An amount’s currency (ISO 4217); `null` for a ratio. */
+                                currency: string | null;
+                                /**
+                                 * @description A cost is better lower; a return and a rate, higher.
+                                 * @enum {string}
+                                 */
+                                better_when: "higher" | "lower";
+                                /**
+                                 * @description `own` against `peer_median` with `better_when` applied.
+                                 * @enum {string}
+                                 */
+                                standing: "better" | "worse" | "same";
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_benchmark_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The portfolio’s comparison, or `available: false` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description «Tu cartera frente a clínicas parecidas»: the portfolio’s median against the benchmark. */
+                        data: {
+                            available: boolean;
+                            metrics: {
+                                /** @enum {string} */
+                                metric: "return" | "cost_per_patient" | "show_rate";
+                                currency: string | null;
+                                /** @description How many of the AGENCY’S clinics this entry compares. */
+                                clinics_compared: number;
+                                /** @description The median of those clinics’ own figures. */
+                                portfolio_median: number;
+                                /** @description The median of the benchmarks those clinics are each shown (clinics of their own specialty and city size). */
+                                benchmark_median: number;
+                                /** @enum {string} */
+                                better_when: "higher" | "lower";
+                                /** @enum {string} */
+                                standing: "better" | "worse" | "same";
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_requests_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description The workspace’s agency (its partner’s name). Null: no agency, nobody to ask. */
+                            agency: {
+                                name: string | null;
+                            } | null;
+                            requests: components["schemas"]["AdsAgencyRequest"][];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_requests_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AdsAgencyRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description The same request was already open */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            request: components["schemas"]["AdsAgencyRequest"];
+                            /** @description False when the same request was already open: that one is returned. */
+                            created: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description The request was sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            request: components["schemas"]["AdsAgencyRequest"];
+                            /** @description False when the same request was already open: that one is returned. */
+                            created: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_request_withdraw_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Withdrawn */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            request: components["schemas"]["AdsAgencyRequest"];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_requests_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description `1`: only requests still to apply or answer (`sent`, `received`). */
+                open?: "1" | "0" | "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The agency inbox */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @description How many clinics the caller is the agency of. */
+                            clinics: number;
+                            requests: components["schemas"]["AdsAgencyInboxRequest"][];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_request_receive_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            request: components["schemas"]["AdsAgencyInboxRequest"];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_request_apply_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Applied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            request: components["schemas"]["AdsAgencyInboxRequest"];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    me_ads_request_answer_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description The agency’s answer. */
+                    reply: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Answered */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            request: components["schemas"]["AdsAgencyInboxRequest"];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -282905,10 +286599,10 @@ export interface operations {
                      */
                     channel: "call" | "whatsapp_personal" | "in_person" | "other";
                     /**
-                     * @description `talked` («Hablamos»), `interested` («Sigue interesado»), `not_interested` («No le interesa»), `call_later` («Quedamos en hablar otro día»), `no_answer` («No contestó»; not with `in_person`).
+                     * @description `talked` («Hablamos»; in Vitrina Ads «Contestó», with one line of what the person said in `note`), `interested` («Sigue interesado»), `not_interested` («No le interesa»), `call_later` («Quedamos en hablar otro día»; send `follow_up` with the day the person asked for, and that Llamada is the promised call back), `no_answer` («No contestó»; not with `in_person`), `busy` («Ocupado»; `call` only), `voicemail` («Buzón de voz»; `call` only), `wrong_number` («Número equivocado»; not with `in_person`). `no_answer`, `busy`, `voicemail` and `wrong_number` reached nobody: they never heal «sin primer contacto». 400 `result_not_for_channel` for a result its channel cannot have.
                      * @enum {string}
                      */
-                    result: "talked" | "interested" | "not_interested" | "call_later" | "no_answer";
+                    result: "talked" | "interested" | "not_interested" | "call_later" | "no_answer" | "busy" | "voicemail" | "wrong_number";
                     note?: string | null;
                     /**
                      * Format: date-time
@@ -283329,6 +287023,660 @@ export interface operations {
             };
             /** @description Conflict (incl. Idempotency-Key reuse with different body) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    leads_ghl_citas_list: {
+        parameters: {
+            query: {
+                /** @description First day (inclusive, YYYY-MM-DD, clinic time) of the citas: their time, or when it is unknown, the day they were booked. */
+                from: string;
+                /** @description Last day (inclusive, YYYY-MM-DD). */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The citas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "ghl_only": true,
+                     *         "citas": [
+                     *           {
+                     *             "id": "c0ffee00-0000-4000-8000-00000000c171",
+                     *             "origin": "ghl",
+                     *             "person": {
+                     *               "lead_id": "c0ffee00-0000-4000-8000-00000000c172",
+                     *               "display_id": "L-812",
+                     *               "contact_id": "c0ffee00-0000-4000-8000-00000000c173",
+                     *               "name": "Catalina Urrutia"
+                     *             },
+                     *             "starts_at": "2026-12-15T13:30:00.000Z",
+                     *             "booked_at": "2026-12-10T18:02:00.000Z",
+                     *             "past": true,
+                     *             "ghl_attendance": null,
+                     *             "proposal": {
+                     *               "value": "attended",
+                     *               "label": "Asistió",
+                     *               "sentence": "La IA leyó la conversación y propone: Asistió",
+                     *               "evidence": "Escribió el lunes en la tarde para agradecer la evaluación.",
+                     *               "at": "2026-12-15T21:10:00.000Z"
+                     *             },
+                     *             "outcome": {
+                     *               "value": "attended",
+                     *               "label": "Asistió",
+                     *               "source": "reception",
+                     *               "mark_id": "c0ffee00-0000-4000-8000-00000000c174"
+                     *             },
+                     *             "quote_presented": true,
+                     *             "money": {
+                     *               "sold": {
+                     *                 "amount": 1200000,
+                     *                 "currency": "CLP"
+                     *               },
+                     *               "paid": {
+                     *                 "amount": 300000,
+                     *                 "currency": "CLP"
+                     *               },
+                     *               "balance": {
+                     *                 "amount": 900000,
+                     *                 "currency": "CLP"
+                     *               }
+                     *             },
+                     *             "campaign": {
+                     *               "external_id": "120210000000000001",
+                     *               "name": "Implantes · Diciembre"
+                     *             },
+                     *             "marks": [
+                     *               {
+                     *                 "id": "c0ffee00-0000-4000-8000-00000000c174",
+                     *                 "kind": "attended",
+                     *                 "label": "Asistió",
+                     *                 "amount": null,
+                     *                 "currency": null,
+                     *                 "by": {
+                     *                   "user_id": "c0ffee00-0000-4000-8000-00000000c175",
+                     *                   "name": "Camila Recepción"
+                     *                 },
+                     *                 "at": "2026-12-16T13:12:00.000Z",
+                     *                 "voided_at": null,
+                     *                 "writeback_status": "not_built"
+                     *               }
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "queue": [],
+                     *         "coverage": {
+                     *           "past": 24,
+                     *           "confirmed": 19,
+                     *           "to_mark": 5
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @description The workspace is a clinic with no clinic software and GoHighLevel connected (the Informe's own rule). False: nothing here is meant for its screens. */
+                            ghl_only: boolean;
+                            citas: {
+                                /** Format: uuid */
+                                id: string;
+                                /**
+                                 * @description `ghl`: GoHighLevel recorded it. `ai`: the AI read a booking in the conversation that GoHighLevel does not have; it counts nowhere until reception confirms what happened.
+                                 * @enum {string}
+                                 */
+                                origin: "ghl" | "ai";
+                                person: {
+                                    /** Format: uuid */
+                                    lead_id: string;
+                                    /** @description The lead’s visible id (`L-812`). */
+                                    display_id: string | null;
+                                    /** Format: uuid */
+                                    contact_id: string | null;
+                                    name: string | null;
+                                };
+                                /** @description When the cita is (ISO); null = GoHighLevel did not send it. */
+                                starts_at: string | null;
+                                /** @description When it was booked (ISO). */
+                                booked_at: string;
+                                /** @description Its time has come (time unknown: a day after the booking). */
+                                past: boolean;
+                                /**
+                                 * @description What GoHighLevel itself recorded, where the clinic records it.
+                                 * @enum {string|null}
+                                 */
+                                ghl_attendance: "showed" | "no_show" | null;
+                                /** @description The AI's PROPOSAL. Never a result: it counts in no figure and is never written to GoHighLevel. */
+                                proposal: {
+                                    /** @enum {string} */
+                                    value: "attended" | "no_show" | "rescheduled" | "booked";
+                                    label: string;
+                                    /** @description «La IA leyó la conversación y propone: Asistió» */
+                                    sentence: string;
+                                    /** @description The one sentence the AI read it from. */
+                                    evidence: string | null;
+                                    at: string;
+                                } | null;
+                                /** @description The CONFIRMED outcome; null = «por marcar». */
+                                outcome: {
+                                    /** @enum {string} */
+                                    value: "attended" | "no_show" | "rescheduled";
+                                    label: string;
+                                    /**
+                                     * @description Reception's tap wins over GoHighLevel's own record.
+                                     * @enum {string}
+                                     */
+                                    source: "reception" | "ghl";
+                                    /** Format: uuid */
+                                    mark_id: string | null;
+                                } | null;
+                                quote_presented: boolean;
+                                /** @description Declared by reception. Never Cobrado, never summed with clinic cash, never sent to Meta. */
+                                money: {
+                                    /** @description «Vendido»: the newest «Cerró por $». */
+                                    sold: {
+                                        amount: number;
+                                        currency: string;
+                                    } | null;
+                                    /** @description «Abonado según recepción»: the live «Abonó $» taps, summed. */
+                                    paid: {
+                                        amount: number;
+                                        currency: string;
+                                    } | null;
+                                    /** @description Saldo = vendido − abonado. */
+                                    balance: {
+                                        amount: number;
+                                        currency: string;
+                                    } | null;
+                                };
+                                /** @description The campaign the attribution engine credited the booking to. */
+                                campaign: {
+                                    external_id: string;
+                                    name: string;
+                                } | null;
+                                /** @description Every tap, oldest first, undone ones included. */
+                                marks: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "attended" | "no_show" | "rescheduled" | "quote_presented" | "closed" | "paid";
+                                    /** @description «Asistió», «Cerró», «Abonó»… */
+                                    label: string;
+                                    amount: number | null;
+                                    currency: string | null;
+                                    /** @description Who tapped: every tap is signed. */
+                                    by: {
+                                        /** Format: uuid */
+                                        user_id: string;
+                                        name: string | null;
+                                    };
+                                    /** @description When (ISO). */
+                                    at: string;
+                                    /** @description «Deshacer»: the tap no longer counts. */
+                                    voided_at: string | null;
+                                    /**
+                                     * @description The GoHighLevel stage write-back of this tap. `not_built` today (vitrina-app#11450); `not_applicable` for a declared payment, which stays in Vitrina.
+                                     * @enum {string}
+                                     */
+                                    writeback_status: "not_built" | "not_applicable" | "pending" | "written" | "failed";
+                                }[];
+                            }[];
+                            /** @description «¿Qué pasó con la cita?»: past citas with no confirmed outcome, oldest first. */
+                            queue: {
+                                /** Format: uuid */
+                                id: string;
+                                /**
+                                 * @description `ghl`: GoHighLevel recorded it. `ai`: the AI read a booking in the conversation that GoHighLevel does not have; it counts nowhere until reception confirms what happened.
+                                 * @enum {string}
+                                 */
+                                origin: "ghl" | "ai";
+                                person: {
+                                    /** Format: uuid */
+                                    lead_id: string;
+                                    /** @description The lead’s visible id (`L-812`). */
+                                    display_id: string | null;
+                                    /** Format: uuid */
+                                    contact_id: string | null;
+                                    name: string | null;
+                                };
+                                /** @description When the cita is (ISO); null = GoHighLevel did not send it. */
+                                starts_at: string | null;
+                                /** @description When it was booked (ISO). */
+                                booked_at: string;
+                                /** @description Its time has come (time unknown: a day after the booking). */
+                                past: boolean;
+                                /**
+                                 * @description What GoHighLevel itself recorded, where the clinic records it.
+                                 * @enum {string|null}
+                                 */
+                                ghl_attendance: "showed" | "no_show" | null;
+                                /** @description The AI's PROPOSAL. Never a result: it counts in no figure and is never written to GoHighLevel. */
+                                proposal: {
+                                    /** @enum {string} */
+                                    value: "attended" | "no_show" | "rescheduled" | "booked";
+                                    label: string;
+                                    /** @description «La IA leyó la conversación y propone: Asistió» */
+                                    sentence: string;
+                                    /** @description The one sentence the AI read it from. */
+                                    evidence: string | null;
+                                    at: string;
+                                } | null;
+                                /** @description The CONFIRMED outcome; null = «por marcar». */
+                                outcome: {
+                                    /** @enum {string} */
+                                    value: "attended" | "no_show" | "rescheduled";
+                                    label: string;
+                                    /**
+                                     * @description Reception's tap wins over GoHighLevel's own record.
+                                     * @enum {string}
+                                     */
+                                    source: "reception" | "ghl";
+                                    /** Format: uuid */
+                                    mark_id: string | null;
+                                } | null;
+                                quote_presented: boolean;
+                                /** @description Declared by reception. Never Cobrado, never summed with clinic cash, never sent to Meta. */
+                                money: {
+                                    /** @description «Vendido»: the newest «Cerró por $». */
+                                    sold: {
+                                        amount: number;
+                                        currency: string;
+                                    } | null;
+                                    /** @description «Abonado según recepción»: the live «Abonó $» taps, summed. */
+                                    paid: {
+                                        amount: number;
+                                        currency: string;
+                                    } | null;
+                                    /** @description Saldo = vendido − abonado. */
+                                    balance: {
+                                        amount: number;
+                                        currency: string;
+                                    } | null;
+                                };
+                                /** @description The campaign the attribution engine credited the booking to. */
+                                campaign: {
+                                    external_id: string;
+                                    name: string;
+                                } | null;
+                                /** @description Every tap, oldest first, undone ones included. */
+                                marks: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "attended" | "no_show" | "rescheduled" | "quote_presented" | "closed" | "paid";
+                                    /** @description «Asistió», «Cerró», «Abonó»… */
+                                    label: string;
+                                    amount: number | null;
+                                    currency: string | null;
+                                    /** @description Who tapped: every tap is signed. */
+                                    by: {
+                                        /** Format: uuid */
+                                        user_id: string;
+                                        name: string | null;
+                                    };
+                                    /** @description When (ISO). */
+                                    at: string;
+                                    /** @description «Deshacer»: the tap no longer counts. */
+                                    voided_at: string | null;
+                                    /**
+                                     * @description The GoHighLevel stage write-back of this tap. `not_built` today (vitrina-app#11450); `not_applicable` for a declared payment, which stays in Vitrina.
+                                     * @enum {string}
+                                     */
+                                    writeback_status: "not_built" | "not_applicable" | "pending" | "written" | "failed";
+                                }[];
+                            }[];
+                            /** @description «Citas pasadas con resultado confirmado: confirmed de past». Confirmed results only: a proposal never counts. */
+                            coverage: {
+                                past: number;
+                                confirmed: number;
+                                to_mark: number;
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    leads_ghl_citas_summary_list: {
+        parameters: {
+            query: {
+                /** @description First day (inclusive, YYYY-MM-DD, clinic time) of the citas: their time, or when it is unknown, the day they were booked. */
+                from: string;
+                /** @description Last day (inclusive, YYYY-MM-DD). */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The funnel by campaign */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "ghl_only": true,
+                     *         "coverage": {
+                     *           "past": 24,
+                     *           "confirmed": 19,
+                     *           "to_mark": 5
+                     *         },
+                     *         "rows": [
+                     *           {
+                     *             "campaign": {
+                     *               "external_id": "120210000000000001",
+                     *               "name": "Implantes · Diciembre"
+                     *             },
+                     *             "booked": 21,
+                     *             "attended": 15,
+                     *             "no_show": 3,
+                     *             "quote_presented": 9,
+                     *             "closed": 4,
+                     *             "sold": [
+                     *               {
+                     *                 "amount": 4800000,
+                     *                 "currency": "CLP"
+                     *               }
+                     *             ],
+                     *             "paid": [
+                     *               {
+                     *                 "amount": 1350000,
+                     *                 "currency": "CLP"
+                     *               }
+                     *             ],
+                     *             "balance": [
+                     *               {
+                     *                 "amount": 3450000,
+                     *                 "currency": "CLP"
+                     *               }
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "total": {
+                     *           "campaign": null,
+                     *           "booked": 21,
+                     *           "attended": 15,
+                     *           "no_show": 3,
+                     *           "quote_presented": 9,
+                     *           "closed": 4,
+                     *           "sold": [
+                     *             {
+                     *               "amount": 4800000,
+                     *               "currency": "CLP"
+                     *             }
+                     *           ],
+                     *           "paid": [
+                     *             {
+                     *               "amount": 1350000,
+                     *               "currency": "CLP"
+                     *             }
+                     *           ],
+                     *           "balance": [
+                     *             {
+                     *               "amount": 3450000,
+                     *               "currency": "CLP"
+                     *             }
+                     *           ]
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            ghl_only: boolean;
+                            /** @description «Citas pasadas con resultado confirmado: confirmed de past». Confirmed results only: a proposal never counts. */
+                            coverage: {
+                                past: number;
+                                confirmed: number;
+                                to_mark: number;
+                            };
+                            /** @description The funnel by campaign, CONFIRMED results only; `campaign: null` = not credited to an ad. Money per currency, never summed across. «Retorno declarado» = paid ÷ the campaign's spend, labelled declared, never Cobrado. */
+                            rows: {
+                                campaign: {
+                                    external_id: string;
+                                    name: string;
+                                } | null;
+                                booked: number;
+                                attended: number;
+                                no_show: number;
+                                quote_presented: number;
+                                closed: number;
+                                sold: {
+                                    amount: number;
+                                    currency: string;
+                                }[];
+                                paid: {
+                                    amount: number;
+                                    currency: string;
+                                }[];
+                                balance: {
+                                    amount: number;
+                                    currency: string;
+                                }[];
+                            }[];
+                            total: {
+                                campaign: {
+                                    external_id: string;
+                                    name: string;
+                                } | null;
+                                booked: number;
+                                attended: number;
+                                no_show: number;
+                                quote_presented: number;
+                                closed: number;
+                                sold: {
+                                    amount: number;
+                                    currency: string;
+                                }[];
+                                paid: {
+                                    amount: number;
+                                    currency: string;
+                                }[];
+                                balance: {
+                                    amount: number;
+                                    currency: string;
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    leads_ghl_citas_to_mark_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The badge */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "ghl_only": true,
+                     *         "window": {
+                     *           "from": "2026-11-17",
+                     *           "to": "2026-12-17"
+                     *         },
+                     *         "past": 24,
+                     *         "confirmed": 19,
+                     *         "to_mark": 5
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @description False outside a GoHighLevel-only clinic: every count is 0. */
+                            ghl_only: boolean;
+                            /** @description The last 30 days, clinic calendar. */
+                            window: {
+                                from: string;
+                                to: string;
+                            };
+                            past: number;
+                            confirmed: number;
+                            /** @description «5 POR MARCAR»: past citas with no confirmed outcome. A proposal never counts as confirmed. */
+                            to_mark: number;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -322242,6 +326590,216 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is not active for this workspace. `error.code` is `ENTITLEMENT_NOT_ACTIVE`, `error.details.feature` is `vitrina_ads`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ENTITLEMENT_NOT_ACTIVE",
+                     *         "message": "El complemento Vitrina Ads no está activo en este espacio de trabajo.",
+                     *         "details": {
+                     *           "required": [
+                     *             "vitrina_ads"
+                     *           ],
+                     *           "active": [],
+                     *           "feature": "vitrina_ads",
+                     *           "entitlement_state": "off"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is active but the delegated key has not finished rotating (`ADS_KEY_NEEDS_REMINT`) — retry once `GET /ads/state` reports `needs_remint: false`. Also the generic conflict of a write. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_KEY_NEEDS_REMINT",
+                     *         "message": "Vitrina Ads is active but the delegated key has not finished rotating (key_kind: core)",
+                     *         "details": {
+                     *           "key_kind": "core"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The read is taking longer than it should right now; nothing is wrong with the request. `error.code` is `ADS_READ_TIMEOUT` (a statement of the read ran past the 15 s statement timeout and was cancelled) or `ADS_READ_BUSY` (this workspace already has 2 heavy Ads reads running on the serving machine and this one waited 20 s for its turn; `Retry-After` says when to try again). Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying (`ADS_READ_BUSY`). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_READ_BUSY",
+                     *         "message": "Esta vista está tardando más de lo normal. Intenta de nuevo.",
+                     *         "details": {
+                     *           "waited_ms": 20003,
+                     *           "retry_after_s": 10
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_report_resumen_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description The attribution model. Defaults to `last_touch`. */
+                model?: string;
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+                /** @description «Estado del anuncio». `active`: rows that deliver — the row and every level above it are `ACTIVE` in the engine’s last sync. `paused`: rows that do not (paused, archived, or under a paused parent). A row whose status the engine does not send shows only without this filter. A kept row keeps its whole figures. */
+                ad_status?: "active" | "paused";
+                /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
+                channel?: "ads" | "meta" | "google" | "none";
+                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400. */
+                treatment?: string;
+                /** @description «Sede»: people with a cita at this sede booked since the window started (`/ads/report/filters` `locations`). A clinic workspace only: another family gets a 400. */
+                location_id?: string;
+                /** @description «Profesional»: people with a cita with this profesional booked since the window started (`/ads/report/filters` `professionals`). With `location_id`, the same cita carries both. A clinic workspace only: another family gets a 400. */
+                professional_id?: string;
+                /** @description The contact cohort, as `GET /ads/report?cohort=`: the window selects the people an ad reached in it, and every figure counts what happened to them since, up to today. Default `new` («Solo pacientes nuevos»). */
+                cohort?: "new" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Resumen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdsResumen"];
+                        /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
+                        read_gaps?: {
+                            /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
+                            part: string;
+                            /**
+                             * @description `timeout`: Postgres cancelled one of its statements at the 15 s heavy-read limit (the read was too slow right now). `error`: any other failure.
+                             * @enum {string}
+                             */
+                            cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -322440,6 +326998,28 @@ export interface operations {
                              * @enum {string}
                              */
                             cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
                         }[];
                     };
                 };
@@ -322921,6 +327501,164 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_ad_detail_get: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description The attribution model. Defaults to `last_touch`. */
+                model?: string;
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+                /** @description The ad (Meta ad id), as the table row names it. */
+                ad_id: string;
+                /** @description «Estado del anuncio». `active`: rows that deliver — the row and every level above it are `ACTIVE` in the engine’s last sync. `paused`: rows that do not (paused, archived, or under a paused parent). A row whose status the engine does not send shows only without this filter. A kept row keeps its whole figures. */
+                ad_status?: "active" | "paused";
+                /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
+                channel?: "ads" | "meta" | "google" | "none";
+                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400. */
+                treatment?: string;
+                /** @description «Sede»: people with a cita at this sede booked since the window started (`/ads/report/filters` `locations`). A clinic workspace only: another family gets a 400. */
+                location_id?: string;
+                /** @description «Profesional»: people with a cita with this profesional booked since the window started (`/ads/report/filters` `professionals`). With `location_id`, the same cita carries both. A clinic workspace only: another family gets a 400. */
+                professional_id?: string;
+                /** @description The table’s contact cohort (`GET /ads/report?cohort=`). */
+                cohort?: "new" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ad drawer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdsAdDetail"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is not active for this workspace. `error.code` is `ENTITLEMENT_NOT_ACTIVE`, `error.details.feature` is `vitrina_ads`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ENTITLEMENT_NOT_ACTIVE",
+                     *         "message": "El complemento Vitrina Ads no está activo en este espacio de trabajo.",
+                     *         "details": {
+                     *           "required": [
+                     *             "vitrina_ads"
+                     *           ],
+                     *           "active": [],
+                     *           "feature": "vitrina_ads",
+                     *           "entitlement_state": "off"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is active but the delegated key has not finished rotating (`ADS_KEY_NEEDS_REMINT`) — retry once `GET /ads/state` reports `needs_remint: false`. Also the generic conflict of a write. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_KEY_NEEDS_REMINT",
+                     *         "message": "Vitrina Ads is active but the delegated key has not finished rotating (key_kind: core)",
+                     *         "details": {
+                     *           "key_kind": "core"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The read is taking longer than it should right now; nothing is wrong with the request. `error.code` is `ADS_READ_TIMEOUT` (a statement of the read ran past the 15 s statement timeout and was cancelled) or `ADS_READ_BUSY` (this workspace already has 2 heavy Ads reads running on the serving machine and this one waited 20 s for its turn; `Retry-After` says when to try again). Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying (`ADS_READ_BUSY`). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_READ_BUSY",
+                     *         "message": "Esta vista está tardando más de lo normal. Intenta de nuevo.",
+                     *         "details": {
+                     *           "waited_ms": 20003,
+                     *           "retry_after_s": 10
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": components["schemas"]["Error"];
                 };
             };
@@ -323855,6 +328593,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -324118,6 +328878,633 @@ export interface operations {
                      *       }
                      *     }
                      */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_meta_signals_summary_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The steps Meta receives, of the workspace’s steps */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            window: {
+                                from: string;
+                                to: string;
+                            };
+                            /**
+                             * @description The workspace’s vocabulary family, which decides its steps.
+                             * @enum {string}
+                             */
+                            family: "automotive" | "healthcare" | "real-estate" | "ecommerce" | "generic";
+                            /** @description M: the steps of the workspace’s family (8 for a clinic). */
+                            total_steps: number;
+                            /** @description N: the steps whose `state` is `sent`. */
+                            sent_steps: number;
+                            /** @description The family’s steps, in funnel order. */
+                            steps: {
+                                /**
+                                 * @description The step, named by the outcome (never by a vertical’s words): contact, qualified, booked, confirmed, attended, won (a clinic’s accepted presupuesto, a dealer’s sale), started, paid. The screen labels it from the workspace’s vocabulary.
+                                 * @enum {string}
+                                 */
+                                step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid";
+                                /**
+                                 * @description `sent`: a live rule covers the step and Meta accepted at least one of its events in the period. `can_activate_today`: Vitrina records the step and emits it, so a rule can add it now. `being_prepared`: Vitrina does not emit it yet. `held`: a decision keeps it out (see `holds`); a held step is never `sent`.
+                                 * @enum {string}
+                                 */
+                                state: "sent" | "can_activate_today" | "being_prepared" | "held";
+                                /** @description A live Atribu rule covers the step. */
+                                live: boolean;
+                                /** @description Distinct events of the step Meta accepted in the period. */
+                                accepted: number;
+                                /** @description The decisions in force on the step. */
+                                holds: {
+                                    /** @description Stable key of the decision, e.g. `ai_qualified`. */
+                                    key: string;
+                                    /**
+                                     * @description `step`: the whole step stays out. `source`: one source of the step stays out (the AI’s Calificado); the step is still `sent` when another source sends it.
+                                     * @enum {string}
+                                     */
+                                    scope: "step" | "source";
+                                    /** @description The decision, in Spanish, as Señales a Meta reads it. */
+                                    decision: string;
+                                }[];
+                            }[];
+                            /** @description True until the caller sends `POST /me/seen {key: "ads.v2_first_visit"}` («Entendido» on the first-visit line); always false for an API key. */
+                            first_visit: boolean;
+                            /**
+                             * @description Why nothing was read (then `sent_steps` is 0); null when the attribution engine answered.
+                             * @enum {string|null}
+                             */
+                            reason: "no_atribu_profile" | "ads_not_active" | "engine_unavailable" | null;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_sources_list: {
+        parameters: {
+            query?: {
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sources and their freshness */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            sources: {
+                                /**
+                                 * @description `conversations` (Vitrina's inbox, always live), `clinic_software` (a clinic's Dentalink / Medilink sync, or GoHighLevel for a clinic without clinic software; absent otherwise), `meta_ads` (Meta's delivery sync through Atribu; absent without a Meta connection).
+                                 * @enum {string}
+                                 */
+                                key: "conversations" | "clinic_software" | "meta_ads";
+                                /** @description `channels`, `dentalink`, `medilink`, `gohighlevel` or `meta`. */
+                                provider: string;
+                                /**
+                                 * @description `ok`: synced within `stale_after_s`. `stale`: older (say how old the figures are). `failed`: its last sync failed. `unknown`: its freshness cannot be read right now. `live`: the inbox.
+                                 * @enum {string}
+                                 */
+                                state: "live" | "ok" | "stale" | "failed" | "unknown";
+                                /**
+                                 * Format: date-time
+                                 * @description When it last synced completely; `null` when live, never synced or unknown. For Dentalink / Medilink the oldest success among citas, payments and plans.
+                                 */
+                                last_sync_at: string | null;
+                                stale_after_s: number | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is not active for this workspace. `error.code` is `ENTITLEMENT_NOT_ACTIVE`, `error.details.feature` is `vitrina_ads`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ENTITLEMENT_NOT_ACTIVE",
+                     *         "message": "El complemento Vitrina Ads no está activo en este espacio de trabajo.",
+                     *         "details": {
+                     *           "required": [
+                     *             "vitrina_ads"
+                     *           ],
+                     *           "active": [],
+                     *           "feature": "vitrina_ads",
+                     *           "entitlement_state": "off"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is active but the delegated key has not finished rotating (`ADS_KEY_NEEDS_REMINT`) — retry once `GET /ads/state` reports `needs_remint: false`. Also the generic conflict of a write. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_KEY_NEEDS_REMINT",
+                     *         "message": "Vitrina Ads is active but the delegated key has not finished rotating (key_kind: core)",
+                     *         "details": {
+                     *           "key_kind": "core"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_meta_signals_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Meta receives from the clinic */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            window: {
+                                from: string;
+                                to: string;
+                            };
+                            /** @enum {string} */
+                            family: "automotive" | "healthcare" | "real-estate" | "ecommerce" | "generic";
+                            /**
+                             * @description Why nothing was read from the attribution engine; null when it answered.
+                             * @enum {string|null}
+                             */
+                            reason: "no_atribu_profile" | "ads_not_active" | "engine_unavailable" | null;
+                            total_steps: number;
+                            sent_steps: number;
+                            /** @description The family’s steps in funnel order. The ad sets sum to `accepted.total`. */
+                            ladder: {
+                                /** @enum {string} */
+                                step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid";
+                                /** @enum {string} */
+                                state: "sent" | "can_activate_today" | "being_prepared" | "held";
+                                live: boolean;
+                                /** @description Outcomes of the step recorded in the period. */
+                                in_vitrina: number;
+                                /** @description Of those, credited to an ad. */
+                                from_ads: number;
+                                /** @description Distinct events Meta accepted. */
+                                accepted: {
+                                    total: number;
+                                    /** @description Credited (last touch) to an ad. */
+                                    attributed: number;
+                                    not_attributed: number;
+                                };
+                                by_lane: {
+                                    lane: string;
+                                    accepted: number;
+                                }[];
+                                /** @description Not sent: no data to recognise the person. */
+                                unmatched: number;
+                                skipped_other: number;
+                                /** @description The live rules that send the step. */
+                                senders: string[];
+                                holds: {
+                                    key: string;
+                                    /** @enum {string} */
+                                    scope: "step" | "source";
+                                    decision: string;
+                                }[];
+                            }[];
+                            qualified_sources: {
+                                form_people: number;
+                                ai_people: number | null;
+                            };
+                            /** @description The first step a rule can add today, and the ad people who reached it. */
+                            activate_today: {
+                                /** @enum {string} */
+                                step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid";
+                                people: number;
+                            } | null;
+                            /** @description What is not sent yet. Each row disappears when the engine’s read shows it live; nothing here is live. */
+                            not_sent_yet: ({
+                                /** @enum {string} */
+                                key: "ai_qualified";
+                                today: {
+                                    /** @description People the AI marked Calificado in the period; null = not read. */
+                                    ai_people: number | null;
+                                };
+                                /** @description Calificó by source, always inside ONE campaign type. */
+                                comparison: {
+                                    /**
+                                     * @description What the ad set is, from its destination and optimisation goal.
+                                     * @enum {string}
+                                     */
+                                    campaign_type: "whatsapp" | "website" | "instant_form" | "other";
+                                    /** @description Calificados Vitrina marked (the AI or the team) that reached the attribution engine. */
+                                    vitrina: {
+                                        people: number;
+                                        /** @description Of those, people who booked after. */
+                                        booked: number;
+                                    };
+                                    /** @description Calificados the agency’s form marked. */
+                                    form: {
+                                        people: number;
+                                        /** @description Of those, people who booked after. */
+                                        booked: number;
+                                    };
+                                } | null;
+                            } | {
+                                /** @enum {string} */
+                                key: "whatsapp_lead";
+                                today: {
+                                    has_dataset: boolean;
+                                    chats_accepted: number;
+                                    chats_seen: number;
+                                };
+                            } | {
+                                /** @enum {string} */
+                                key: "patient_data";
+                                today: {
+                                    /** @description The match keys sent today. */
+                                    keys: string[];
+                                };
+                            } | {
+                                /** @enum {string} */
+                                key: "organic_patients";
+                                today: {
+                                    /** @description Bookings in the period not credited to an ad. */
+                                    booked_without_ad: number;
+                                };
+                            })[];
+                            lead_today: {
+                                /**
+                                 * @description What the ad set is, from its destination and optimisation goal.
+                                 * @enum {string}
+                                 */
+                                campaign_type: "whatsapp" | "website" | "instant_form" | "other";
+                                ad_sets: number;
+                                lead_events: {
+                                    /** @enum {string} */
+                                    step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid";
+                                    /** @description A fixed Meta event name, or null. */
+                                    event_name: string | null;
+                                    accepted: number;
+                                }[];
+                            }[];
+                            match_keys: {
+                                sent: number;
+                                /** @description Share (0..1) of sent rows carrying each key. Never a value. */
+                                keys: {
+                                    key: string;
+                                    share: number;
+                                }[];
+                            };
+                            ad_sets: {
+                                /** @description Null = events credited to no ad set. */
+                                ad_set_id: string | null;
+                                name: string | null;
+                                /**
+                                 * @description What the ad set is, from its destination and optimisation goal.
+                                 * @enum {string|null}
+                                 */
+                                campaign_type: "whatsapp" | "website" | "instant_form" | "other" | null;
+                                lead_steps: ("contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid")[];
+                                steps: {
+                                    /** @enum {string} */
+                                    step: "contact" | "qualified" | "booked" | "confirmed" | "attended" | "won" | "started" | "paid";
+                                    accepted: number;
+                                }[];
+                            }[];
+                            qualified_by_source: {
+                                /**
+                                 * @description What the ad set is, from its destination and optimisation goal.
+                                 * @enum {string}
+                                 */
+                                campaign_type: "whatsapp" | "website" | "instant_form" | "other";
+                                /** @description Calificados Vitrina marked (the AI or the team) that reached the attribution engine. */
+                                vitrina: {
+                                    people: number;
+                                    /** @description Of those, people who booked after. */
+                                    booked: number;
+                                };
+                                /** @description Calificados the agency’s form marked. */
+                                form: {
+                                    people: number;
+                                    /** @description Of those, people who booked after. */
+                                    booked: number;
+                                };
+                            }[];
+                            /** @description State L: a WhatsApp ad set with ≥ 50 Agendó a week for ≥ 2 weeks in a row. Never automatic. */
+                            lead_recommendation: {
+                                /** @enum {string} */
+                                step: "booked";
+                                ad_set_id: string;
+                                name: string | null;
+                                weekly_booked: number;
+                                weeks: number;
+                            } | null;
+                            whatsapp_dataset: {
+                                has_dataset: boolean;
+                                every_waba_has_dataset: boolean;
+                            };
+                            states: {
+                                /** @description State P. */
+                                no_whatsapp_dataset: boolean;
+                                /** @description State R: Meta receives nothing yet. */
+                                nothing_sent: boolean;
+                            };
+                            /** @description Últimas señales: the newest accepted, two of each kind. */
+                            latest: {
+                                /** @enum {string} */
+                                kind: "wrote_whatsapp" | "left_details" | "qualified" | "booked";
+                                contact_id: string;
+                                /** @description Null when the caller may not see patient names. */
+                                name: string | null;
+                                at: string;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_meta_signals_people_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description Comma-separated contact ids, at most 100. */
+                contact_ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Receipts per person */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            window: {
+                                from: string;
+                                to: string;
+                            };
+                            people: {
+                                contact_id: string;
+                                receipts: {
+                                    step: string;
+                                    at: string;
+                                    /**
+                                     * @description `held`: a decision keeps it out of Meta (see `hold`).
+                                     * @enum {string}
+                                     */
+                                    status: "accepted" | "pending" | "skipped" | "held";
+                                    lane: string | null;
+                                    /** @description The Meta event, only when a fixed treatment-free name. */
+                                    meta_event: string | null;
+                                    skip_reason: string | null;
+                                    /** @enum {string|null} */
+                                    marked_by: "ai" | "form" | "vitrina" | null;
+                                    hold: string | null;
+                                }[];
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Error"];
                 };
             };
@@ -324491,6 +329878,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -324675,6 +330084,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -324831,8 +330262,10 @@ export interface operations {
                 offset?: number | null;
                 /** @description `step_*` metrics: only the people whose name contains it, or (a caller who may see patient contact data) their email or phone (digits, 4 or more). Needs `contacts:read`. `count` is then the narrowed list; `cell_count` stays the cell. On a sandbox, the invented names only. */
                 search?: string;
-                /** @description `step_*` metrics: a work list. `quote_pending` = a presupuesto presented and none accepted; `no_show` = a cita ended as a no-show with no later attended one. `missed_call_back`, `no_follow_up` and `said_no` are refused (422) until their sources ship; the answer’s `available_work_lists` names the offered ones. A clinic’s only; a sandbox offers none. */
+                /** @description `step_*` metrics: a work list. `quote_pending` = a presupuesto presented and none accepted; `no_show` = a cita ended as a no-show with no later attended one. `missed_call_back` = asked to be called on a day and nobody called since (vitrina-app#12452, the promised call back is `due`); `no_follow_up` = nobody ever tried them, no cita yet, arrived before yesterday (vitrina-app#12360); `said_no` = a presupuesto por decidir whose reason is «Dijo que no». The answer’s `available_work_lists` names the offered ones. A clinic’s only; a clinic sandbox offers the two follow-up lists over its invented people. */
                 work_list?: "missed_call_back" | "no_follow_up" | "quote_pending" | "no_show" | "said_no";
+                /** @description `step_*` metrics: only the people whose current reason is this: why they have not booked (no cita) or why their presupuesto has not closed (vitrina-app#12364, #12446). `no_information` also takes the people with no reason yet. `count` is then the narrowed list. */
+                reason?: "price" | "no_budget" | "distance_or_time" | "thinking" | "elsewhere" | "not_fit" | "unreachable" | "went_silent" | "said_no" | "other" | "no_information";
                 /** @description `step_*` metrics: `needs` = who needs something today first (missed call backs, no follow-up, presupuestos por decidir, no-shows; who arrived today last), `arrival` = newest arrival first. Default: `needs` for the unnarrowed `step_contacts` list, else `arrival`. */
                 order?: "needs" | "arrival";
                 /** @description «Estado del anuncio». `active`: rows that deliver — the row and every level above it are `ACTIVE` in the engine’s last sync. `paused`: rows that do not (paused, archived, or under a paused parent). A row whose status the engine does not send shows only without this filter. A kept row keeps its whole figures. */
@@ -324929,6 +330362,28 @@ export interface operations {
                              * @enum {string}
                              */
                             cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
                         }[];
                     };
                 };
@@ -325148,7 +330603,23 @@ export interface operations {
                      *           }
                      *         ],
                      *         "follow_up": {
-                     *           "programmed_at": "2026-12-17T13:00:00.000Z"
+                     *           "programmed_at": "2026-12-17T13:00:00.000Z",
+                     *           "total": 1,
+                     *           "last_at": "2026-12-16T14:15:00.000Z",
+                     *           "attempts": [
+                     *             {
+                     *               "at": "2026-12-16T14:15:00.000Z",
+                     *               "channel": "call",
+                     *               "by": {
+                     *                 "kind": "member",
+                     *                 "user_id": null,
+                     *                 "name": "Camila"
+                     *               },
+                     *               "outcome": "no_answer",
+                     *               "seq": 1
+                     *             }
+                     *           ],
+                     *           "call_back": null
                      *         }
                      *       }
                      *     }
@@ -325430,6 +330901,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -325651,6 +331144,28 @@ export interface operations {
                              * @enum {string}
                              */
                             cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
                         }[];
                     };
                 };
@@ -325884,6 +331399,28 @@ export interface operations {
                              * @enum {string}
                              */
                             cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
                         }[];
                     };
                 };
@@ -326131,6 +331668,28 @@ export interface operations {
                              * @enum {string}
                              */
                             cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
                         }[];
                     };
                 };
@@ -326493,6 +332052,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -326740,6 +332321,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -326954,6 +332557,28 @@ export interface operations {
                              * @enum {string}
                              */
                             cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
                         }[];
                     };
                 };
@@ -327190,6 +332815,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -327417,6 +333064,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -327632,6 +333301,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -327800,6 +333491,263 @@ export interface operations {
                      */
                     "application/json": {
                         data: components["schemas"]["AdsStagesInvest"];
+                        /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
+                        read_gaps?: {
+                            /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
+                            part: string;
+                            /**
+                             * @description `timeout`: Postgres cancelled one of its statements at the 15 s heavy-read limit (the read was too slow right now). `error`: any other failure.
+                             * @enum {string}
+                             */
+                            cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is not active for this workspace. `error.code` is `ENTITLEMENT_NOT_ACTIVE`, `error.details.feature` is `vitrina_ads`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ENTITLEMENT_NOT_ACTIVE",
+                     *         "message": "El complemento Vitrina Ads no está activo en este espacio de trabajo.",
+                     *         "details": {
+                     *           "required": [
+                     *             "vitrina_ads"
+                     *           ],
+                     *           "active": [],
+                     *           "feature": "vitrina_ads",
+                     *           "entitlement_state": "off"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is active but the delegated key has not finished rotating (`ADS_KEY_NEEDS_REMINT`) — retry once `GET /ads/state` reports `needs_remint: false`. Also the generic conflict of a write. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_KEY_NEEDS_REMINT",
+                     *         "message": "Vitrina Ads is active but the delegated key has not finished rotating (key_kind: core)",
+                     *         "details": {
+                     *           "key_kind": "core"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The read is taking longer than it should right now; nothing is wrong with the request. `error.code` is `ADS_READ_TIMEOUT` (a statement of the read ran past the 15 s statement timeout and was cancelled) or `ADS_READ_BUSY` (this workspace already has 2 heavy Ads reads running on the serving machine and this one waited 20 s for its turn; `Retry-After` says when to try again). Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying (`ADS_READ_BUSY`). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_READ_BUSY",
+                     *         "message": "Esta vista está tardando más de lo normal. Intenta de nuevo.",
+                     *         "details": {
+                     *           "waited_ms": 20003,
+                     *           "retry_after_s": 10
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_first_reply_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description The attribution model. Defaults to `last_touch`. */
+                model?: string;
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+                /** @description The level of `rows`: one row per campaign, ad set or ad (platform ids). Default `ad`. */
+                level?: "campaign" | "ad_set" | "ad";
+                /** @description Only the conversations of this campaign (PLATFORM id). */
+                campaign_id?: string;
+                /** @description Only the conversations of this ad set (PLATFORM id). */
+                ad_set_id?: string;
+                /** @description Only the conversations of this ad (PLATFORM id). */
+                ad_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The window’s first-reply figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "window": {
+                     *           "from": "2026-11-01",
+                     *           "to": "2026-11-30"
+                     *         },
+                     *         "scope": {
+                     *           "campaign_external_id": null,
+                     *           "ad_set_external_id": null,
+                     *           "ad_external_id": null
+                     *         },
+                     *         "level": "ad",
+                     *         "totals": {
+                     *           "conversations": 97,
+                     *           "answered": 93,
+                     *           "unanswered": 4,
+                     *           "pending": 0,
+                     *           "median_seconds": 240,
+                     *           "under_5_min": 59,
+                     *           "under_5_min_rate": 0.608
+                     *         },
+                     *         "rows": [
+                     *           {
+                     *             "external_id": "120210000000000001",
+                     *             "conversations": 61,
+                     *             "answered": 60,
+                     *             "unanswered": 1,
+                     *             "pending": 0,
+                     *             "median_seconds": 180,
+                     *             "under_5_min": 41,
+                     *             "under_5_min_rate": 0.672
+                     *           },
+                     *           {
+                     *             "external_id": "120210000000000002",
+                     *             "conversations": 36,
+                     *             "answered": 33,
+                     *             "unanswered": 3,
+                     *             "pending": 0,
+                     *             "median_seconds": 420,
+                     *             "under_5_min": 18,
+                     *             "under_5_min_rate": 0.5
+                     *           }
+                     *         ],
+                     *         "unplaced": null,
+                     *         "waited_longest": [
+                     *           {
+                     *             "conversation_id": "0b6f8a52-3c1e-4d7a-9f0e-2a4c6e8b1d30",
+                     *             "contact_id": "5d2e7c14-8a3b-4f6e-b1d9-7c0a2e4f6b81",
+                     *             "ad_external_id": "120210000000000002",
+                     *             "first_inbound_at": "2026-11-03T23:41:12.000Z",
+                     *             "first_reply_at": null,
+                     *             "seconds": null,
+                     *             "by": null
+                     *           },
+                     *           {
+                     *             "conversation_id": "9a1c3e5f-7b2d-4e6a-8c0f-1d3b5a7c9e21",
+                     *             "contact_id": "2f4a6c8e-0b1d-4f3a-9e5c-7a9b1d3f5e60",
+                     *             "ad_external_id": "120210000000000001",
+                     *             "first_inbound_at": "2026-11-12T22:05:40.000Z",
+                     *             "first_reply_at": "2026-11-13T12:10:02.000Z",
+                     *             "seconds": 50662,
+                     *             "by": {
+                     *               "kind": "member",
+                     *               "id": "6e8a0c2e-4b6d-4f8a-a1c3-5e7a9c1e3b52",
+                     *               "name": "Camila"
+                     *             }
+                     *           }
+                     *         ],
+                     *         "state": "ready"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AdsFirstReply"];
                         /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
                         read_gaps?: {
                             /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
@@ -328052,6 +334000,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -328285,6 +334255,28 @@ export interface operations {
                              * @enum {string}
                              */
                             cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
                         }[];
                     };
                 };
@@ -328865,6 +334857,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -329356,6 +335370,28 @@ export interface operations {
                              * @enum {string}
                              */
                             cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
                         }[];
                     };
                 };
@@ -332779,6 +338815,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -333088,6 +339146,28 @@ export interface operations {
                              */
                             cause: "timeout" | "error";
                         }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -333243,6 +339323,177 @@ export interface operations {
                     "application/json": {
                         data: components["schemas"]["AdsConversionSource"];
                     };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is not active for this workspace. `error.code` is `ENTITLEMENT_NOT_ACTIVE`, `error.details.feature` is `vitrina_ads`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ENTITLEMENT_NOT_ACTIVE",
+                     *         "message": "El complemento Vitrina Ads no está activo en este espacio de trabajo.",
+                     *         "details": {
+                     *           "required": [
+                     *             "vitrina_ads"
+                     *           ],
+                     *           "active": [],
+                     *           "feature": "vitrina_ads",
+                     *           "entitlement_state": "off"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is active but the delegated key has not finished rotating (`ADS_KEY_NEEDS_REMINT`) — retry once `GET /ads/state` reports `needs_remint: false`. Also the generic conflict of a write. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_KEY_NEEDS_REMINT",
+                     *         "message": "Vitrina Ads is active but the delegated key has not finished rotating (key_kind: core)",
+                     *         "details": {
+                     *           "key_kind": "core"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_changes_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. At most 366 days from `from`, both ends counted. */
+                to: string;
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The changes and their monthly counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "state": "ok",
+                     *         "agency": {
+                     *           "name": "Órbita"
+                     *         },
+                     *         "accounts": [
+                     *           {
+                     *             "external_id": "act_969938652650502",
+                     *             "name": "Cuenta Ejemplo",
+                     *             "synced_at": "2026-12-16T12:26:04.120Z"
+                     *           }
+                     *         ],
+                     *         "changes": [
+                     *           {
+                     *             "key": "2026-12-12T15:04:00.000Z|update_ad_set_budget|120210000000000001|act_969938652650502",
+                     *             "kind": "budget",
+                     *             "action": "budget",
+                     *             "event_type": "update_ad_set_budget",
+                     *             "level": "ad_set",
+                     *             "occurred_at": "2026-12-12T15:04:00.000Z",
+                     *             "date": "2026-12-12",
+                     *             "who": {
+                     *               "kind": "agency",
+                     *               "name": "Órbita"
+                     *             },
+                     *             "object": {
+                     *               "external_id": "120210000000000001",
+                     *               "name": "Retargeting 30 días"
+                     *             },
+                     *             "old_value": "10000",
+                     *             "new_value": "15000",
+                     *             "currency": "CLP",
+                     *             "account": {
+                     *               "external_id": "act_969938652650502",
+                     *               "name": "Cuenta Ejemplo"
+                     *             }
+                     *           }
+                     *         ],
+                     *         "months": [
+                     *           {
+                     *             "month": "2026-11",
+                     *             "count": 0
+                     *           },
+                     *           {
+                     *             "month": "2026-12",
+                     *             "count": 1
+                     *           }
+                     *         ],
+                     *         "total": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdsChangesResponse"];
                 };
             };
             /** @description Validation error */
