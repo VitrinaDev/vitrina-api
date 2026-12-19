@@ -31497,6 +31497,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ads/people/{contact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One person of an Ads people list, whole
+         * @description The drill’s third level (table → people → person): everything about one person an ad brought — name, phone, email and the ficha’s comuna; the last six messages with who wrote each (the person, the clinic’s AI agent, a named team member) and when, and the silence since the last message or answered call; «Todo lo que pasó», every event with its time and source (conversation, clinic software, agenda, calls, follow-ups, notes), oldest first; citas, presupuestos, payments (`clinic_money:read`) and the team’s signed notes.
+         *
+         *     What each scope adds (an Ads seat without the rest still gets the person, with everything personal withheld):
+         *     · `ads:read` only (the Marketing seat): no name, phone, email or comuna (`header` all `null`), no `timeline`, `notes`, `citas`, `plans` or `messages` (`[]`), `payments: null`; `silence`, `follow_up` and the identity block's `patient_link` stay.
+         *     · `contacts:read`: the name, the contact feed (`timeline`) and the team notes.
+         *     · plus the patient identity gate of `GET /ads/people` (`contacts:read` + `clinic:read`, and `clinic_patients:read` for an API credential; agency seats that pass it see names): phone, email, comuna, `citas` and `plans` (a clinic's).
+         *     · plus `conversations:read` (and `contacts:read`): the last six `messages`, over the conversations the caller may open.
+         *     · plus `clinic_money:read`: `payments`.
+         *     On a clinic, an API credential or connected app gets names and free text pseudonymised, and contact data blanked without `clinic_patient_contact:read`, as every patient read. 404 for a contact outside the workspace.
+         */
+        get: operations["ads_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ads/creatives": {
         parameters: {
             query?: never;
@@ -66624,6 +66652,56 @@ export interface components {
                 balance: number | null;
                 /** @description The latest written note (a cita’s, else the contact’s) — identity gate. */
                 note: string | null;
+                /** @description The contact’s email — identity gate. */
+                email: string | null;
+                /** @description The roster patient’s comuna (the ficha) — identity gate; `null` for a person who is not a patient. */
+                comuna: string | null;
+                /**
+                 * @description «Llegó hoy» / «Llegó ayer» (clinic days): too early to judge, never a reason. `null` = earlier.
+                 * @enum {string|null}
+                 */
+                arrival: "today" | "yesterday" | null;
+                /** @description When each of the eight steps happened (ISO instant, or a clinic day for `treatment_started` / `collected`); `null` = not reached. Read from the facts the counts are made of. */
+                step_dates: {
+                    contacts: string | null;
+                    qualified: string | null;
+                    booked: string | null;
+                    confirmed: string | null;
+                    attended: string | null;
+                    quote_accepted: string | null;
+                    treatment_started: string | null;
+                    collected: string | null;
+                };
+                /** @description The row’s status (one per person, never «cerrado»). */
+                status: {
+                    /**
+                     * @description The furthest thing that happened. `no_booking`: no cita; the status is the reason itself.
+                     * @enum {string}
+                     */
+                    key: "arrived_today" | "arrived_yesterday" | "paid" | "treatment_started" | "quote_accepted" | "quote_pending" | "attended" | "no_show" | "cancelled" | "confirmed" | "booked" | "no_booking";
+                    /** @description When that step happened. */
+                    on: string | null;
+                    /** @description `no_booking` only: why they did not book (vitrina-app#12364); `null` while unknown. `went_silent` needs two days of silence. */
+                    reason: string | null;
+                };
+                /** @description Follow-ups. */
+                follow_up: {
+                    /** @description The next programmed follow-up (ISO). */
+                    programmed_at: string | null;
+                };
+                /** @description Who answered first and how fast; `null` = no answer yet. */
+                first_reply: {
+                    /** @enum {string} */
+                    by: "ai_agent" | "team" | "integration";
+                    /** @description The AI agent’s or the team member’s name. */
+                    name: string | null;
+                    /** @description From the person’s first message to the answer. */
+                    seconds: number;
+                } | null;
+                /** @description The last message (either side) or answered call (ISO). */
+                last_activity_at: string | null;
+                /** @description Whole clinic days since `last_activity_at`. */
+                silent_days: number | null;
             };
         };
         AdsPeople: {
@@ -66661,6 +66739,138 @@ export interface components {
                 ad_set_external_id: string | null;
                 /** @enum {string|null} */
                 level: "campaign" | "ad_set" | "ad" | null;
+            };
+            /** @description `step_*` metrics: the cell’s own figure (the table’s number). Equals `count` unless `search` / `work_list` narrow the list. */
+            cell_count?: number | null;
+            /**
+             * @description `step_*`: the order applied.
+             * @enum {string}
+             */
+            order?: "needs" | "arrival";
+            /** @enum {string|null} */
+            work_list?: "missed_call_back" | "no_follow_up" | "quote_pending" | "no_show" | "said_no" | null;
+            search?: string | null;
+            /** @description `step_*`: the work lists whose source exists today. */
+            available_work_lists?: ("missed_call_back" | "no_follow_up" | "quote_pending" | "no_show" | "said_no")[];
+            offset?: number;
+        };
+        AdsPerson: {
+            /** Format: uuid */
+            contact_id: string;
+            /** @description The same identity block as a `GET /ads/people` row. */
+            identity: {
+                key: string;
+                /**
+                 * @description Whether this is a clinic ROSTER patient: `linked` — `patient` is set; `none` — it resolves to no roster patient (not a patient, or a non-clinic workspace): link to the contact instead; `unknown` — the roster could not be read right now (a lookup failure, NOT «no patient»): retry, never say «no vinculado».
+                 * @enum {string}
+                 */
+                patient_link: "linked" | "none" | "unknown";
+                patient: components["schemas"]["AdsLinkedPatient"];
+                contact: {
+                    /** @description The CONTACT id, never a roster id; `null` when unknown. */
+                    id: string | null;
+                    /** @description The contact’s name (`contacts:read`), else the roster patient’s (identity gate); `null` otherwise. */
+                    display_name: string | null;
+                    /** @description Last 4 hex of the contact id. */
+                    key: string;
+                };
+            };
+            header: {
+                name: string | null;
+                /** @description Identity gate. */
+                phone: string | null;
+                /** @description Identity gate. */
+                email: string | null;
+                /** @description The ficha’s comuna — identity gate; `null` for a non-patient. */
+                comuna: string | null;
+            };
+            /** @description The last six messages over the conversations the caller may open, oldest first. Empty without `conversations:read`; a connected app without message-text permission gets it blank. */
+            messages: {
+                id: string;
+                conversation_id: string;
+                channel: string | null;
+                /** @description ISO. */
+                at: string;
+                author: {
+                    /**
+                     * @description The person, the clinic’s AI agent, a team member, an integration.
+                     * @enum {string}
+                     */
+                    kind: "person" | "ai_agent" | "team" | "integration";
+                    name: string | null;
+                };
+                /** @description `null` for a media-only message. */
+                text: string | null;
+                type: string;
+            }[];
+            /** @description The system line under the messages; never a bubble. */
+            silence: {
+                /** @description The last message or answered call (ISO). */
+                since: string;
+                days: number;
+                /** @enum {string} */
+                last_from: "person" | "clinic" | "call";
+            } | null;
+            /** @description «Todo lo que pasó», oldest first; same-day events in order. The contact feed’s newest 100 rows plus citas, plans and payments. */
+            timeline: {
+                /** @description ISO instant (a plan: its clinic day). The same stored time the messages read. */
+                at: string;
+                /**
+                 * @description Where it was recorded.
+                 * @enum {string}
+                 */
+                source: "conversation" | "clinic_software" | "agenda" | "call" | "follow_up" | "note" | "crm";
+                /** @description A contact-feed kind (`GET /contacts/{id}/timeline`), or `cita_booked`, `cita`, `plan`, `payment`. */
+                kind: string;
+                /** @description Raw key-ish headline; the client owns the labels. */
+                title: string;
+                detail: string | null;
+                status: string | null;
+                ref_id: string | null;
+                actor: {
+                    kind: string;
+                    name: string | null;
+                } | null;
+            }[];
+            /** @description The contact feed holds older rows (`GET /contacts/{id}/timeline` pages them). */
+            timeline_has_more: boolean;
+            /** @description Every real cita, oldest first — identity gate (`[]` hidden). */
+            citas: {
+                appointment_id: string;
+                booked_at: string;
+                starts_at: string;
+                status: string;
+                label: string | null;
+                location_name: string | null;
+                professional_name: string | null;
+                from_clinic_software: boolean;
+            }[];
+            /** @description Presupuestos / treatment plans, newest first — identity gate. */
+            plans: {
+                id: string;
+                name: string | null;
+                on: string;
+                total: number | null;
+                paid: number | null;
+                status: string;
+                from_clinic_software: boolean;
+            }[];
+            /** @description The «Pagos» card’s rows (`GET /clinic/contacts/{contactId}/payments`); `null` without `clinic_money:read`. */
+            payments: {
+                [key: string]: unknown;
+            }[] | null;
+            /** @description Team notes, signed; the team and the agency see them. */
+            notes: {
+                id: string;
+                at: string;
+                body: string;
+                author: {
+                    id: string | null;
+                    name: string | null;
+                };
+            }[];
+            follow_up: {
+                programmed_at: string | null;
             };
         };
         AdsCreatives: {
@@ -324600,7 +324810,7 @@ export interface operations {
                  *     · `funnel_<step>` — `/ads/funnel` `steps[<step>].ads` = `/ads/stages` M1 `m1.conversations` (`funnel_contacted`), M2 `m2.booked` / `m2.attended`, M3 `m3.quote_presented` / `m3.accepted` / `m3.paid`. No scope.
                  *     · `new_people[_booked|_paid]`, `returned_people[_booked]` — `/ads/stages` `m2.new_people` (D93): `people` / `booked` / `paid` and `returned.people` / `returned.booked`, over that block’s own `window` (the read’s `window`). No scope.
                  *     · `conversations[_replied|_booked|_attended|_closed]` — the conversations ads opened (one row per CONVERSATION), all ads, one campaign (`campaign_id`, through the ad → campaign map as `/ads/campaigns` counts them) or one ad (`ad_id`).
-                 *     · `step_<key>` — the Informe (`/ads/report`) step counts, at a campaign (`campaign_id`), ad set (`ad_set_id`), ad (`ad_id`), «sin estructura» row (`unplaced=1` + `level`) or the totals (`level`), under the report’s filters: `step_contacts` / `step_booked` / `step_attended` = `funnel.conversations` / `.appointments` / `.attended` (one row per conversation), `step_quote_accepted` = the per-ad `accepted_count`, `step_collected` = `patient_return.patients`. `step_cancelled` / `step_no_show` = the `steps=1` report’s `steps.cancelled` / `steps.no_show` (one row per conversation); `unavailable` where those read null (not a clinic, or bookings not from the clinic software). `step_qualified`, `step_confirmed` and `step_treatment_started` answer `unavailable` until their counts exist. Rows carry `facts`.
+                 *     · `step_<key>` — the Informe (`/ads/report`) step counts, at a campaign (`campaign_id`), ad set (`ad_set_id`), ad (`ad_id`), «sin estructura» row (`unplaced=1` + `level`) or the totals (`level`), under the report’s filters, read from THE SAME facts as `/ads/report?steps=1` (so `cell_count` is the cell): `step_contacts` / `step_qualified` / `step_booked` / `step_confirmed` / `step_attended` / `step_cancelled` / `step_no_show` / `step_treatment_started` = the conversations whose flag the cell folds (one row per conversation: contacts, «Contacto calificado», standing booked, confirmed per the status history, standing attended, cancelled, no-show, treatment start); `step_quote_accepted` = the per-ad `accepted_count`, `step_collected` = `patient_return.patients`. A step its cell reads «—» for answers `unavailable` (qualified not measured, the status history starts after the window, no clinic software, bookings not from the clinic software). Rows carry `facts`.
                  */
                 metric: "paid_patients" | "arrived_patients" | "returned_patients" | "funnel_contacted" | "funnel_booked" | "funnel_attended" | "funnel_quote_presented" | "funnel_accepted" | "funnel_paid" | "new_people" | "new_people_booked" | "new_people_paid" | "returned_people" | "returned_people_booked" | "conversations" | "conversations_replied" | "conversations_booked" | "conversations_attended" | "conversations_closed" | "step_contacts" | "step_qualified" | "step_booked" | "step_cancelled" | "step_confirmed" | "step_no_show" | "step_attended" | "step_quote_accepted" | "step_treatment_started" | "step_collected";
                 /** @description A campaign’s PLATFORM id (`/ads/campaigns` `campaign_external_id`). Patient-return and conversation metrics only. */
@@ -324609,7 +324819,7 @@ export interface operations {
                 ad_id?: string;
                 /** @description `1`: the ad patients whose payments no `/ads/campaigns` row of the window holds (no known campaign, or a campaign with no row) — «Anuncios aún sin campaña conocida». Patient-return metrics only. */
                 unplaced?: "1" | "true";
-                /** @description Rows served (default 1000, max 5000). `count` is always the whole population; `truncated` says when `people` stops short. */
+                /** @description Rows served (default 1000, max 5000; `step_*` metrics serve at most 200 per page, read further with `offset`). `count` is always the whole population; `truncated` says when `people` stops short. */
                 limit?: number;
                 /** @description An ad set’s PLATFORM id. `step_*` metrics only. */
                 ad_set_id?: string;
@@ -324617,6 +324827,14 @@ export interface operations {
                 level?: "campaign" | "ad_set" | "ad";
                 /** @description `step_*` metrics: the Informe’s contact cohort (`/ads/report?cohort=`) — the list of the count a cohort report shows: the people an ad reached in the window (`new`: only those it was the first contact of) and their payments up to today. Absent: the window’s own list. */
                 cohort?: "new" | "all";
+                /** @description `step_*` metrics: rows skipped before the page (default 0). */
+                offset?: number | null;
+                /** @description `step_*` metrics: only the people whose name contains it, or (a caller who may see patient contact data) their email or phone (digits, 4 or more). Needs `contacts:read`. `count` is then the narrowed list; `cell_count` stays the cell. On a sandbox, the invented names only. */
+                search?: string;
+                /** @description `step_*` metrics: a work list. `quote_pending` = a presupuesto presented and none accepted; `no_show` = a cita ended as a no-show with no later attended one. `missed_call_back`, `no_follow_up` and `said_no` are refused (422) until their sources ship; the answer’s `available_work_lists` names the offered ones. A clinic’s only; a sandbox offers none. */
+                work_list?: "missed_call_back" | "no_follow_up" | "quote_pending" | "no_show" | "said_no";
+                /** @description `step_*` metrics: `needs` = who needs something today first (missed call backs, no follow-up, presupuestos por decidir, no-shows; who arrived today last), `arrival` = newest arrival first. Default: `needs` for the unnarrowed `step_contacts` list, else `arrival`. */
+                order?: "needs" | "arrival";
                 /** @description «Estado del anuncio». `active`: rows that deliver — the row and every level above it are `ACTIVE` in the engine’s last sync. `paused`: rows that do not (paused, archived, or under a paused parent). A row whose status the engine does not send shows only without this filter. A kept row keeps its whole figures. */
                 ad_status?: "active" | "paused";
                 /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
@@ -324702,6 +324920,241 @@ export interface operations {
                      */
                     "application/json": {
                         data: components["schemas"]["AdsPeople"];
+                        /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
+                        read_gaps?: {
+                            /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
+                            part: string;
+                            /**
+                             * @description `timeout`: Postgres cancelled one of its statements at the 15 s heavy-read limit (the read was too slow right now). `error`: any other failure.
+                             * @enum {string}
+                             */
+                            cause: "timeout" | "error";
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is not active for this workspace. `error.code` is `ENTITLEMENT_NOT_ACTIVE`, `error.details.feature` is `vitrina_ads`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ENTITLEMENT_NOT_ACTIVE",
+                     *         "message": "El complemento Vitrina Ads no está activo en este espacio de trabajo.",
+                     *         "details": {
+                     *           "required": [
+                     *             "vitrina_ads"
+                     *           ],
+                     *           "active": [],
+                     *           "feature": "vitrina_ads",
+                     *           "entitlement_state": "off"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is active but the delegated key has not finished rotating (`ADS_KEY_NEEDS_REMINT`) — retry once `GET /ads/state` reports `needs_remint: false`. Also the generic conflict of a write. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_KEY_NEEDS_REMINT",
+                     *         "message": "Vitrina Ads is active but the delegated key has not finished rotating (key_kind: core)",
+                     *         "details": {
+                     *           "key_kind": "core"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The read is taking longer than it should right now; nothing is wrong with the request. `error.code` is `ADS_READ_TIMEOUT` (a statement of the read ran past the 15 s statement timeout and was cancelled) or `ADS_READ_BUSY` (this workspace already has 2 heavy Ads reads running on the serving machine and this one waited 20 s for its turn; `Retry-After` says when to try again). Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying (`ADS_READ_BUSY`). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_READ_BUSY",
+                     *         "message": "Esta vista está tardando más de lo normal. Intenta de nuevo.",
+                     *         "details": {
+                     *           "waited_ms": 20003,
+                     *           "retry_after_s": 10
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_people_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The person’s CONTACT id (`people[].contact.id`). */
+                contact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The person */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "contact_id": "3f9b6c10-0000-4000-8000-000000000002",
+                     *         "identity": {
+                     *           "key": "3f9b6c10-0000-4000-8000-000000000002",
+                     *           "patient_link": "none",
+                     *           "patient": null,
+                     *           "contact": {
+                     *             "id": "3f9b6c10-0000-4000-8000-000000000002",
+                     *             "display_name": "María Ejemplo",
+                     *             "key": "0002"
+                     *           }
+                     *         },
+                     *         "header": {
+                     *           "name": "María Ejemplo",
+                     *           "phone": "+56911111111",
+                     *           "email": "maria@example.com",
+                     *           "comuna": null
+                     *         },
+                     *         "messages": [
+                     *           {
+                     *             "id": "9a1e0000-0000-4000-8000-000000000010",
+                     *             "conversation_id": "9a1e0000-0000-4000-8000-000000000001",
+                     *             "channel": "whatsapp",
+                     *             "at": "2026-12-12T13:02:00.000Z",
+                     *             "author": {
+                     *               "kind": "person",
+                     *               "name": "María Ejemplo"
+                     *             },
+                     *             "text": "Hola, quiero información",
+                     *             "type": "text"
+                     *           },
+                     *           {
+                     *             "id": "9a1e0000-0000-4000-8000-000000000011",
+                     *             "conversation_id": "9a1e0000-0000-4000-8000-000000000001",
+                     *             "channel": "whatsapp",
+                     *             "at": "2026-12-12T13:03:00.000Z",
+                     *             "author": {
+                     *               "kind": "ai_agent",
+                     *               "name": "Sofía"
+                     *             },
+                     *             "text": "Hola María, gracias por escribir.",
+                     *             "type": "text"
+                     *           }
+                     *         ],
+                     *         "silence": {
+                     *           "since": "2026-12-12T13:03:00.000Z",
+                     *           "days": 4,
+                     *           "last_from": "clinic"
+                     *         },
+                     *         "timeline": [
+                     *           {
+                     *             "at": "2026-12-12T13:02:00.000Z",
+                     *             "source": "conversation",
+                     *             "kind": "conversation",
+                     *             "title": "conversation",
+                     *             "detail": "Pidió una evaluación.",
+                     *             "status": "open",
+                     *             "ref_id": "9a1e0000-0000-4000-8000-000000000001",
+                     *             "actor": {
+                     *               "kind": "system",
+                     *               "name": null
+                     *             }
+                     *           }
+                     *         ],
+                     *         "timeline_has_more": false,
+                     *         "citas": [],
+                     *         "plans": [],
+                     *         "payments": null,
+                     *         "notes": [
+                     *           {
+                     *             "id": "9a1e0000-0000-4000-8000-000000000020",
+                     *             "at": "2026-12-12T15:00:00.000Z",
+                     *             "body": "Prefiere que la llamen en la tarde.",
+                     *             "author": {
+                     *               "id": "9a1e0000-0000-4000-8000-000000000030",
+                     *               "name": "Camila"
+                     *             }
+                     *           }
+                     *         ],
+                     *         "follow_up": {
+                     *           "programmed_at": "2026-12-17T13:00:00.000Z"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AdsPerson"];
                         /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
                         read_gaps?: {
                             /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
