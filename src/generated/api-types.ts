@@ -3597,6 +3597,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leads/{id}/buyer-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or clear a buyer's RUT or address (person)
+         * @description A buyer's `buyer_rut` and `buyer_address` are read only by a MEMBER who owns the lead or holds `leads_team:read`; every other caller, an API key included, gets the lead without those keys. The renta (`net_income_amount`) is an ordinary deal term (`PUT /leads/{id}/deal-terms`). Changing or erasing them needs the same, plus `leads:write` (403 otherwise). Audited without the values; the lead timeline gets a `buyer_data_changed` line naming the fields, never the values. `null` clears a field. Setting one needs `purpose`: it is recorded as the «aceptó compartir X para Y» consent line, and a value a person set is never overwritten by the agent. `{id}` accepts the lead uuid or its ID visible (`L-89`) — the label is a lookup shortcut on the path only, never a value to store.
+         */
+        put: operations["lead_buyer_data_replace"];
+        post?: never;
+        /**
+         * Erase a buyer's RUT and address
+         * @description A buyer's `buyer_rut` and `buyer_address` are read only by a MEMBER who owns the lead or holds `leads_team:read`; every other caller, an API key included, gets the lead without those keys. The renta (`net_income_amount`) is an ordinary deal term (`PUT /leads/{id}/deal-terms`). Changing or erasing them needs the same, plus `leads:write` (403 otherwise). Audited without the values; the lead timeline gets a `buyer_data_changed` line naming the fields, never the values. Erases both. The consent lines stay: they hold no value and record what was agreed. `{id}` accepts the lead uuid or its ID visible (`L-89`) — the label is a lookup shortcut on the path only, never a value to store.
+         */
+        delete: operations["lead_buyer_data_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/leads/{id}/review": {
         parameters: {
             query?: never;
@@ -106820,6 +106844,210 @@ export interface operations {
                         data?: unknown;
                         meta?: {
                             [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lead_buyer_data_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "rut": "12.345.678-5",
+                 *       "purpose": "pre-evaluación del crédito hipotecario"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description The buyer's RUT (check digit verified). null clears it. */
+                    rut?: string | null;
+                    /** @description The buyer's address. null clears it. */
+                    address?: string | null;
+                    /** @description What the buyer agreed to share it for («pre-evaluación del crédito hipotecario»). Required when a value is set. */
+                    purpose?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description What was set and cleared */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "lead_id": "7b1e8a52-4f0c-4c3e-9a51-2f6d0c1b9e10",
+                     *         "set": [
+                     *           "rut"
+                     *         ],
+                     *         "cleared": []
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            lead_id: string;
+                            set: ("rut" | "address")[];
+                            cleared: ("rut" | "address")[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    lead_buyer_data_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was erased */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "lead_id": "7b1e8a52-4f0c-4c3e-9a51-2f6d0c1b9e10",
+                     *         "set": [],
+                     *         "cleared": [
+                     *           "rut",
+                     *           "address"
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            lead_id: string;
+                            set: ("rut" | "address")[];
+                            cleared: ("rut" | "address")[];
                         };
                     };
                 };

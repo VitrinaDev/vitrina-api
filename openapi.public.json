@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.101.5",
+    "version": "24.102.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -179648,6 +179648,348 @@
           }
         },
         "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "leads:write"
+          ]
+        ]
+      }
+    },
+    "/leads/{id}/buyer-data": {
+      "put": {
+        "operationId": "lead_buyer_data_replace",
+        "summary": "Set or clear a buyer's RUT or address (person)",
+        "description": "A buyer's `buyer_rut` and `buyer_address` are read only by a MEMBER who owns the lead or holds `leads_team:read`; every other caller, an API key included, gets the lead without those keys. The renta (`net_income_amount`) is an ordinary deal term (`PUT /leads/{id}/deal-terms`). Changing or erasing them needs the same, plus `leads:write` (403 otherwise). Audited without the values; the lead timeline gets a `buyer_data_changed` line naming the fields, never the values. `null` clears a field. Setting one needs `purpose`: it is recorded as the «aceptó compartir X para Y» consent line, and a value a person set is never overwritten by the agent. `{id}` accepts the lead uuid or its ID visible (`L-89`) — the label is a lookup shortcut on the path only, never a value to store.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Leads"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|L-\\d+)$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rut": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 20,
+                    "description": "The buyer's RUT (check digit verified). null clears it."
+                  },
+                  "address": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "The buyer's address. null clears it."
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "What the buyer agreed to share it for («pre-evaluación del crédito hipotecario»). Required when a value is set."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "rut": "12.345.678-5",
+                "purpose": "pre-evaluación del crédito hipotecario"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was set and cleared",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "lead_id": {
+                          "type": "string"
+                        },
+                        "set": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "rut",
+                              "address"
+                            ]
+                          }
+                        },
+                        "cleared": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "rut",
+                              "address"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "lead_id",
+                        "set",
+                        "cleared"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "lead_id": "7b1e8a52-4f0c-4c3e-9a51-2f6d0c1b9e10",
+                    "set": [
+                      "rut"
+                    ],
+                    "cleared": []
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "leads:write"
+          ]
+        ]
+      },
+      "delete": {
+        "operationId": "lead_buyer_data_delete",
+        "summary": "Erase a buyer's RUT and address",
+        "description": "A buyer's `buyer_rut` and `buyer_address` are read only by a MEMBER who owns the lead or holds `leads_team:read`; every other caller, an API key included, gets the lead without those keys. The renta (`net_income_amount`) is an ordinary deal term (`PUT /leads/{id}/deal-terms`). Changing or erasing them needs the same, plus `leads:write` (403 otherwise). Audited without the values; the lead timeline gets a `buyer_data_changed` line naming the fields, never the values. Erases both. The consent lines stay: they hold no value and record what was agreed. `{id}` accepts the lead uuid or its ID visible (`L-89`) — the label is a lookup shortcut on the path only, never a value to store.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Leads"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|L-\\d+)$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What was erased",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "lead_id": {
+                          "type": "string"
+                        },
+                        "set": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "rut",
+                              "address"
+                            ]
+                          }
+                        },
+                        "cleared": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "rut",
+                              "address"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "lead_id",
+                        "set",
+                        "cleared"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "lead_id": "7b1e8a52-4f0c-4c3e-9a51-2f6d0c1b9e10",
+                    "set": [],
+                    "cleared": [
+                      "rut",
+                      "address"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-destructive": true,
         "x-required-scopes": [
           [
             "leads:write"
