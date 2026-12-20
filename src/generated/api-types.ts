@@ -67527,6 +67527,7 @@ export interface components {
                 outcome_lead_id?: string | null;
             };
         };
+        /** @description A person of the ad drawer. Carries no contact facts: `facts.phone` and `facts.note` are always `null` and `facts.treatments` always `[]`, whatever the seat may see; the person read (`GET /ads/people/{contact_id}`) carries them. */
         AdsAdDetailPerson: components["schemas"]["AdsPersonRow"] & {
             /**
              * @description Why the person is shown: presupuesto por decidir, no asistió, cita por venir; then one payer.
@@ -68237,6 +68238,16 @@ export interface components {
                 }[] | null;
                 conversational?: components["schemas"]["AdsConversational"];
                 patient_return?: components["schemas"]["AdsPatientReturn"] & unknown;
+                /** @description «Cobrado» as `/ads/report` draws it: `patient_return.value` plus the campaign’s strong bank-only pesos. `null` = unknown. */
+                collected?: {
+                    amount: number;
+                    /** @description Of `amount`, the counted payments (`patient_return.value`). */
+                    software: number;
+                    /** @description Of `amount`, the strong bank-only pesos (Vitrina Finanzas). */
+                    bank: number;
+                } | null;
+                /** @description Retorno as `/ads/report` prints it (`collected_return`): `collected.amount ÷ spend`; `null` without spend or when unknown. Print it; never divide on the page. */
+                collected_return?: number | null;
                 /** @description Citas: the campaign’s conversations (opened in `metric_windows.appointments`) with a booked or attended appointment — `conversational.vitrina.appointments`. `null` = Vitrina counts no conversations for the row (unknown, not 0). */
                 appointments_booked?: number | null;
                 /** @description Cost per cita, whole CLP: the spend of `metric_windows.appointments` ÷ `appointments_booked`. `null` (never 0) with no spend or no cita. */
@@ -68269,6 +68280,33 @@ export interface components {
                 cost_per_paying_patient: number | null;
             };
             patient_return_unplaced?: components["schemas"]["AdsPatientReturn"] & unknown;
+            patient_return_total?: components["schemas"]["AdsPatientReturn"] & unknown;
+            /** @description The table’s Total «Cobrado»: `patient_return_total.value` plus every bank-only peso — the same figure as `/ads/report` totals `collected`. `null`/absent = unknown. */
+            collected_total?: {
+                amount: number;
+                /** @description Of `amount`, the counted payments (`patient_return.value`). */
+                software: number;
+                /** @description Of `amount`, the strong bank-only pesos (Vitrina Finanzas). */
+                bank: number;
+            } | null;
+            /** @description «Cobrado sin campaña en este período»: `patient_return_unplaced.value` plus the bank-only pesos no listed campaign holds. Rows’ `collected` + this = `collected_total`. */
+            collected_unplaced?: {
+                amount: number;
+                /** @description Of `amount`, the counted payments (`patient_return.value`). */
+                software: number;
+                /** @description Of `amount`, the strong bank-only pesos (Vitrina Finanzas). */
+                bank: number;
+            } | null;
+            /** @description The Total’s Retorno: `collected_total.amount ÷ spend_total`; `null` without spend or when unknown. */
+            collected_return_total?: number | null;
+            /** @description Every campaign’s spend, shown or not (the Total’s basis): with `truncated`, more than Σ rows’ spend. */
+            spend_total?: number;
+            /** @description `limit` (or the engine’s own cap of 100) cut the list: the rows are the first ones and the remainder holds the campaigns not shown. */
+            truncated?: boolean;
+            /** @description How many campaigns the whole list has (rows shown ≤ this); `null` = more than the engine answers. */
+            campaigns_total?: number | null;
+            /** @description When this answer was computed (ISO); a kept answer keeps its time. */
+            computed_at?: string;
             /** @description THE «best campaign», one definition for every screen (Resumen, Campañas, the briefing facts): the highest `rule.metric` among campaigns with spend and at least `rule.min_payments` payments in `rule.window` (the covered window of this read); ties go to the campaign with more paying patients. `patient_return` = total return of its ad patients (first payment + cuotas) ÷ spend. Display `campaign.return` as is — never recompute it or rank the rows again. The per-AD winner (`/ads/scorecard` `best_ad_external_id`) is a different, per-ad ranking. */
             best_campaign?: {
                 /**

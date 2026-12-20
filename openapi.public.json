@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.105.5",
+    "version": "24.106.3",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -89539,7 +89539,8 @@
               "need"
             ]
           }
-        ]
+        ],
+        "description": "A person of the ad drawer. Carries no contact facts: `facts.phone` and `facts.note` are always `null` and `facts.treatments` always `[]`, whatever the seat may see; the person read (`GET /ads/people/{contact_id}`) carries them."
       },
       "AdsAdDetail": {
         "type": "object",
@@ -92278,9 +92279,44 @@
                       "$ref": "#/components/schemas/AdsPatientReturn"
                     },
                     {
-                      "description": "The payments of the period counted toward ad return whose counting ad (the ad-opened conversation) belongs to this campaign; `null` = unknown."
+                      "description": "The payments of the period counted toward ad return whose counting ad (the ad-opened conversation) belongs to this campaign; `null` = unknown. A person who paid under two campaigns counts in both rows (the total counts them once), so Σ rows’ `patients` ≥ the total’s."
                     }
                   ]
+                },
+                "collected": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "amount": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "software": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Of `amount`, the counted payments (`patient_return.value`)."
+                    },
+                    "bank": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Of `amount`, the strong bank-only pesos (Vitrina Finanzas)."
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "software",
+                    "bank"
+                  ],
+                  "description": "«Cobrado» as `/ads/report` draws it: `patient_return.value` plus the campaign’s strong bank-only pesos. `null` = unknown."
+                },
+                "collected_return": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "Retorno as `/ads/report` prints it (`collected_return`): `collected.amount ÷ spend`; `null` without spend or when unknown. Print it; never divide on the page."
                 },
                 "appointments_booked": {
                   "type": [
@@ -92421,9 +92457,101 @@
                 "$ref": "#/components/schemas/AdsPatientReturn"
               },
               {
-                "description": "«Anuncios aún sin campaña conocida»: the patient return of the payments no row of `data` holds (their ad has no known campaign, or its campaign has no row in the window) — rows + this = `/ads/overview` `current.patient_return` in CLP and payments. `GET /ads/people?metric=paid_patients&unplaced=1` lists exactly these `patients`. Print it as is; never subtract the rows from the total. `null`/absent = unknown."
+                "description": "«Cobrado sin campaña en este período»: the patient return of the payments no row of `data` holds (their ad has no known campaign; a campaign that holds counted money is always a row of its own; with `truncated`, also the campaigns not shown) — rows + this = `patient_return_total` in CLP and payments; its `patients` are the distinct people among those payments (a person can appear in more than one row). `GET /ads/people?metric=paid_patients&unplaced=1` lists exactly these `patients`. Print it as a row; never subtract the rows from the total. `null`/absent = unknown."
               }
             ]
+          },
+          "patient_return_total": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsPatientReturn"
+              },
+              {
+                "description": "The table’s Total: every counted payment of the period (the rows plus `patient_return_unplaced`), the same read and basis as `/ads/report` totals. Print it; never sum the rows. `null`/absent = unknown."
+              }
+            ]
+          },
+          "collected_total": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "software": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, the counted payments (`patient_return.value`)."
+              },
+              "bank": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, the strong bank-only pesos (Vitrina Finanzas)."
+              }
+            },
+            "required": [
+              "amount",
+              "software",
+              "bank"
+            ],
+            "description": "The table’s Total «Cobrado»: `patient_return_total.value` plus every bank-only peso — the same figure as `/ads/report` totals `collected`. `null`/absent = unknown."
+          },
+          "collected_unplaced": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "software": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, the counted payments (`patient_return.value`)."
+              },
+              "bank": {
+                "type": "number",
+                "minimum": 0,
+                "description": "Of `amount`, the strong bank-only pesos (Vitrina Finanzas)."
+              }
+            },
+            "required": [
+              "amount",
+              "software",
+              "bank"
+            ],
+            "description": "«Cobrado sin campaña en este período»: `patient_return_unplaced.value` plus the bank-only pesos no listed campaign holds. Rows’ `collected` + this = `collected_total`."
+          },
+          "collected_return_total": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The Total’s Retorno: `collected_total.amount ÷ spend_total`; `null` without spend or when unknown."
+          },
+          "spend_total": {
+            "type": "number",
+            "description": "Every campaign’s spend, shown or not (the Total’s basis): with `truncated`, more than Σ rows’ spend."
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "`limit` (or the engine’s own cap of 100) cut the list: the rows are the first ones and the remainder holds the campaigns not shown."
+          },
+          "campaigns_total": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many campaigns the whole list has (rows shown ≤ this); `null` = more than the engine answers."
+          },
+          "computed_at": {
+            "type": "string",
+            "description": "When this answer was computed (ISO); a kept answer keeps its time."
           },
           "best_campaign": {
             "type": "object",
