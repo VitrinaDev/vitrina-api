@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.105.0",
+    "version": "24.105.5",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -16460,12 +16460,74 @@
             },
             "description": "Parts of the clinic’s Informe that could not be read that time."
           },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "part": {
+                  "type": "string",
+                  "description": "The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer."
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "vitrina",
+                    "clinic_software",
+                    "meta",
+                    "atribu"
+                  ],
+                  "description": "Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts)."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "stale",
+                    "failed",
+                    "pending"
+                  ],
+                  "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
+                },
+                "cause": {
+                  "type": "string",
+                  "enum": [
+                    "timeout",
+                    "error"
+                  ]
+                },
+                "last_ok_at": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "When the last good value was read; `null` when `failed`."
+                }
+              },
+              "required": [
+                "part",
+                "source",
+                "state",
+                "cause",
+                "last_ok_at"
+              ]
+            },
+            "description": "The clinic’s marker blocks: `engine_credit` (`stale`, source `atribu`) = its Retorno is final without (all of) the measurement engine’s credit (`cause: timeout` = partial). Absent = none."
+          },
           "read_at": {
             "type": [
               "string",
               "null"
             ],
-            "description": "When the totals were read (ISO); they may be up to 15 minutes old."
+            "description": "When the totals were read (ISO): up to 15 minutes old, or older on a `refreshing` row."
+          },
+          "refreshing": {
+            "type": "boolean",
+            "description": "The clinic’s last stored answer (as old as `read_at` says), served at once while it is read again."
+          },
+          "refreshing_to": {
+            "type": "string",
+            "description": "On a refreshing row whose stored answer is an earlier window of the same length (a rolling period read on an earlier day): that window’s last day (YYYY-MM-DD)."
           },
           "clinic": {
             "type": [
@@ -17378,6 +17440,40 @@
             "type": "integer",
             "minimum": 0,
             "description": "How many clinics are still being read: ask again while > 0."
+          },
+          "refreshing": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many rows are the clinic’s last stored answer, served at once while it is read again: ask again while > 0."
+          },
+          "as_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The oldest `read_at` among the refreshing rows; `null` when none."
+          },
+          "outside_total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Rows shown with an earlier window’s figures (`refreshing_to`): never in `totals`, `totals_by_currency` or `counted`."
+          },
+          "engine_pending": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Clinics whose Retorno is still being calculated (the attribution engine’s campaign credit arriving; their `read_gaps` hold `patient_return_engine`): never in `totals`, `totals_by_currency` or `counted`. Ask again."
+          },
+          "engine_credit_missing": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Of the `counted` clinics, those whose Retorno is final without (all of) the engine’s credit (an `engine_credit` block): in the total, marked."
+          },
+          "as_of_to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The earliest `refreshing_to` among the refreshing rows: show the figures as «datos al <day>»; `null` when every refreshing row is this very period."
           }
         },
         "required": [
@@ -17387,7 +17483,13 @@
           "totals_by_currency",
           "step_sources",
           "counted",
-          "pending"
+          "pending",
+          "refreshing",
+          "as_of",
+          "outside_total",
+          "engine_pending",
+          "engine_credit_missing",
+          "as_of_to"
         ]
       },
       "AdsAgencyCycle": {
@@ -18209,6 +18311,13 @@
           },
           "pending": {
             "type": "integer"
+          },
+          "as_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the oldest figures shown were computed (ISO); `null` = none."
           }
         },
         "required": [
@@ -18220,7 +18329,8 @@
           "totals_by_currency",
           "unplaced_spend",
           "attention",
-          "pending"
+          "pending",
+          "as_of"
         ]
       },
       "AdsAgencyNote": {
@@ -85214,6 +85324,18 @@
             ],
             "description": "Ads that opened conversations but have no row at this level yet."
           },
+          "unidentified_ad": {
+            "type": "object",
+            "properties": {
+              "campaign_external_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "campaign_external_id"
+            ],
+            "description": "«Sin anuncio identificado» (ad-set and ad levels): the patient money of people the campaign brought without naming its ad (a VSL / landing visit, a form, the engine’s campaign credit), one row per campaign, so the rows under a campaign add up to it. No spend, no ratio."
+          },
           "maturing": {
             "type": [
               "boolean",
@@ -85705,6 +85827,18 @@
               true
             ],
             "description": "Ads that opened conversations but have no row at this level yet."
+          },
+          "unidentified_ad": {
+            "type": "object",
+            "properties": {
+              "campaign_external_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "campaign_external_id"
+            ],
+            "description": "«Sin anuncio identificado» (ad-set and ad levels): the patient money of people the campaign brought without naming its ad (a VSL / landing visit, a form, the engine’s campaign credit), one row per campaign, so the rows under a campaign add up to it. No spend, no ratio."
           },
           "maturing": {
             "type": [
@@ -86204,6 +86338,18 @@
               true
             ],
             "description": "Ads that opened conversations but have no row at this level yet."
+          },
+          "unidentified_ad": {
+            "type": "object",
+            "properties": {
+              "campaign_external_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "campaign_external_id"
+            ],
+            "description": "«Sin anuncio identificado» (ad-set and ad levels): the patient money of people the campaign brought without naming its ad (a VSL / landing visit, a form, the engine’s campaign credit), one row per campaign, so the rows under a campaign add up to it. No spend, no ratio."
           },
           "maturing": {
             "type": [
@@ -502282,9 +502428,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -502736,9 +502883,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -503131,9 +503279,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -504213,9 +504362,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -505120,9 +505270,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -508177,9 +508328,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -508675,9 +508827,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -509006,6 +509159,20 @@
           },
           {
             "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ],
+              "description": "`1` with `campaign_id`: «Sin anuncio identificado» — the ad patients whose payments that campaign holds without naming an ad (a VSL / landing visit, a form, the engine’s campaign credit): the people of its `unidentified_ad` row. Patient-return and `step_collected` only."
+            },
+            "required": false,
+            "description": "`1` with `campaign_id`: «Sin anuncio identificado» — the ad patients whose payments that campaign holds without naming an ad (a VSL / landing visit, a form, the engine’s campaign credit): the people of its `unidentified_ad` row. Patient-return and `step_collected` only.",
+            "name": "no_ad",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "integer",
               "exclusiveMinimum": 0,
               "maximum": 5000,
@@ -509260,9 +509427,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -509958,9 +510126,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -510387,9 +510556,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -510737,9 +510907,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -511102,9 +511273,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -511853,9 +512025,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -512447,9 +512620,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -512774,9 +512948,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -513121,9 +513296,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -513488,9 +513664,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -513847,9 +514024,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -514194,9 +514372,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -514882,9 +515061,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -515317,9 +515497,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -516155,9 +516336,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -516716,9 +516898,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -521370,9 +521553,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",
@@ -521756,9 +521940,10 @@
                             "type": "string",
                             "enum": [
                               "stale",
-                              "failed"
+                              "failed",
+                              "pending"
                             ],
-                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data."
+                            "description": "`stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly."
                           },
                           "cause": {
                             "type": "string",

@@ -49119,8 +49119,34 @@ export interface components {
                 /** @enum {string} */
                 cause: "timeout" | "error";
             }[];
-            /** @description When the totals were read (ISO); they may be up to 15 minutes old. */
+            /** @description The clinic’s marker blocks: `engine_credit` (`stale`, source `atribu`) = its Retorno is final without (all of) the measurement engine’s credit (`cause: timeout` = partial). Absent = none. */
+            blocks?: {
+                /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                part: string;
+                /**
+                 * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                 * @enum {string}
+                 */
+                source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                /**
+                 * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
+                 * @enum {string}
+                 */
+                state: "stale" | "failed" | "pending";
+                /** @enum {string} */
+                cause: "timeout" | "error";
+                /**
+                 * Format: date-time
+                 * @description When the last good value was read; `null` when `failed`.
+                 */
+                last_ok_at: string | null;
+            }[];
+            /** @description When the totals were read (ISO): up to 15 minutes old, or older on a `refreshing` row. */
             read_at: string | null;
+            /** @description The clinic’s last stored answer (as old as `read_at` says), served at once while it is read again. */
+            refreshing?: boolean;
+            /** @description On a refreshing row whose stored answer is an earlier window of the same length (a rolling period read on an earlier day): that window’s last day (YYYY-MM-DD). */
+            refreshing_to?: string;
             /** @description A clinic (healthcare) workspace. Only a clinic carries the clinic-only figures: elsewhere `totals.funnel.confirmed` and `totals.cost_per.confirmed` are `null`, `totals.ghl_steps` is absent and every `step_sources` entry is `none`. `null` = unknown. */
             clinic: boolean | null;
             /** @description Where each clinic step’s count comes from, as the clinic’s Informe says: `software`, `ghl` (its `totals.ghl_steps`) or `none`. `null` without totals. */
@@ -49323,6 +49349,18 @@ export interface components {
             counted: number;
             /** @description How many clinics are still being read: ask again while > 0. */
             pending: number;
+            /** @description How many rows are the clinic’s last stored answer, served at once while it is read again: ask again while > 0. */
+            refreshing: number;
+            /** @description The oldest `read_at` among the refreshing rows; `null` when none. */
+            as_of: string | null;
+            /** @description Rows shown with an earlier window’s figures (`refreshing_to`): never in `totals`, `totals_by_currency` or `counted`. */
+            outside_total: number;
+            /** @description Clinics whose Retorno is still being calculated (the attribution engine’s campaign credit arriving; their `read_gaps` hold `patient_return_engine`): never in `totals`, `totals_by_currency` or `counted`. Ask again. */
+            engine_pending: number;
+            /** @description Of the `counted` clinics, those whose Retorno is final without (all of) the engine’s credit (an `engine_credit` block): in the total, marked. */
+            engine_credit_missing: number;
+            /** @description The earliest `refreshing_to` among the refreshing rows: show the figures as «datos al <day>»; `null` when every refreshing row is this very period. */
+            as_of_to: string | null;
         };
         /** @description The current agency cycle (billing day → today). */
         AdsAgencyCycle: {
@@ -49513,6 +49551,8 @@ export interface components {
                 }[];
             }[];
             pending: number;
+            /** @description When the oldest figures shown were computed (ISO); `null` = none. */
+            as_of: string | null;
         };
         AdsAgencyNote: {
             /** Format: uuid */
@@ -66470,6 +66510,10 @@ export interface components {
              * @enum {boolean}
              */
             unmapped?: true;
+            /** @description «Sin anuncio identificado» (ad-set and ad levels): the patient money of people the campaign brought without naming its ad (a VSL / landing visit, a form, the engine’s campaign credit), one row per campaign, so the rows under a campaign add up to it. No spend, no ratio. */
+            unidentified_ad?: {
+                campaign_external_id: string;
+            };
             /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
@@ -66584,6 +66628,10 @@ export interface components {
              * @enum {boolean}
              */
             unmapped?: true;
+            /** @description «Sin anuncio identificado» (ad-set and ad levels): the patient money of people the campaign brought without naming its ad (a VSL / landing visit, a form, the engine’s campaign credit), one row per campaign, so the rows under a campaign add up to it. No spend, no ratio. */
+            unidentified_ad?: {
+                campaign_external_id: string;
+            };
             /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
@@ -66700,6 +66748,10 @@ export interface components {
              * @enum {boolean}
              */
             unmapped?: true;
+            /** @description «Sin anuncio identificado» (ad-set and ad levels): the patient money of people the campaign brought without naming its ad (a VSL / landing visit, a form, the engine’s campaign credit), one row per campaign, so the rows under a campaign add up to it. No spend, no ratio. */
+            unidentified_ad?: {
+                campaign_external_id: string;
+            };
             /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
@@ -327620,10 +327672,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -327917,10 +327969,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -328138,10 +328190,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -328867,10 +328919,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -329936,10 +329988,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -331441,10 +331493,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -331647,10 +331699,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -331803,6 +331855,8 @@ export interface operations {
                 ad_id?: string;
                 /** @description `1`: the ad patients whose payments no `/ads/campaigns` row of the window holds (no known campaign, or a campaign with no row) — «Anuncios aún sin campaña conocida». Patient-return metrics only. */
                 unplaced?: "1" | "true";
+                /** @description `1` with `campaign_id`: «Sin anuncio identificado» — the ad patients whose payments that campaign holds without naming an ad (a VSL / landing visit, a form, the engine’s campaign credit): the people of its `unidentified_ad` row. Patient-return and `step_collected` only. */
+                no_ad?: "1" | "true";
                 /** @description Rows served (default 1000, max 5000; `step_*` metrics serve at most 200 per page, read further with `offset`). `count` is always the whole population; `truncated` says when `people` stops short. */
                 limit?: number;
                 /** @description An ad set’s PLATFORM id. `step_*` metrics only. */
@@ -331926,10 +331980,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -332464,10 +332518,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -332708,10 +332762,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -332963,10 +333017,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -333232,10 +333286,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -333615,10 +333669,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -333887,10 +333941,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -334124,10 +334178,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -334381,10 +334435,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -334630,10 +334684,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -334867,10 +334921,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -335067,10 +335121,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -335566,10 +335620,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -335822,10 +335876,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -336423,10 +336477,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -336937,10 +336991,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -340381,10 +340435,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
@@ -340712,10 +340766,10 @@ export interface operations {
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
                             /**
-                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
                              * @enum {string}
                              */
-                            state: "stale" | "failed";
+                            state: "stale" | "failed" | "pending";
                             /** @enum {string} */
                             cause: "timeout" | "error";
                             /**
