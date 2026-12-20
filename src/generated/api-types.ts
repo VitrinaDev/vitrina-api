@@ -66487,6 +66487,8 @@ export interface components {
             /** @enum {string} */
             level: "campaign" | "ad_set" | "ad";
             name: string;
+            /** @description Campaign level: `false` when nobody names the campaign (`name` is «Campaña sin nombre»; show `external_id` beside it). */
+            name_known?: boolean;
             /** @description An ad’s ad set / an ad set’s campaign; `null` for a campaign. */
             parent: {
                 external_id: string | null;
@@ -66605,6 +66607,8 @@ export interface components {
             /** @enum {string} */
             level: "campaign" | "ad_set" | "ad";
             name: string;
+            /** @description Campaign level: `false` when nobody names the campaign (`name` is «Campaña sin nombre»; show `external_id` beside it). */
+            name_known?: boolean;
             /** @description An ad’s ad set / an ad set’s campaign; `null` for a campaign. */
             parent: {
                 external_id: string | null;
@@ -66725,6 +66729,8 @@ export interface components {
             /** @enum {string} */
             level: "campaign" | "ad_set" | "ad";
             name: string;
+            /** @description Campaign level: `false` when nobody names the campaign (`name` is «Campaña sin nombre»; show `external_id` beside it). */
+            name_known?: boolean;
             /** @description An ad’s ad set / an ad set’s campaign; `null` for a campaign. */
             parent: {
                 external_id: string | null;
@@ -68203,6 +68209,8 @@ export interface components {
             data: {
                 campaign_id: string;
                 campaign_name: string;
+                /** @description `false` when nobody names the campaign: `campaign_name` is «Campaña sin nombre»; show `campaign_external_id` beside it. */
+                name_known?: boolean;
                 campaign_external_id: string | null;
                 spend: number;
                 /** @description Conversions the attribution engine credits to this campaign over the period, under `model`. Today the engine counts CASH conversions only (payments; `revenue_type = cash`) — a lead, a cita or an accepted plan without a payment is not in it, so a workspace with no payments recorded reads 0 on every row. Not the population of `/ads/overview` `attributed_outcomes` (every kind) nor of `closed_outcome_count`. */

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.106.3",
+    "version": "24.107.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -85222,6 +85222,10 @@
           "name": {
             "type": "string"
           },
+          "name_known": {
+            "type": "boolean",
+            "description": "Campaign level: `false` when nobody names the campaign (`name` is «Campaña sin nombre»; show `external_id` beside it)."
+          },
           "parent": {
             "type": [
               "object",
@@ -85725,6 +85729,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "name_known": {
+            "type": "boolean",
+            "description": "Campaign level: `false` when nobody names the campaign (`name` is «Campaña sin nombre»; show `external_id` beside it)."
           },
           "parent": {
             "type": [
@@ -86236,6 +86244,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "name_known": {
+            "type": "boolean",
+            "description": "Campaign level: `false` when nobody names the campaign (`name` is «Campaña sin nombre»; show `external_id` beside it)."
           },
           "parent": {
             "type": [
@@ -92135,6 +92147,10 @@
                 },
                 "campaign_name": {
                   "type": "string"
+                },
+                "name_known": {
+                  "type": "boolean",
+                  "description": "`false` when nobody names the campaign: `campaign_name` is «Campaña sin nombre»; show `campaign_external_id` beside it."
                 },
                 "campaign_external_id": {
                   "type": [
