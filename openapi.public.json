@@ -17466,7 +17466,12 @@
           "engine_credit_missing": {
             "type": "integer",
             "minimum": 0,
-            "description": "Of the `counted` clinics, those whose Retorno is final without (all of) the engine’s credit (an `engine_credit` block): in the total, marked."
+            "description": "Of the `counted` clinics (the ones in `totals`), those shown with the `engine_credit` mark: read without (all of) the engine’s credit (its walk cut at the cap, or unreadable while the engine had contributed nothing). A clinic whose money is «—» because the engine could not be read is `engine_unreadable`, outside `totals`."
+          },
+          "engine_unreadable": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Clinics whose engine credit is finally missing and have no last good answer (their `read_gaps` hold `patient_return_engine_unreadable` or `_disconnected`): never in `totals` or `counted`; their money is «—» with why. Say how many are left out, never omit them silently."
           },
           "as_of_to": {
             "type": [
@@ -17489,6 +17494,7 @@
           "outside_total",
           "engine_pending",
           "engine_credit_missing",
+          "engine_unreadable",
           "as_of_to"
         ]
       },

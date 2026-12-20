@@ -49357,8 +49357,10 @@ export interface components {
             outside_total: number;
             /** @description Clinics whose Retorno is still being calculated (the attribution engine’s campaign credit arriving; their `read_gaps` hold `patient_return_engine`): never in `totals`, `totals_by_currency` or `counted`. Ask again. */
             engine_pending: number;
-            /** @description Of the `counted` clinics, those whose Retorno is final without (all of) the engine’s credit (an `engine_credit` block): in the total, marked. */
+            /** @description Of the `counted` clinics (the ones in `totals`), those shown with the `engine_credit` mark: read without (all of) the engine’s credit (its walk cut at the cap, or unreadable while the engine had contributed nothing). A clinic whose money is «—» because the engine could not be read is `engine_unreadable`, outside `totals`. */
             engine_credit_missing: number;
+            /** @description Clinics whose engine credit is finally missing and have no last good answer (their `read_gaps` hold `patient_return_engine_unreadable` or `_disconnected`): never in `totals` or `counted`; their money is «—» with why. Say how many are left out, never omit them silently. */
+            engine_unreadable: number;
             /** @description The earliest `refreshing_to` among the refreshing rows: show the figures as «datos al <day>»; `null` when every refreshing row is this very period. */
             as_of_to: string | null;
         };
