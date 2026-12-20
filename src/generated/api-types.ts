@@ -27603,7 +27603,7 @@ export interface paths {
         };
         /**
          * The call reasons this workspace has («Motivos»)
-         * @description Why a call exists, in order, with the result buttons each offers (`results`: key, es-CL word in this workspace’s words, general kind, what it asks; a plain `call` reads «Contestó / No contestó / Volver a contactar… / No quiere», and release 1’s car-sales words where the workspace keeps a car stock) and the group that works it when nobody is named. Every workspace has `call` (a plain call) and `lead_lost`; a clinic also has the reasons its records support (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`). A call Tarea’s own buttons are on the Tarea (`results`); this list draws the «Motivo» filter of «Cerradas». Requires `tasks:read`.
+         * @description Why a call exists, in order, with the result buttons each offers (`results`: key, es-CL word in this workspace’s words, general kind, what it asks; a plain `call` reads «Contestó / No contestó / Volver a contactar… / No quiere», and release 1’s car-sales words where the workspace keeps a car stock) and the group that works it when nobody is named. Every workspace has `call` (a plain call) and `lead_lost`; a clinic also has the reasons its records support (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)). A call Tarea’s own buttons are on the Tarea (`results`); this list draws the «Motivo» filter of «Cerradas». Requires `tasks:read`.
          */
         get: operations["tasks_reasons_list"];
         put?: never;
@@ -61914,10 +61914,10 @@ export interface components {
             /** @description Round r2c: why the call exists («Motivo»): `call` (a plain call), `lead_lost`, or a clinic reason. null on kind `other`. */
             reason: {
                 /**
-                 * @description `call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`).
+                 * @description `call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)).
                  * @enum {string}
                  */
-                key: "call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment";
+                key: "call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment" | "deposit_unpaid";
                 /** @description es-CL; clients translate by `key` and fall back to this for a key they do not know. */
                 word: string;
             } | null;
@@ -61951,7 +61951,7 @@ export interface components {
             closed_by_system: {
                 /** @enum {string} */
                 reason: "expired" | "fact_resolved";
-                /** @description `expired`: `window`, `no_answer_limit` or `not_call_worthy` (lane S6b: an automatic call the release clean-up closed because the person never passed the call rule); `fact_resolved`: the fact (`cita_booked`, `confirmed`, `moot`, `superseded`, `plan_closed`, `paid`, `rescheduled`, `followup_stopped:<reason>`, `left_list`, `list_off`; `deferred`: a «Sin hora» call its daily batch put back before anyone touched it, left out of `closed_by=system`). */
+                /** @description `expired`: `window`, `no_answer_limit` or `not_call_worthy` (lane S6b: an automatic call the release clean-up closed because the person never passed the call rule); `fact_resolved`: the fact (`cita_booked`, `confirmed`, `moot`, `superseded`, `plan_closed`, `paid`, `rescheduled`, `followup_stopped:<reason>`, `left_list`, `list_off`, `replied` (an «Abono sin pagar» call: the person wrote in the conversation); `deferred`: a «Sin hora» call its daily batch put back before anyone touched it, left out of `closed_by=system`). */
                 detail: string | null;
                 /** @description es-CL, ready to read after «Se resolvió sola:» (`fact_resolved`) or «Cerrada sin contacto:» (`expired`), e.g. «agendó una cita», «3 intentos sin respuesta», «pasaron 30 días». */
                 word: string;
@@ -62048,10 +62048,10 @@ export interface components {
         };
         TaskReason: {
             /**
-             * @description `call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`).
+             * @description `call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)).
              * @enum {string}
              */
-            key: "call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment";
+            key: "call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment" | "deposit_unpaid";
             /** @description es-CL; clients translate by `key`. */
             word: string;
             results: {
@@ -213134,6 +213134,7 @@ export interface operations {
                      *         "reminder_lead_minutes": 120,
                      *         "deposit_messages_enabled": true,
                      *         "deposit_reminder_lead_minutes": 120,
+                     *         "deposit_followup_enabled": null,
                      *         "sales_team_id": "cccccccc-0000-4000-8000-000000000001",
                      *         "next_day_cutoff_local": "18:00",
                      *         "next_day_earliest_local": "11:00",
@@ -213292,6 +213293,8 @@ export interface operations {
                     reminder_lead_minutes?: number;
                     deposit_messages_enabled?: boolean;
                     deposit_reminder_lead_minutes?: number;
+                    /** @description Unpaid-deposit follow-up: one WhatsApp question ~25 min after the patient opened the payment link of a live deposit hold and did not pay, and an «Abono sin pagar» call Tarea when the hold expired unpaid and the patient did not write back within a day. null = the platform default. */
+                    deposit_followup_enabled?: boolean | null;
                     /** Format: uuid */
                     sales_team_id?: string | null;
                     next_day_cutoff_local?: string | null;
@@ -213437,6 +213440,7 @@ export interface operations {
                      *         "reminder_lead_minutes": 120,
                      *         "deposit_messages_enabled": true,
                      *         "deposit_reminder_lead_minutes": 120,
+                     *         "deposit_followup_enabled": null,
                      *         "sales_team_id": "cccccccc-0000-4000-8000-000000000001",
                      *         "next_day_cutoff_local": "18:00",
                      *         "next_day_earliest_local": "11:00",
@@ -283051,7 +283055,7 @@ export interface operations {
                 /** @description Release 2: only Tareas about this visit (its owner notices). */
                 appointment_id?: string;
                 /** @description Round r2c: only calls with one of these «Motivos» (repeatable: `reason=a&reason=b`). */
-                reason?: ("call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment")[];
+                reason?: ("call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment" | "deposit_unpaid")[];
                 /** @description Round r2c: only Tareas of this group (taken or not). */
                 group?: "team" | "reception" | "management" | "cashier";
                 /** @description Round r2c: `true` = only the group Tareas nobody took yet (`responsible.user_id` null). */
