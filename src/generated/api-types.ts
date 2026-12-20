@@ -10188,7 +10188,7 @@ export interface paths {
         };
         /**
          * The agency’s «Señales a Meta»: what each clinic sends, grouped by type
-         * @description . The clinics of `GET /me/ads-portfolio/clinics` (ACTIVE agency seats granting `ads:read`; healthcare workspaces only, any other is never listed). Per clinic: «n de 8» (steps with a live Atribu rule and events Meta accepted over the last four complete weeks), its WhatsApp lead event (`whatsapp.has_dataset` false = «Sin dataset de WhatsApp»; `lead_step` and `lead_since`; `recommendation` to move it one step lower when one WhatsApp ad set had at least 50 of that step a week for 2 complete weeks — never automatic, those ad sets relearn from that day), who approved the funnel-step template and from when (`approval`), a scheduled apply, and the guards that would refuse it. Clinics with the same steps sent and the same steps the template would add form one group (`groups`, largest first), so the screen says the shared sentence once. A daily precompute per clinic (Atribu read off the request path); yesterday’s is served while refilled; `pending` > 0 = ask again. Needs `my_clinics:read`.
+         * @description . The clinics of `GET /me/ads-portfolio/clinics` (ACTIVE agency seats granting `ads:read`; healthcare workspaces only, any other is never listed). Per clinic: «n de 8» (steps with a live attribution-engine rule and events Meta accepted over the last four complete weeks), its WhatsApp lead event (`whatsapp.has_dataset` false = «Sin dataset de WhatsApp»; `lead_step` and `lead_since`; `recommendation` to move it one step lower when one WhatsApp ad set had at least 50 of that step a week for 2 complete weeks — never automatic, those ad sets relearn from that day), who approved the funnel-step template and from when (`approval`), a scheduled apply, and the guards that would refuse it. Clinics with the same steps sent and the same steps the template would add form one group (`groups`, largest first), so the screen says the shared sentence once. A daily precompute per clinic (the attribution engine read off the request path); yesterday’s is served while refilled; `pending` > 0 = ask again. Needs `my_clinics:read`.
          */
         get: operations["me_ads_portfolio_signals_list"];
         put?: never;
@@ -10254,7 +10254,7 @@ export interface paths {
         put?: never;
         /**
          * Ask the agency: a new creative, more budget, a pause, a step for Meta, or free text
-         * @description . Asking never writes to Meta or Atribu: it stores the request and tells the agency (a bell notice to its seats). Each kind names its object: `new_creative` an ad or an ad set; `pause_ad` an ad, an ad set or a campaign; `resume_ad` an ad; `fix_url_tags` nothing; `more_budget` an ad set or a campaign; `activate_step` a funnel step the workspace’s export matrix can send (else 400 `step_not_activatable`); `free_text` a message. The same open request asked again (kind, object, step) returns the first one with `created: false` (200); a new one is 201. 409 `no_agency` when the workspace has no agency; 403 `agency_seat_cannot_request` from the agency’s own seat. Needs `ads:write` and Vitrina Ads.
+         * @description . Asking never writes to Meta or the attribution engine: it stores the request and tells the agency (a bell notice to its seats). Each kind names its object: `new_creative` an ad or an ad set; `pause_ad` an ad, an ad set or a campaign; `resume_ad` an ad; `fix_url_tags` nothing; `more_budget` an ad set or a campaign; `activate_step` a funnel step the workspace’s export matrix can send (else 400 `step_not_activatable`); `free_text` a message. The same open request asked again (kind, object, step) returns the first one with `created: false` (200); a new one is 201. 409 `no_agency` when the workspace has no agency; 403 `agency_seat_cannot_request` from the agency’s own seat. Needs `ads:write` and Vitrina Ads.
          */
         post: operations["ads_requests_create"];
         delete?: never;
@@ -10334,7 +10334,7 @@ export interface paths {
         put?: never;
         /**
          * Apply a clinic’s request
-         * @description . → `applied`. For `activate_step` this ensures the Atribu export rule for that step on the clinic’s profile (Atribu’s rule-ensure door, never editing an existing rule, starting now so nothing older is sent); `apply_result` says what Atribu answered. 409 `sales_not_enabled` (the clinic’s link has linked sales off in Atribu), `profile_refused`, `declined_by_profile_owner` or `step_not_activatable`: nothing is written in Atribu, the request stays open (`received`) and `apply_result` says `blocked` with the reason, so the inbox shows it; applying again once Atribu allows it works. A creative, budget or pause request is only marked: the agency acts in Meta itself; Vitrina writes nothing to Meta. `free_text` is answered, not applied (409 `free_text_is_answered`); an already resolved request is 409 `already_resolved`. The person who asked gets a bell notice. Needs the coarse `my_clinics:*` door (every built-in role holds it); the data gate is per clinic: the caller must hold an ACTIVE agency seat (`agency` role) in the request’s clinic with `ads:read` (read, receive) or `ads:write` (apply, answer), read at request time with no cache. A request of any other clinic, a withdrawn one, or one still inside its 8 s withdrawal window answers 404. A personal token or connected app acts only on the workspace it is bound to; an API key is refused.
+         * @description . → `applied`. For `activate_step` this ensures the attribution engine’s export rule for that step on the clinic’s profile (the engine’s rule-ensure door, never editing an existing rule, starting now so nothing older is sent); `apply_result` says what the engine answered. 409 `sales_not_enabled` (the clinic’s link has linked sales off in the attribution engine), `profile_refused`, `declined_by_profile_owner` or `step_not_activatable`: nothing is written in the engine, the request stays open (`received`) and `apply_result` says `blocked` with the reason, so the inbox shows it; applying again once the engine allows it works. A creative, budget or pause request is only marked: the agency acts in Meta itself; Vitrina writes nothing to Meta. `free_text` is answered, not applied (409 `free_text_is_answered`); an already resolved request is 409 `already_resolved`. The person who asked gets a bell notice. Needs the coarse `my_clinics:*` door (every built-in role holds it); the data gate is per clinic: the caller must hold an ACTIVE agency seat (`agency` role) in the request’s clinic with `ads:read` (read, receive) or `ads:write` (apply, answer), read at request time with no cache. A request of any other clinic, a withdrawn one, or one still inside its 8 s withdrawal window answers 404. A personal token or connected app acts only on the workspace it is bound to; an API key is refused.
          */
         post: operations["me_ads_request_apply_create"];
         delete?: never;
@@ -31774,9 +31774,9 @@ export interface paths {
         };
         /**
          * The ad drawer: one ad’s action, funnel against your average, contacts per week, campaign type and people
-         * @description Everything about ONE ad for the period and the table’s filters, in one read: the creative; the row’s verdict and its ONE action for the caller’s seat (a clinic seat gets a request to the agency, never a Meta write; a budget action targets the campaign or the ad set where Meta holds the budget, never the ad); Invertido, Cobrado, Por cobrar and Retorno; the funnel in the vertical family’s steps, each count the ad’s `GET /ads/report?steps=1&level=ad` row count, each rate its `rate_of` with the workspace average; contacts per week with each week’s dates, and the «se está agotando» comment when the row’s verdict says so; the campaign type of its ad set and the steps that are its lead today (Atribu’s signals); «Personas que trajo»: those who need work first (presupuesto por decidir, no asistió, cita por venir), then a payer, with the total (open the full list with `GET /ads/people?metric=step_contacts&ad_id=`); and what the ad sells. People follow the identity gate of `GET /ads/people`. Read only.
+         * @description Everything about ONE ad for the period and the table’s filters, in one read: the creative; the row’s verdict and its ONE action for the caller’s seat (a clinic seat gets a request to the agency, never a Meta write; a budget action targets the campaign or the ad set where Meta holds the budget, never the ad); Invertido, Cobrado, Por cobrar and Retorno; the funnel in the vertical family’s steps, each count the ad’s `GET /ads/report?steps=1&level=ad` row count, each rate its `rate_of` with the workspace average; contacts per week with each week’s dates, and the «se está agotando» comment when the row’s verdict says so; the campaign type of its ad set and the steps that are its lead today (the attribution engine’s signals); «Personas que trajo»: those who need work first (presupuesto por decidir, no asistió, cita por venir), then a payer, with the total (open the full list with `GET /ads/people?metric=step_contacts&ad_id=`); and what the ad sells. People follow the identity gate of `GET /ads/people`. Read only.
          */
-        get: operations["ads_ad_detail_get"];
+        get: operations["ads_ad_detail_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -31902,7 +31902,7 @@ export interface paths {
         };
         /**
          * How fresh each source of the Ads screens is
-         * @description The Ads sources line: for the inbox, the clinic software (Dentalink / Medilink sync, or GoHighLevel for a clinic without clinic software) and Meta's delivery sync through Atribu, when each last synced and whether it is behind. A light read, kept 60 s. A source the workspace does not have is absent, never `null`.
+         * @description The Ads sources line: for the inbox, the clinic software (Dentalink / Medilink sync, or GoHighLevel for a clinic without clinic software) and Meta's delivery sync through the attribution engine, when each last synced and whether it is behind. A light read, kept 60 s. A source the workspace does not have is absent, never `null`.
          */
         get: operations["ads_sources_list"];
         put?: never;
@@ -32990,7 +32990,7 @@ export interface paths {
          * What changed in the ad account: budgets, pauses and new ads
          * @description «Lo que cambió tu agencia en tus anuncios». Every budget or spend-cap change, status change (paused, activated, archived, deleted) and new campaign, ad set or ad made in the workspace’s Meta ad accounts in the window, newest first, each with the object it touched, the old and new value where Meta states them, and **who** made it by one rule: a person holding the agency’s partner seat → the agency’s name; a change Vitrina made (its own Meta app, by app id, or an Ads action it executed on the same object) → «Vitrina»; otherwise the name Meta shows. `months` is the count per month of exactly the listed changes, for the dots under the monthly chart.
          *
-         *     **Read-only.** Atribu’s stored copy of each account’s activity log (read every 6 hours; no request reaches Meta), so nothing here can change a Meta account. Meta’s person and app ids and the agency’s internal notes are never returned. `state` says when the list is unknown rather than empty (`not_read_yet`, `unavailable`). A window of at most 366 days. With `sample=1` answers an example.
+         *     **Read-only.** The attribution engine’s stored copy of each account’s activity log (read every 6 hours; no request reaches Meta), so nothing here can change a Meta account. Meta’s person and app ids and the agency’s internal notes are never returned. `state` says when the list is unknown rather than empty (`not_read_yet`, `unavailable`). A window of at most 366 days. With `sample=1` answers an example.
          */
         get: operations["ads_changes_list"];
         put?: never;
@@ -45531,12 +45531,12 @@ export interface components {
                 /** @description The day of the month the agency bills from (1–28): the Informe offers a «Ciclo de la agencia» period from it. Absent/`null` = none. */
                 agency_billing_day?: number | null;
                 /**
-                 * @description The clinic's specialty for «Clínicas como la tuya» (`GET /ads/benchmark`); absent/`null` = not compared.
+                 * @description The clinic's specialty for its benchmark against similar clinics (`GET /ads/benchmark`); absent/`null` = not compared.
                  * @enum {string|null}
                  */
                 benchmark_specialty?: "dental" | "estetica" | "kinesiologia" | "otra" | null;
                 /**
-                 * @description The clinic's city size for «Clínicas como la tuya»; absent/`null` = derived from the comuna of its branch (`GET /ads/benchmark` states which).
+                 * @description The clinic's city size for its benchmark against similar clinics; absent/`null` = derived from the comuna of its branch (`GET /ads/benchmark` states which).
                  * @enum {string|null}
                  */
                 benchmark_city_size?: "large" | "medium" | "small" | null;
@@ -45673,7 +45673,7 @@ export interface components {
                 /** @description The catalogue models this list prices (exact model names). Empty or absent = a list with no model. */
                 models?: string[];
             }[] | null;
-            /** @description Vitrina Ads workspace choices. `tag_choice`: how the «Instalar el tag» step was answered — `site` (the tag goes on the workspace's website, pasted or through Google Tag Manager) or `no_site` (no website; step skipped on purpose); `null` clears it. `goal`: the monthly goal the Ads hero measures pace against (`{kind, target, period:'month'}`; `null` clears it — `PUT /ads/goal` is the dedicated door). `dismissed_actions`: `{ [action id]: until ISO }` merged onto the stored map (`null` removes an id; expired entries are pruned). `specialty_map`: which specialty (and professionals, entry-visit length and price) each campaign / ad set / ad books — the agenda-capacity check behind «Pausar» / «Subir» reads it before the name match; replaces the stored list whole (`null` clears it). `agency_billing_day`: the day of the month the workspace's agency bills from (1–28), which gives the Informe its «Ciclo de la agencia» period (from that day to the day before, a month later); `null` clears it. `agency_executive`: who at the agency runs the clinic's account (a name, the agency's «Ejecutivo» filter); `null` clears it. `agency_meeting`: the agency's weekly meeting with the clinic (`{weekday: 1–7, lunes = 1, time: 'HH:MM'}`, Santiago); `null` clears it. `linked_profile_money`: for a clinic linked to its agency's attribution profile whose clinic software is mirrored (Dentalink or Medilink), `true` reports its payments and accepted plans into the agency's profile; only payments received from the release day on and mirrored after it was switched on may reach the agency's Meta rules (the server stamps `linked_profile_money_since`), accepted plans and older payments are counted in the attribution engine only. Off by default; `false` switches it off. `benchmark_specialty` / `benchmark_city_size`: the clinic's specialty (`dental`, `estetica`, `kinesiologia`, `otra`) and city size (`large` = Gran Santiago, Gran Valparaíso, Gran Concepción; `medium` = comunas of 100.000+ inhabitants; `small` = the rest) that place it in «Clínicas como la tuya» (`GET /ads/benchmark`); healthcare workspaces only. A size never set is derived from the comuna of its branch; `null` clears either. Changing one drops the clinic's stored comparison until the next weekly run. Merged into the stored `ads` object; the server stamps `tag_choice_at` / `goal_at` / `goal_by` on every write, and `GET /tenant/settings` returns them under `ads`. */
+            /** @description Vitrina Ads workspace choices. `tag_choice`: how the «Instalar el tag» step was answered — `site` (the tag goes on the workspace's website, pasted or through Google Tag Manager) or `no_site` (no website; step skipped on purpose); `null` clears it. `goal`: the monthly goal the Ads hero measures pace against (`{kind, target, period:'month'}`; `null` clears it — `PUT /ads/goal` is the dedicated door). `dismissed_actions`: `{ [action id]: until ISO }` merged onto the stored map (`null` removes an id; expired entries are pruned). `specialty_map`: which specialty (and professionals, entry-visit length and price) each campaign / ad set / ad books — the agenda-capacity check behind «Pausar» / «Subir» reads it before the name match; replaces the stored list whole (`null` clears it). `agency_billing_day`: the day of the month the workspace's agency bills from (1–28), which gives the Informe its «Ciclo de la agencia» period (from that day to the day before, a month later); `null` clears it. `agency_executive`: who at the agency runs the clinic's account (a name, the agency's «Ejecutivo» filter); `null` clears it. `agency_meeting`: the agency's weekly meeting with the clinic (`{weekday: 1–7, lunes = 1, time: 'HH:MM'}`, Santiago); `null` clears it. `linked_profile_money`: for a clinic linked to its agency's attribution profile whose clinic software is mirrored (Dentalink or Medilink), `true` reports its payments and accepted plans into the agency's profile; only payments received from the release day on and mirrored after it was switched on may reach the agency's Meta rules (the server stamps `linked_profile_money_since`), accepted plans and older payments are counted in the attribution engine only. Off by default; `false` switches it off. `benchmark_specialty` / `benchmark_city_size`: the clinic's specialty (`dental`, `estetica`, `kinesiologia`, `otra`) and city size (`large` = Gran Santiago, Gran Valparaíso, Gran Concepción; `medium` = comunas of 100.000+ inhabitants; `small` = the rest) that place it in its benchmark against similar clinics (`GET /ads/benchmark`); healthcare workspaces only. A size never set is derived from the comuna of its branch; `null` clears either. Changing one drops the clinic's stored comparison until the next weekly run. Merged into the stored `ads` object; the server stamps `tag_choice_at` / `goal_at` / `goal_by` on every write, and `GET /tenant/settings` returns them under `ads`. */
             ads?: {
                 /** @enum {string|null} */
                 tag_choice?: "site" | "no_site" | null;
@@ -49669,7 +49669,7 @@ export interface components {
             resolved_by_name: string | null;
             reply: string | null;
             apply_result: {
-                /** @description What Atribu’s rule ensure answered for a step: `created`, `exists`, `event_taken`; `sandbox` on a demo workspace (nothing called). `blocked` while Atribu refuses it (the request stays open as `received`): `reason` is `sales_not_enabled` (the clinic’s link has linked sales off in Atribu: «Atribu aún no tiene habilitadas las ventas para esta clínica»), `profile_refused`, `declined_by_profile_owner` or `step_not_activatable`, with `at`. */
+                /** @description What the attribution engine’s rule ensure answered for a step: `created`, `exists`, `event_taken`; `sandbox` on a demo workspace (nothing called). `blocked` while the engine refuses it (the request stays open as `received`): `reason` is `sales_not_enabled` (the clinic’s link has linked sales off in the attribution engine), `profile_refused`, `declined_by_profile_owner` or `step_not_activatable`, with `at`. */
                 result: string;
                 rule_id: string | null;
             } | null;
@@ -70368,7 +70368,7 @@ export interface components {
             /** @description A composite key to key a list by — not a resource id. */
             key: string;
             /**
-             * @description Atribu’s grouping of Meta’s activity type.
+             * @description The attribution engine’s grouping of Meta’s activity type.
              * @enum {string}
              */
             kind: "budget" | "status" | "created";
@@ -153135,6 +153135,274 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "week": "2026-12-15",
+                     *         "executives": [
+                     *           "Ejecutiva de la agencia"
+                     *         ],
+                     *         "executive": null,
+                     *         "clinics": [
+                     *           {
+                     *             "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *             "name": "Clínica Dental Ejemplo",
+                     *             "slug": "clinica-dental-ejemplo",
+                     *             "logo_url": null,
+                     *             "state": "measured",
+                     *             "executive": "Ejecutiva de la agencia",
+                     *             "meeting": {
+                     *               "weekday": 2,
+                     *               "time": "10:00"
+                     *             },
+                     *             "fee": {
+                     *               "monthly": 450000,
+                     *               "currency": "CLP"
+                     *             },
+                     *             "source": "software",
+                     *             "money_kind": "cobrado",
+                     *             "current": {
+                     *               "window": {
+                     *                 "from": "2026-12-05",
+                     *                 "to": "2026-12-19"
+                     *               },
+                     *               "family": "healthcare",
+                     *               "currency": {
+                     *                 "spend": "CLP",
+                     *                 "cash": "CLP"
+                     *               },
+                     *               "ratios_unavailable": null,
+                     *               "source": "software",
+                     *               "spend": 640000,
+                     *               "contacts": 212,
+                     *               "qualified": 96,
+                     *               "booked": 41,
+                     *               "confirmed": 33,
+                     *               "attended": 28,
+                     *               "quote_accepted": 11,
+                     *               "treatment_started": 9,
+                     *               "paid": 9,
+                     *               "cobrado": 2150000,
+                     *               "declarado": null,
+                     *               "retorno": 3.36,
+                     *               "retorno_unavailable": null,
+                     *               "cash": null,
+                     *               "cost_per_contact": 3019,
+                     *               "cost_per_booking": 15610,
+                     *               "outcome_coverage": 0.82,
+                     *               "to_call": 6
+                     *             },
+                     *             "previous": {
+                     *               "window": {
+                     *                 "from": "2026-11-05",
+                     *                 "to": "2026-11-19"
+                     *               },
+                     *               "family": "healthcare",
+                     *               "currency": {
+                     *                 "spend": "CLP",
+                     *                 "cash": "CLP"
+                     *               },
+                     *               "ratios_unavailable": null,
+                     *               "source": "software",
+                     *               "spend": 610000,
+                     *               "contacts": 190,
+                     *               "qualified": 96,
+                     *               "booked": 35,
+                     *               "confirmed": 33,
+                     *               "attended": 28,
+                     *               "quote_accepted": 11,
+                     *               "treatment_started": 9,
+                     *               "paid": 9,
+                     *               "cobrado": 1720000,
+                     *               "declarado": null,
+                     *               "retorno": 2.82,
+                     *               "retorno_unavailable": null,
+                     *               "cash": null,
+                     *               "cost_per_contact": 3211,
+                     *               "cost_per_booking": 17429,
+                     *               "outcome_coverage": 0.82,
+                     *               "to_call": 6
+                     *             },
+                     *             "change": {
+                     *               "retorno": 0.54,
+                     *               "contacts": 22,
+                     *               "cost_per_contact": -192,
+                     *               "cost_per_booking": -1819
+                     *             },
+                     *             "attention": [],
+                     *             "ads": {
+                     *               "level": "ad",
+                     *               "best": {
+                     *                 "external_id": "120210000000000001",
+                     *                 "name": "Implantes · video testimonio",
+                     *                 "spend": 210000,
+                     *                 "booked": 18,
+                     *                 "retorno": 4.9,
+                     *                 "cost_per_booking": 11667
+                     *               },
+                     *               "weakest": {
+                     *                 "external_id": "120210000000000002",
+                     *                 "name": "Blanqueamiento · carrusel",
+                     *                 "spend": 95000,
+                     *                 "booked": 2,
+                     *                 "retorno": 0.6,
+                     *                 "cost_per_booking": 47500
+                     *               }
+                     *             },
+                     *             "computed_at": "2026-12-15T07:00:00.000Z"
+                     *           }
+                     *         ],
+                     *         "tables": {
+                     *           "software": [
+                     *             {
+                     *               "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *               "name": "Clínica Dental Ejemplo",
+                     *               "slug": "clinica-dental-ejemplo",
+                     *               "logo_url": null,
+                     *               "state": "measured",
+                     *               "executive": "Ejecutiva de la agencia",
+                     *               "meeting": {
+                     *                 "weekday": 2,
+                     *                 "time": "10:00"
+                     *               },
+                     *               "fee": {
+                     *                 "monthly": 450000,
+                     *                 "currency": "CLP"
+                     *               },
+                     *               "source": "software",
+                     *               "money_kind": "cobrado",
+                     *               "current": {
+                     *                 "window": {
+                     *                   "from": "2026-12-05",
+                     *                   "to": "2026-12-19"
+                     *                 },
+                     *                 "family": "healthcare",
+                     *                 "currency": {
+                     *                   "spend": "CLP",
+                     *                   "cash": "CLP"
+                     *                 },
+                     *                 "ratios_unavailable": null,
+                     *                 "source": "software",
+                     *                 "spend": 640000,
+                     *                 "contacts": 212,
+                     *                 "qualified": 96,
+                     *                 "booked": 41,
+                     *                 "confirmed": 33,
+                     *                 "attended": 28,
+                     *                 "quote_accepted": 11,
+                     *                 "treatment_started": 9,
+                     *                 "paid": 9,
+                     *                 "cobrado": 2150000,
+                     *                 "declarado": null,
+                     *                 "retorno": 3.36,
+                     *                 "retorno_unavailable": null,
+                     *                 "cash": null,
+                     *                 "cost_per_contact": 3019,
+                     *                 "cost_per_booking": 15610,
+                     *                 "outcome_coverage": 0.82,
+                     *                 "to_call": 6
+                     *               },
+                     *               "previous": {
+                     *                 "window": {
+                     *                   "from": "2026-11-05",
+                     *                   "to": "2026-11-19"
+                     *                 },
+                     *                 "family": "healthcare",
+                     *                 "currency": {
+                     *                   "spend": "CLP",
+                     *                   "cash": "CLP"
+                     *                 },
+                     *                 "ratios_unavailable": null,
+                     *                 "source": "software",
+                     *                 "spend": 610000,
+                     *                 "contacts": 190,
+                     *                 "qualified": 96,
+                     *                 "booked": 35,
+                     *                 "confirmed": 33,
+                     *                 "attended": 28,
+                     *                 "quote_accepted": 11,
+                     *                 "treatment_started": 9,
+                     *                 "paid": 9,
+                     *                 "cobrado": 1720000,
+                     *                 "declarado": null,
+                     *                 "retorno": 2.82,
+                     *                 "retorno_unavailable": null,
+                     *                 "cash": null,
+                     *                 "cost_per_contact": 3211,
+                     *                 "cost_per_booking": 17429,
+                     *                 "outcome_coverage": 0.82,
+                     *                 "to_call": 6
+                     *               },
+                     *               "change": {
+                     *                 "retorno": 0.54,
+                     *                 "contacts": 22,
+                     *                 "cost_per_contact": -192,
+                     *                 "cost_per_booking": -1819
+                     *               },
+                     *               "attention": [],
+                     *               "ads": {
+                     *                 "level": "ad",
+                     *                 "best": {
+                     *                   "external_id": "120210000000000001",
+                     *                   "name": "Implantes · video testimonio",
+                     *                   "spend": 210000,
+                     *                   "booked": 18,
+                     *                   "retorno": 4.9,
+                     *                   "cost_per_booking": 11667
+                     *                 },
+                     *                 "weakest": {
+                     *                   "external_id": "120210000000000002",
+                     *                   "name": "Blanqueamiento · carrusel",
+                     *                   "spend": 95000,
+                     *                   "booked": 2,
+                     *                   "retorno": 0.6,
+                     *                   "cost_per_booking": 47500
+                     *                 }
+                     *               },
+                     *               "computed_at": "2026-12-15T07:00:00.000Z"
+                     *             }
+                     *           ],
+                     *           "ghl": [],
+                     *           "other": []
+                     *         },
+                     *         "totals_by_currency": [
+                     *           {
+                     *             "currency": "CLP",
+                     *             "spend": {
+                     *               "amount": 640000,
+                     *               "clinics": 1
+                     *             },
+                     *             "cobrado": {
+                     *               "amount": 2150000,
+                     *               "clinics": 1
+                     *             },
+                     *             "declarado": null,
+                     *             "cash": null
+                     *           }
+                     *         ],
+                     *         "unplaced_spend": 0,
+                     *         "attention": [
+                     *           {
+                     *             "key": "low_qualified",
+                     *             "count": 1,
+                     *             "clinics": [
+                     *               {
+                     *                 "tenant_id": "2b9f4e71-8c3d-4a6f-b0e2-5d7a1c3e8f42",
+                     *                 "name": "Clínica Estética Ejemplo",
+                     *                 "figure": {
+                     *                   "kind": "low_qualified",
+                     *                   "share": 0.18,
+                     *                   "qualified": 14,
+                     *                   "contacts": 78
+                     *                 }
+                     *               }
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "pending": 0
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["AdsAgencyClinics"];
                     };
@@ -153205,6 +153473,86 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "week": "2026-12-15",
+                     *         "meetings": [
+                     *           {
+                     *             "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *             "name": "Clínica Dental Ejemplo",
+                     *             "slug": "clinica-dental-ejemplo",
+                     *             "logo_url": null,
+                     *             "date": "2026-12-16",
+                     *             "time": "10:00",
+                     *             "executive": "Ejecutiva de la agencia",
+                     *             "state": "measured",
+                     *             "shape": "card",
+                     *             "raise": [
+                     *               "notes"
+                     *             ],
+                     *             "figures": {
+                     *               "spend": 640000,
+                     *               "contacts": 212,
+                     *               "booked": 41,
+                     *               "retorno": 3.36,
+                     *               "retorno_kind": "cobrado"
+                     *             },
+                     *             "currency": {
+                     *               "spend": "CLP",
+                     *               "cash": "CLP"
+                     *             },
+                     *             "retorno_unavailable": null,
+                     *             "moved": {
+                     *               "key": "booked",
+                     *               "label": "Agendaron",
+                     *               "from": 0.18,
+                     *               "to": 0.19,
+                     *               "points": 1
+                     *             },
+                     *             "fell": [],
+                     *             "attention": [],
+                     *             "ads": {
+                     *               "level": "ad",
+                     *               "best": {
+                     *                 "external_id": "120210000000000001",
+                     *                 "name": "Implantes · video testimonio",
+                     *                 "spend": 210000,
+                     *                 "booked": 18,
+                     *                 "retorno": 4.9,
+                     *                 "cost_per_booking": 11667
+                     *               },
+                     *               "weakest": {
+                     *                 "external_id": "120210000000000002",
+                     *                 "name": "Blanqueamiento · carrusel",
+                     *                 "spend": 95000,
+                     *                 "booked": 2,
+                     *                 "retorno": 0.6,
+                     *                 "cost_per_booking": 47500
+                     *               }
+                     *             },
+                     *             "to_call": 6,
+                     *             "notes": [
+                     *               {
+                     *                 "id": "c3f1a7e2-9b4d-4e6a-8f20-1a5c7e9b3d64",
+                     *                 "body": "Preguntar por la promo de enero antes de subir presupuesto.",
+                     *                 "author_user_id": "4f2d8b63-1e9a-4c7f-a3d0-6b8e2f4c1a95",
+                     *                 "created_at": "2026-12-16T18:30:00.000Z"
+                     *               }
+                     *             ],
+                     *             "summary_draft": "Clínica Dental Ejemplo · del 5 al 19 de diciembre: 212 contactos, 41 agendaron, Retorno 3,4.",
+                     *             "last_summary_sent": null
+                     *           }
+                     *         ],
+                     *         "banner": {
+                     *           "meetings": 1,
+                     *           "to_raise": 1,
+                     *           "retorno_under_one": 0
+                     *         },
+                     *         "pending": 0
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["AdsAgencyMeetings"];
                     };
@@ -153271,6 +153619,11 @@ export interface operations {
         };
         requestBody?: {
             content: {
+                /**
+                 * @example {
+                 *       "body": "Preguntar por la promo de enero antes de subir presupuesto."
+                 *     }
+                 */
                 "application/json": {
                     /** @description The note, as typed (1 to 2000 characters). */
                     body: string;
@@ -153284,6 +153637,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "c3f1a7e2-9b4d-4e6a-8f20-1a5c7e9b3d64",
+                     *         "body": "Preguntar por la promo de enero antes de subir presupuesto.",
+                     *         "author_user_id": "4f2d8b63-1e9a-4c7f-a3d0-6b8e2f4c1a95",
+                     *         "created_at": "2026-12-16T18:30:00.000Z"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["AdsAgencyNote"];
                     };
@@ -153434,6 +153797,11 @@ export interface operations {
         };
         requestBody?: {
             content: {
+                /**
+                 * @example {
+                 *       "text": "Clínica Dental Ejemplo · del 5 al 19 de diciembre: 212 contactos, 41 agendaron, Retorno 3,4."
+                 *     }
+                 */
                 "application/json": {
                     /** @description The owner summary as edited: sent exactly as given. */
                     text: string;
@@ -153447,6 +153815,14 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "recipients": 2,
+                     *         "sent_at": "2026-12-16T11:05:00.000Z"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             /** @description Owners it was sent to; 0 = the clinic has no owner with an email (nothing sent). */
@@ -153527,6 +153903,71 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "rule": {
+                     *           "min_per_week_in_one_ad_set": 10,
+                     *           "consecutive_weeks": 3,
+                     *           "automatic": false
+                     *         },
+                     *         "window": {
+                     *           "from": "2026-11-16",
+                     *           "to": "2026-12-13"
+                     *         },
+                     *         "groups": [
+                     *           {
+                     *             "key": "contact,qualified,booked",
+                     *             "sent_steps": [
+                     *               "contact",
+                     *               "qualified",
+                     *               "booked"
+                     *             ],
+                     *             "addable_steps": [
+                     *               "attended",
+                     *               "paid"
+                     *             ],
+                     *             "clinics": [
+                     *               {
+                     *                 "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *                 "name": "Clínica Dental Ejemplo",
+                     *                 "slug": "clinica-dental-ejemplo",
+                     *                 "logo_url": null,
+                     *                 "state": "measured",
+                     *                 "sent_count": 3,
+                     *                 "total_steps": 8,
+                     *                 "sent_steps": [
+                     *                   "contact",
+                     *                   "qualified",
+                     *                   "booked"
+                     *                 ],
+                     *                 "addable_steps": [
+                     *                   "attended",
+                     *                   "paid"
+                     *                 ],
+                     *                 "whatsapp": {
+                     *                   "has_dataset": true,
+                     *                   "lead_step": "contact",
+                     *                   "lead_since": "2026-10-01",
+                     *                   "recommendation": {
+                     *                     "step": "booked",
+                     *                     "per_week": 14,
+                     *                     "weeks": 4,
+                     *                     "ad_set_name": "Implantes · WhatsApp"
+                     *                   }
+                     *                 },
+                     *                 "approval": null,
+                     *                 "refusals": [],
+                     *                 "step_refusals": []
+                     *               }
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "others": [],
+                     *         "pending": 0
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             rule: {
@@ -153595,7 +154036,7 @@ export interface operations {
                                         applied_at: string;
                                         version: number;
                                     } | null;
-                                    /** @description Why Atribu would refuse the template today (its guard, «Un solo remitente por paso»). Empty = it can apply. Nothing is ever archived: a step both the agency and Vitrina send names the agency’s rule so the agency resolves it. */
+                                    /** @description Why the attribution engine would refuse the template today (its guard, «Un solo remitente por paso»). Empty = it can apply. Nothing is ever archived: a step both the agency and Vitrina send names the agency’s rule so the agency resolves it. */
                                     refusals: {
                                         guard: string;
                                         message: string;
@@ -153670,7 +154111,7 @@ export interface operations {
                                     applied_at: string;
                                     version: number;
                                 } | null;
-                                /** @description Why Atribu would refuse the template today (its guard, «Un solo remitente por paso»). Empty = it can apply. Nothing is ever archived: a step both the agency and Vitrina send names the agency’s rule so the agency resolves it. */
+                                /** @description Why the attribution engine would refuse the template today (its guard, «Un solo remitente por paso»). Empty = it can apply. Nothing is ever archived: a step both the agency and Vitrina send names the agency’s rule so the agency resolves it. */
                                 refusals: {
                                     guard: string;
                                     message: string;
@@ -153927,6 +154368,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "available": true,
+                     *         "metrics": [
+                     *           {
+                     *             "metric": "cost_per_patient",
+                     *             "currency": "CLP",
+                     *             "clinics_compared": 5,
+                     *             "portfolio_median": 131000,
+                     *             "benchmark_median": 152353,
+                     *             "better_when": "lower",
+                     *             "standing": "better"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         /** @description «Tu cartera frente a clínicas parecidas»: the portfolio’s median against the benchmark. */
                         data: {
@@ -154014,6 +154473,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "agency": {
+                     *           "name": "Agencia Ejemplo"
+                     *         },
+                     *         "requests": [
+                     *           {
+                     *             "id": "5e8a2c91-4b7d-4f3a-8c16-9d0e2f4a6b73",
+                     *             "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *             "kind": "fix_url_tags",
+                     *             "object_level": null,
+                     *             "object_id": null,
+                     *             "object_name": null,
+                     *             "step": null,
+                     *             "verdict": null,
+                     *             "message": null,
+                     *             "status": "received",
+                     *             "requested_by": "9a4e6c12-7f3b-4d8a-b1e5-3c6f8a0d2e57",
+                     *             "requested_by_name": "Dueña de la clínica",
+                     *             "created_at": "2026-12-18T14:02:11.000Z",
+                     *             "received_at": "2026-12-18T15:20:40.000Z",
+                     *             "received_by": "4f2d8b63-1e9a-4c7f-a3d0-6b8e2f4c1a95",
+                     *             "received_by_name": "Ejecutiva de la agencia",
+                     *             "resolved_at": null,
+                     *             "resolved_by": null,
+                     *             "resolved_by_name": null,
+                     *             "reply": null,
+                     *             "apply_result": null,
+                     *             "withdrawn_at": null,
+                     *             "withdrawable_until": null
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             /** @description The workspace’s agency (its partner’s name). Null: no agency, nobody to ask. */
@@ -154084,6 +154579,16 @@ export interface operations {
         };
         requestBody?: {
             content: {
+                /**
+                 * @example {
+                 *       "kind": "more_budget",
+                 *       "object_level": "ad_set",
+                 *       "object_id": "120210000000000101",
+                 *       "object_name": "Implantes · WhatsApp",
+                 *       "verdict": "Ponle más plata",
+                 *       "message": null
+                 *     }
+                 */
                 "application/json": components["schemas"]["AdsAgencyRequestCreate"];
             };
         };
@@ -154094,6 +154599,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "request": {
+                     *           "id": "5e8a2c91-4b7d-4f3a-8c16-9d0e2f4a6b73",
+                     *           "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *           "kind": "more_budget",
+                     *           "object_level": "ad_set",
+                     *           "object_id": "120210000000000101",
+                     *           "object_name": "Implantes · WhatsApp",
+                     *           "step": null,
+                     *           "verdict": "Ponle más plata",
+                     *           "message": null,
+                     *           "status": "sent",
+                     *           "requested_by": "9a4e6c12-7f3b-4d8a-b1e5-3c6f8a0d2e57",
+                     *           "requested_by_name": "Dueña de la clínica",
+                     *           "created_at": "2026-12-18T14:02:11.000Z",
+                     *           "received_at": null,
+                     *           "received_by": null,
+                     *           "received_by_name": null,
+                     *           "resolved_at": null,
+                     *           "resolved_by": null,
+                     *           "resolved_by_name": null,
+                     *           "reply": null,
+                     *           "apply_result": null,
+                     *           "withdrawn_at": null,
+                     *           "withdrawable_until": "2026-12-18T14:02:19.000Z"
+                     *         },
+                     *         "created": true
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             request: components["schemas"]["AdsAgencyRequest"];
@@ -154109,6 +154646,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "request": {
+                     *           "id": "5e8a2c91-4b7d-4f3a-8c16-9d0e2f4a6b73",
+                     *           "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *           "kind": "more_budget",
+                     *           "object_level": "ad_set",
+                     *           "object_id": "120210000000000101",
+                     *           "object_name": "Implantes · WhatsApp",
+                     *           "step": null,
+                     *           "verdict": "Ponle más plata",
+                     *           "message": null,
+                     *           "status": "sent",
+                     *           "requested_by": "9a4e6c12-7f3b-4d8a-b1e5-3c6f8a0d2e57",
+                     *           "requested_by_name": "Dueña de la clínica",
+                     *           "created_at": "2026-12-18T14:02:11.000Z",
+                     *           "received_at": null,
+                     *           "received_by": null,
+                     *           "received_by_name": null,
+                     *           "resolved_at": null,
+                     *           "resolved_by": null,
+                     *           "resolved_by_name": null,
+                     *           "reply": null,
+                     *           "apply_result": null,
+                     *           "withdrawn_at": null,
+                     *           "withdrawable_until": "2026-12-18T14:02:19.000Z"
+                     *         },
+                     *         "created": true
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             request: components["schemas"]["AdsAgencyRequest"];
@@ -154194,6 +154763,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "request": {
+                     *           "id": "5e8a2c91-4b7d-4f3a-8c16-9d0e2f4a6b73",
+                     *           "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *           "kind": "fix_url_tags",
+                     *           "object_level": null,
+                     *           "object_id": null,
+                     *           "object_name": null,
+                     *           "step": null,
+                     *           "verdict": null,
+                     *           "message": null,
+                     *           "status": "withdrawn",
+                     *           "requested_by": "9a4e6c12-7f3b-4d8a-b1e5-3c6f8a0d2e57",
+                     *           "requested_by_name": "Dueña de la clínica",
+                     *           "created_at": "2026-12-18T14:02:11.000Z",
+                     *           "received_at": null,
+                     *           "received_by": null,
+                     *           "received_by_name": null,
+                     *           "resolved_at": null,
+                     *           "resolved_by": null,
+                     *           "resolved_by_name": null,
+                     *           "reply": null,
+                     *           "apply_result": null,
+                     *           "withdrawn_at": "2026-12-18T14:02:15.000Z",
+                     *           "withdrawable_until": null
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             request: components["schemas"]["AdsAgencyRequest"];
@@ -154276,6 +154876,45 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "clinics": 3,
+                     *         "requests": [
+                     *           {
+                     *             "id": "5e8a2c91-4b7d-4f3a-8c16-9d0e2f4a6b73",
+                     *             "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *             "kind": "fix_url_tags",
+                     *             "object_level": null,
+                     *             "object_id": null,
+                     *             "object_name": null,
+                     *             "step": null,
+                     *             "verdict": null,
+                     *             "message": null,
+                     *             "status": "received",
+                     *             "requested_by": "9a4e6c12-7f3b-4d8a-b1e5-3c6f8a0d2e57",
+                     *             "requested_by_name": "Dueña de la clínica",
+                     *             "created_at": "2026-12-18T14:02:11.000Z",
+                     *             "received_at": "2026-12-18T15:20:40.000Z",
+                     *             "received_by": "4f2d8b63-1e9a-4c7f-a3d0-6b8e2f4c1a95",
+                     *             "received_by_name": "Ejecutiva de la agencia",
+                     *             "resolved_at": null,
+                     *             "resolved_by": null,
+                     *             "resolved_by_name": null,
+                     *             "reply": null,
+                     *             "apply_result": null,
+                     *             "withdrawn_at": null,
+                     *             "withdrawable_until": null,
+                     *             "clinic": {
+                     *               "name": "Clínica Dental Ejemplo",
+                     *               "slug": "clinica-dental-ejemplo",
+                     *               "logo_url": null
+                     *             }
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             /** @description How many clinics the caller is the agency of. */
@@ -154352,6 +154991,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "request": {
+                     *           "id": "5e8a2c91-4b7d-4f3a-8c16-9d0e2f4a6b73",
+                     *           "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *           "kind": "fix_url_tags",
+                     *           "object_level": null,
+                     *           "object_id": null,
+                     *           "object_name": null,
+                     *           "step": null,
+                     *           "verdict": null,
+                     *           "message": null,
+                     *           "status": "received",
+                     *           "requested_by": "9a4e6c12-7f3b-4d8a-b1e5-3c6f8a0d2e57",
+                     *           "requested_by_name": "Dueña de la clínica",
+                     *           "created_at": "2026-12-18T14:02:11.000Z",
+                     *           "received_at": "2026-12-18T15:20:40.000Z",
+                     *           "received_by": "4f2d8b63-1e9a-4c7f-a3d0-6b8e2f4c1a95",
+                     *           "received_by_name": "Ejecutiva de la agencia",
+                     *           "resolved_at": null,
+                     *           "resolved_by": null,
+                     *           "resolved_by_name": null,
+                     *           "reply": null,
+                     *           "apply_result": null,
+                     *           "withdrawn_at": null,
+                     *           "withdrawable_until": null,
+                     *           "clinic": {
+                     *             "name": "Clínica Dental Ejemplo",
+                     *             "slug": "clinica-dental-ejemplo",
+                     *             "logo_url": null
+                     *           }
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             request: components["schemas"]["AdsAgencyInboxRequest"];
@@ -154435,6 +155110,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "request": {
+                     *           "id": "5e8a2c91-4b7d-4f3a-8c16-9d0e2f4a6b73",
+                     *           "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *           "kind": "fix_url_tags",
+                     *           "object_level": null,
+                     *           "object_id": null,
+                     *           "object_name": null,
+                     *           "step": null,
+                     *           "verdict": null,
+                     *           "message": null,
+                     *           "status": "applied",
+                     *           "requested_by": "9a4e6c12-7f3b-4d8a-b1e5-3c6f8a0d2e57",
+                     *           "requested_by_name": "Dueña de la clínica",
+                     *           "created_at": "2026-12-18T14:02:11.000Z",
+                     *           "received_at": "2026-12-18T15:20:40.000Z",
+                     *           "received_by": "4f2d8b63-1e9a-4c7f-a3d0-6b8e2f4c1a95",
+                     *           "received_by_name": "Ejecutiva de la agencia",
+                     *           "resolved_at": "2026-12-18T16:45:03.000Z",
+                     *           "resolved_by": "4f2d8b63-1e9a-4c7f-a3d0-6b8e2f4c1a95",
+                     *           "resolved_by_name": "Ejecutiva de la agencia",
+                     *           "reply": null,
+                     *           "apply_result": null,
+                     *           "withdrawn_at": null,
+                     *           "withdrawable_until": null,
+                     *           "clinic": {
+                     *             "name": "Clínica Dental Ejemplo",
+                     *             "slug": "clinica-dental-ejemplo",
+                     *             "logo_url": null
+                     *           }
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             request: components["schemas"]["AdsAgencyInboxRequest"];
@@ -154512,6 +155223,11 @@ export interface operations {
         };
         requestBody?: {
             content: {
+                /**
+                 * @example {
+                 *       "reply": "Los parámetros ya están en todos los anuncios activos."
+                 *     }
+                 */
                 "application/json": {
                     /** @description The agency’s answer. */
                     reply: string;
@@ -154525,6 +155241,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "request": {
+                     *           "id": "5e8a2c91-4b7d-4f3a-8c16-9d0e2f4a6b73",
+                     *           "tenant_id": "7d0c1a52-3f1e-4b8e-9a51-2c4f0e6b9a10",
+                     *           "kind": "fix_url_tags",
+                     *           "object_level": null,
+                     *           "object_id": null,
+                     *           "object_name": null,
+                     *           "step": null,
+                     *           "verdict": null,
+                     *           "message": null,
+                     *           "status": "answered",
+                     *           "requested_by": "9a4e6c12-7f3b-4d8a-b1e5-3c6f8a0d2e57",
+                     *           "requested_by_name": "Dueña de la clínica",
+                     *           "created_at": "2026-12-18T14:02:11.000Z",
+                     *           "received_at": "2026-12-18T15:20:40.000Z",
+                     *           "received_by": "4f2d8b63-1e9a-4c7f-a3d0-6b8e2f4c1a95",
+                     *           "received_by_name": "Ejecutiva de la agencia",
+                     *           "resolved_at": "2026-12-18T16:45:03.000Z",
+                     *           "resolved_by": "4f2d8b63-1e9a-4c7f-a3d0-6b8e2f4c1a95",
+                     *           "resolved_by_name": "Ejecutiva de la agencia",
+                     *           "reply": "Los parámetros ya están en todos los anuncios activos.",
+                     *           "apply_result": null,
+                     *           "withdrawn_at": null,
+                     *           "withdrawable_until": null,
+                     *           "clinic": {
+                     *             "name": "Clínica Dental Ejemplo",
+                     *             "slug": "clinica-dental-ejemplo",
+                     *             "logo_url": null
+                     *           }
+                     *         }
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             request: components["schemas"]["AdsAgencyInboxRequest"];
@@ -326863,7 +327615,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -327034,6 +327786,115 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "window": {
+                     *           "from": "2026-11-17",
+                     *           "to": "2026-12-16"
+                     *         },
+                     *         "family": "healthcare",
+                     *         "cohort": {
+                     *           "patients": "new",
+                     *           "as_of": "2026-12-16"
+                     *         },
+                     *         "hero": {
+                     *           "retorno": 3.1,
+                     *           "invertido": 1280000,
+                     *           "cobrado": 3968000,
+                     *           "por_cobrar": 850000,
+                     *           "new_patients": 24,
+                     *           "cost_per_new_patient": 53333,
+                     *           "currency": {
+                     *             "spend": "CLP",
+                     *             "cash": "CLP"
+                     *           },
+                     *           "ratios_unavailable": null,
+                     *           "previous": {
+                     *             "from": "2026-10-18",
+                     *             "to": "2026-11-16",
+                     *             "as_of": "2026-11-16",
+                     *             "spend": 1190000,
+                     *             "collected": 3010000,
+                     *             "retorno": 2.53,
+                     *             "new_patients": 19,
+                     *             "cost_per_new_patient": 62632
+                     *           },
+                     *           "change": {
+                     *             "retorno": 0.57,
+                     *             "invertido": 90000,
+                     *             "cobrado": 958000,
+                     *             "new_patients": 5,
+                     *             "cost_per_new_patient": -9299
+                     *           }
+                     *         },
+                     *         "funnel": {
+                     *           "steps": [
+                     *             {
+                     *               "key": "contacts",
+                     *               "count": 410,
+                     *               "cost_per": 3122,
+                     *               "measured": true,
+                     *               "rate_of": null
+                     *             },
+                     *             {
+                     *               "key": "booked",
+                     *               "count": 82,
+                     *               "cost_per": 15610,
+                     *               "measured": true,
+                     *               "rate_of": {
+                     *                 "base_step": "contacts",
+                     *                 "rate": 0.2,
+                     *                 "both": 82,
+                     *                 "base": 410
+                     *               }
+                     *             },
+                     *             {
+                     *               "key": "paid",
+                     *               "count": 24,
+                     *               "cost_per": 53333,
+                     *               "measured": true,
+                     *               "rate_of": {
+                     *                 "base_step": "booked",
+                     *                 "rate": 0.29,
+                     *                 "both": 24,
+                     *                 "base": 82
+                     *               }
+                     *             }
+                     *           ]
+                     *         },
+                     *         "bookings": {
+                     *           "booked": 82,
+                     *           "attended": 55,
+                     *           "no_show": 9,
+                     *           "cancelled": 6,
+                     *           "returning": 4,
+                     *           "upcoming": 8,
+                     *           "other": 0
+                     *         },
+                     *         "leads_or_follow_up": {
+                     *           "not_booked": 328
+                     *         },
+                     *         "quotes": {
+                     *           "presented": 38,
+                     *           "accepted": {
+                     *             "people": 22,
+                     *             "value": 4818000
+                     *           },
+                     *           "pending": {
+                     *             "people": 10,
+                     *             "value": 2100000
+                     *           },
+                     *           "said_no": {
+                     *             "people": 6,
+                     *             "value": 1240000
+                     *           },
+                     *           "to_collect": 850000
+                     *         },
+                     *         "computed_at": "2026-12-16T21:14:05.000Z"
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["AdsResumen"];
                         /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
@@ -327051,7 +327912,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -327272,7 +328133,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -327774,7 +328635,7 @@ export interface operations {
             };
         };
     };
-    ads_ad_detail_get: {
+    ads_ad_detail_list: {
         parameters: {
             query: {
                 /** @description Window start (inclusive), YYYY-MM-DD. */
@@ -327812,8 +328673,212 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "ad_external_id": "120210000000000001",
+                     *         "family": "healthcare",
+                     *         "step_keys": [
+                     *           "contacts",
+                     *           "booked",
+                     *           "paid"
+                     *         ],
+                     *         "seat": "owner",
+                     *         "window": {
+                     *           "from": "2026-11-17",
+                     *           "to": "2026-12-16"
+                     *         },
+                     *         "found": true,
+                     *         "name": "Implantes · video testimonio",
+                     *         "ad_set": {
+                     *           "external_id": "120210000000000101",
+                     *           "name": "Implantes · WhatsApp"
+                     *         },
+                     *         "campaign": {
+                     *           "external_id": "120210000000001001",
+                     *           "name": "Implantes"
+                     *         },
+                     *         "thumbnail_url": null,
+                     *         "creative": {
+                     *           "external_id": "120210000000000001",
+                     *           "name": "Implantes · video testimonio",
+                     *           "ad_set": {
+                     *             "external_id": "120210000000000101",
+                     *             "name": "Implantes · WhatsApp"
+                     *           },
+                     *           "campaign": {
+                     *             "external_id": "120210000000001001"
+                     *           },
+                     *           "thumbnail_url": null,
+                     *           "title": "Implantes en un día",
+                     *           "body": "Agenda una evaluación sin costo.",
+                     *           "has_video": true,
+                     *           "video_external_id": null,
+                     *           "ads_manager_url": null,
+                     *           "spend": 210000,
+                     *           "impressions": 48210,
+                     *           "clicks": 1130,
+                     *           "ctr": 0.0234,
+                     *           "cpm": 4356,
+                     *           "cpc": 186,
+                     *           "cash_count": 9,
+                     *           "cash_value": 1029000,
+                     *           "meta_conversations_started": 141
+                     *         },
+                     *         "verdict": null,
+                     *         "action": {
+                     *           "key": "budget",
+                     *           "label": "Pedir más presupuesto a la agencia",
+                     *           "kind": "request",
+                     *           "target": {
+                     *             "level": "ad_set",
+                     *             "external_id": "120210000000000101",
+                     *             "name": "Implantes · WhatsApp"
+                     *           },
+                     *           "note": null
+                     *         },
+                     *         "money": {
+                     *           "spend": 210000,
+                     *           "collected": 1029000,
+                     *           "to_collect": 180000,
+                     *           "retorno": 4.9
+                     *         },
+                     *         "currency": {
+                     *           "spend": "CLP",
+                     *           "cash": "CLP"
+                     *         },
+                     *         "ratios_unavailable": null,
+                     *         "funnel": [
+                     *           {
+                     *             "key": "contacts",
+                     *             "count": 141,
+                     *             "rate_of": null,
+                     *             "workspace_avg": null,
+                     *             "low": false
+                     *           },
+                     *           {
+                     *             "key": "booked",
+                     *             "count": 18,
+                     *             "rate_of": {
+                     *               "base_step": "contacts",
+                     *               "both": 18,
+                     *               "base": 141,
+                     *               "rate": 0.13
+                     *             },
+                     *             "workspace_avg": 0.2,
+                     *             "low": true
+                     *           },
+                     *           {
+                     *             "key": "paid",
+                     *             "count": 9,
+                     *             "rate_of": {
+                     *               "base_step": "booked",
+                     *               "both": 9,
+                     *               "base": 18,
+                     *               "rate": 0.5
+                     *             },
+                     *             "workspace_avg": 0.29,
+                     *             "low": false
+                     *           }
+                     *         ],
+                     *         "weekly": {
+                     *           "weeks": [
+                     *             {
+                     *               "from": "2026-11-17",
+                     *               "to": "2026-11-23",
+                     *               "partial": false,
+                     *               "contacts": 41
+                     *             },
+                     *             {
+                     *               "from": "2026-11-24",
+                     *               "to": "2026-11-30",
+                     *               "partial": false,
+                     *               "contacts": 38
+                     *             },
+                     *             {
+                     *               "from": "2026-12-01",
+                     *               "to": "2026-12-07",
+                     *               "partial": false,
+                     *               "contacts": 33
+                     *             },
+                     *             {
+                     *               "from": "2026-12-08",
+                     *               "to": "2026-12-14",
+                     *               "partial": false,
+                     *               "contacts": 24
+                     *             },
+                     *             {
+                     *               "from": "2026-12-15",
+                     *               "to": "2026-12-16",
+                     *               "partial": true,
+                     *               "contacts": 5
+                     *             }
+                     *           ],
+                     *           "tired": true,
+                     *           "comment": "Los contactos por semana bajan desde hace tres semanas."
+                     *         },
+                     *         "campaign_type": {
+                     *           "state": "ready",
+                     *           "type": "whatsapp",
+                     *           "lead_steps": [
+                     *             "contacts"
+                     *           ],
+                     *           "lead_events": [
+                     *             {
+                     *               "step": "contacts",
+                     *               "event_name": "LeadSubmitted"
+                     *             }
+                     *           ],
+                     *           "received": [
+                     *             {
+                     *               "step": "contacts",
+                     *               "accepted": 141
+                     *             }
+                     *           ]
+                     *         },
+                     *         "people": {
+                     *           "state": "pending",
+                     *           "total": null,
+                     *           "shown": []
+                     *         },
+                     *         "item": null
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: components["schemas"]["AdsAdDetail"];
+                        /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
+                        read_gaps?: {
+                            /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
+                            part: string;
+                            /**
+                             * @description `timeout`: Postgres cancelled one of its statements at the 15 s heavy-read limit (the read was too slow right now). `error`: any other failure.
+                             * @enum {string}
+                             */
+                            cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
                     };
                 };
             };
@@ -328866,7 +329931,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -329182,6 +330247,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "window": {
+                     *           "from": "2026-11-17",
+                     *           "to": "2026-12-16"
+                     *         },
+                     *         "family": "healthcare",
+                     *         "total_steps": 8,
+                     *         "sent_steps": 3,
+                     *         "steps": [
+                     *           {
+                     *             "step": "contact",
+                     *             "state": "sent",
+                     *             "live": true,
+                     *             "accepted": 412,
+                     *             "holds": []
+                     *           },
+                     *           {
+                     *             "step": "qualified",
+                     *             "state": "sent",
+                     *             "live": true,
+                     *             "accepted": 96,
+                     *             "holds": []
+                     *           },
+                     *           {
+                     *             "step": "booked",
+                     *             "state": "sent",
+                     *             "live": true,
+                     *             "accepted": 81,
+                     *             "holds": []
+                     *           },
+                     *           {
+                     *             "step": "attended",
+                     *             "state": "can_activate_today",
+                     *             "live": false,
+                     *             "accepted": 0,
+                     *             "holds": []
+                     *           },
+                     *           {
+                     *             "step": "paid",
+                     *             "state": "being_prepared",
+                     *             "live": false,
+                     *             "accepted": 0,
+                     *             "holds": []
+                     *           }
+                     *         ],
+                     *         "first_visit": false,
+                     *         "reason": null
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             window: {
@@ -329209,7 +330326,7 @@ export interface operations {
                                  * @enum {string}
                                  */
                                 state: "sent" | "can_activate_today" | "being_prepared" | "held";
-                                /** @description A live Atribu rule covers the step. */
+                                /** @description A live attribution-engine rule covers the step. */
                                 live: boolean;
                                 /** @description Distinct events of the step Meta accepted in the period. */
                                 accepted: number;
@@ -329302,11 +330419,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "sources": [
+                     *           {
+                     *             "key": "conversations",
+                     *             "provider": "vitrina",
+                     *             "state": "live",
+                     *             "last_sync_at": null,
+                     *             "stale_after_s": null
+                     *           },
+                     *           {
+                     *             "key": "clinic_software",
+                     *             "provider": "dentalink",
+                     *             "state": "ok",
+                     *             "last_sync_at": "2026-12-16T21:05:00.000Z",
+                     *             "stale_after_s": 3600
+                     *           },
+                     *           {
+                     *             "key": "meta_ads",
+                     *             "provider": "meta",
+                     *             "state": "stale",
+                     *             "last_sync_at": "2026-12-16T09:00:00.000Z",
+                     *             "stale_after_s": 21600
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             sources: {
                                 /**
-                                 * @description `conversations` (Vitrina's inbox, always live), `clinic_software` (a clinic's Dentalink / Medilink sync, or GoHighLevel for a clinic without clinic software; absent otherwise), `meta_ads` (Meta's delivery sync through Atribu; absent without a Meta connection).
+                                 * @description `conversations` (Vitrina's inbox, always live), `clinic_software` (a clinic's Dentalink / Medilink sync, or GoHighLevel for a clinic without clinic software; absent otherwise), `meta_ads` (Meta's delivery sync through the attribution engine; absent without a Meta connection).
                                  * @enum {string}
                                  */
                                 key: "conversations" | "clinic_software" | "meta_ads";
@@ -329442,6 +330588,118 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "window": {
+                     *           "from": "2026-11-17",
+                     *           "to": "2026-12-16"
+                     *         },
+                     *         "family": "healthcare",
+                     *         "reason": null,
+                     *         "total_steps": 8,
+                     *         "sent_steps": 3,
+                     *         "ladder": [
+                     *           {
+                     *             "step": "booked",
+                     *             "state": "sent",
+                     *             "live": true,
+                     *             "in_vitrina": 90,
+                     *             "from_ads": 82,
+                     *             "accepted": {
+                     *               "total": 81,
+                     *               "attributed": 74,
+                     *               "not_attributed": 7
+                     *             },
+                     *             "by_lane": [
+                     *               {
+                     *                 "lane": "whatsapp",
+                     *                 "accepted": 81
+                     *               }
+                     *             ],
+                     *             "unmatched": 1,
+                     *             "skipped_other": 0,
+                     *             "senders": [
+                     *               "vitrina"
+                     *             ],
+                     *             "holds": []
+                     *           }
+                     *         ],
+                     *         "qualified_sources": {
+                     *           "form_people": 96,
+                     *           "ai_people": 31
+                     *         },
+                     *         "activate_today": {
+                     *           "step": "attended",
+                     *           "people": 55
+                     *         },
+                     *         "not_sent_yet": [
+                     *           {
+                     *             "key": "organic_patients",
+                     *             "today": {
+                     *               "booked_without_ad": 12
+                     *             }
+                     *           }
+                     *         ],
+                     *         "lead_today": [
+                     *           {
+                     *             "campaign_type": "whatsapp",
+                     *             "ad_sets": 3,
+                     *             "lead_events": [
+                     *               {
+                     *                 "step": "contact",
+                     *                 "event_name": "LeadSubmitted",
+                     *                 "accepted": 412
+                     *               }
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "match_keys": {
+                     *           "sent": 81,
+                     *           "keys": [
+                     *             {
+                     *               "key": "phone",
+                     *               "share": 1
+                     *             }
+                     *           ]
+                     *         },
+                     *         "ad_sets": [
+                     *           {
+                     *             "ad_set_id": null,
+                     *             "name": "Implantes · WhatsApp",
+                     *             "campaign_type": "whatsapp",
+                     *             "lead_steps": [
+                     *               "contact"
+                     *             ],
+                     *             "steps": [
+                     *               {
+                     *                 "step": "booked",
+                     *                 "accepted": 52
+                     *               }
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "qualified_by_source": [],
+                     *         "lead_recommendation": null,
+                     *         "whatsapp_dataset": {
+                     *           "has_dataset": true,
+                     *           "every_waba_has_dataset": true
+                     *         },
+                     *         "states": {
+                     *           "no_whatsapp_dataset": false,
+                     *           "nothing_sent": false
+                     *         },
+                     *         "latest": [
+                     *           {
+                     *             "kind": "booked",
+                     *             "contact_id": "8b1e3d47-6a2c-4f9e-b7d1-0c5a3e8f2b16",
+                     *             "name": null,
+                     *             "at": "2026-12-16T19:42:10.000Z"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             window: {
@@ -329711,6 +330969,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "window": {
+                     *           "from": "2026-11-17",
+                     *           "to": "2026-12-16"
+                     *         },
+                     *         "people": [
+                     *           {
+                     *             "contact_id": "8b1e3d47-6a2c-4f9e-b7d1-0c5a3e8f2b16",
+                     *             "receipts": [
+                     *               {
+                     *                 "step": "booked",
+                     *                 "at": "2026-12-16T19:42:10.000Z",
+                     *                 "status": "accepted",
+                     *                 "lane": "whatsapp",
+                     *                 "meta_event": "Schedule",
+                     *                 "skip_reason": null,
+                     *                 "marked_by": "vitrina",
+                     *                 "hold": null
+                     *               }
+                     *             ]
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
                     "application/json": {
                         data: {
                             window: {
@@ -330151,7 +331436,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -330357,7 +331642,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -330636,7 +331921,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -331174,7 +332459,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -331418,7 +332703,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -331673,7 +332958,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -331942,7 +333227,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -332325,7 +333610,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -332594,7 +333879,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -332831,7 +334116,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -333088,7 +334373,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -333337,7 +334622,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -333574,7 +334859,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -333774,7 +335059,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -334273,7 +335558,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -334529,7 +335814,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -335130,7 +336415,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -335644,7 +336929,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -339088,7 +340373,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
@@ -339419,7 +340704,7 @@ export interface operations {
                             /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
                             part: string;
                             /**
-                             * @description Where the part comes from: `meta` (spend and delivery through Atribu), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
                              * @enum {string}
                              */
                             source: "vitrina" | "clinic_software" | "meta" | "atribu";
