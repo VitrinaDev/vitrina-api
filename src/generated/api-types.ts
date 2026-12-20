@@ -333747,7 +333747,10 @@ export interface operations {
     };
     ads_meta_send_comparison_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+            };
             header?: never;
             path?: never;
             cookie?: never;
