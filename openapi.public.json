@@ -505207,7 +505207,7 @@
                         "computed_at": {
                           "type": "string",
                           "format": "date-time",
-                          "description": "With `stale`: when `data` was computed. Show its age («datos de hace X»)."
+                          "description": "When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»)."
                         },
                         "period": {
                           "type": "object",
@@ -505238,7 +505238,7 @@
                           "description": "The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date."
                         }
                       },
-                      "description": "How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
+                      "description": "How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
                     }
                   },
                   "required": [
@@ -505774,7 +505774,7 @@
                         "computed_at": {
                           "type": "string",
                           "format": "date-time",
-                          "description": "With `stale`: when `data` was computed. Show its age («datos de hace X»)."
+                          "description": "When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»)."
                         },
                         "period": {
                           "type": "object",
@@ -505805,7 +505805,7 @@
                           "description": "The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date."
                         }
                       },
-                      "description": "How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
+                      "description": "How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
                     }
                   },
                   "required": [
@@ -508424,7 +508424,7 @@
                         "computed_at": {
                           "type": "string",
                           "format": "date-time",
-                          "description": "With `stale`: when `data` was computed. Show its age («datos de hace X»)."
+                          "description": "When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»)."
                         },
                         "period": {
                           "type": "object",
@@ -508455,7 +508455,7 @@
                           "description": "The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date."
                         }
                       },
-                      "description": "How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
+                      "description": "How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
                     }
                   },
                   "required": [
@@ -510660,7 +510660,7 @@
                         "computed_at": {
                           "type": "string",
                           "format": "date-time",
-                          "description": "With `stale`: when `data` was computed. Show its age («datos de hace X»)."
+                          "description": "When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»)."
                         },
                         "period": {
                           "type": "object",
@@ -510691,7 +510691,7 @@
                           "description": "The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date."
                         }
                       },
-                      "description": "How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
+                      "description": "How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
                     }
                   },
                   "required": [
@@ -513958,7 +513958,7 @@
                         "computed_at": {
                           "type": "string",
                           "format": "date-time",
-                          "description": "With `stale`: when `data` was computed. Show its age («datos de hace X»)."
+                          "description": "When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»)."
                         },
                         "period": {
                           "type": "object",
@@ -513989,7 +513989,7 @@
                           "description": "The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date."
                         }
                       },
-                      "description": "How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
+                      "description": "How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
                     }
                   },
                   "required": [
@@ -518707,7 +518707,7 @@
                         "computed_at": {
                           "type": "string",
                           "format": "date-time",
-                          "description": "With `stale`: when `data` was computed. Show its age («datos de hace X»)."
+                          "description": "When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»)."
                         },
                         "period": {
                           "type": "object",
@@ -518738,7 +518738,7 @@
                           "description": "The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date."
                         }
                       },
-                      "description": "How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
+                      "description": "How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off."
                     }
                   },
                   "required": [

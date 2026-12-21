@@ -328934,7 +328934,7 @@ export interface operations {
                             /** @enum {string} */
                             cause: "timeout" | "error";
                         }[];
-                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        /** @description How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
                             /**
                              * @description Present when `data` is the last whole answer; a fresh one is on its way.
@@ -328943,7 +328943,7 @@ export interface operations {
                             stale?: true;
                             /**
                              * Format: date-time
-                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
@@ -329266,7 +329266,7 @@ export interface operations {
                             /** @enum {string} */
                             cause: "timeout" | "error";
                         }[];
-                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        /** @description How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
                             /**
                              * @description Present when `data` is the last whole answer; a fresh one is on its way.
@@ -329275,7 +329275,7 @@ export interface operations {
                             stale?: true;
                             /**
                              * Format: date-time
-                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
@@ -330793,7 +330793,7 @@ export interface operations {
                             /** @enum {string} */
                             cause: "timeout" | "error";
                         }[];
-                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        /** @description How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
                             /**
                              * @description Present when `data` is the last whole answer; a fresh one is on its way.
@@ -330802,7 +330802,7 @@ export interface operations {
                             stale?: true;
                             /**
                              * Format: date-time
-                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
@@ -332341,7 +332341,7 @@ export interface operations {
                             /** @enum {string} */
                             cause: "timeout" | "error";
                         }[];
-                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        /** @description How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
                             /**
                              * @description Present when `data` is the last whole answer; a fresh one is on its way.
@@ -332350,7 +332350,7 @@ export interface operations {
                             stale?: true;
                             /**
                              * Format: date-time
-                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
@@ -333991,7 +333991,7 @@ export interface operations {
                             /** @enum {string} */
                             cause: "timeout" | "error";
                         }[];
-                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        /** @description How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
                             /**
                              * @description Present when `data` is the last whole answer; a fresh one is on its way.
@@ -334000,7 +334000,7 @@ export interface operations {
                             stale?: true;
                             /**
                              * Format: date-time
-                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
@@ -336818,7 +336818,7 @@ export interface operations {
                             /** @enum {string} */
                             cause: "timeout" | "error";
                         }[];
-                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        /** @description How the answer was served: its Ads version, when it was computed (`computed_at`), and `stale` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
                             /**
                              * @description Present when `data` is the last whole answer; a fresh one is on its way.
@@ -336827,7 +336827,7 @@ export interface operations {
                             stale?: true;
                             /**
                              * Format: date-time
-                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
