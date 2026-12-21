@@ -46826,6 +46826,11 @@ export interface components {
             /** @enum {string|null} */
             status: "pending" | "active" | "revoked" | "failed" | null;
             mandateId: string | null;
+            /**
+             * @description Set when `status` is `failed`: `setup_declined` = the provider ended the setup without saving the method (e.g. a card its issuer won't tokenize). Starting enrollment again opens a new provider session.
+             * @enum {string|null}
+             */
+            failureReason?: "setup_declined" | null;
             /** @description The saved card of the active mandate (Transbank Oneclick): brand and last four digits only. */
             card?: {
                 brand: string | null;

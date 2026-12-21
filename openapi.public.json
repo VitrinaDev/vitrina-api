@@ -6934,6 +6934,17 @@
               "null"
             ]
           },
+          "failureReason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "setup_declined",
+              null
+            ],
+            "description": "Set when `status` is `failed`: `setup_declined` = the provider ended the setup without saving the method (e.g. a card its issuer won't tokenize). Starting enrollment again opens a new provider session."
+          },
           "card": {
             "type": [
               "object",
