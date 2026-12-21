@@ -10,13 +10,13 @@ export interface paths {
         };
         /**
          * List AI agents
-         * @description Every agent in the workspace with the stages wired to it, plus the summary the list cards render: `live_version` (the highest published `ai_agent_version`, `null` when never published), `has_draft` (any staged change waiting to be published), and `counts` { tools, kb_files, skills } — enabled tool wirings and NON-DELETED attachments. `live_version: null` with `has_draft: true` is an agent that has been configured but never went live.
+         * @description Every agent in the workspace with the stages wired to it, plus the summary the list cards render: `live_version` (the highest published `ai_agent_version`, `null` when never published), `has_draft` (any staged change waiting to be published), and `counts` { tools, kb_files, skills } — enabled tool wirings and NON-DELETED attachments. `live_version: null` with `has_draft: true` is an agent that has been configured but never went live. `purpose` is `conversation` (answers customers) or `automation` (made for Automatizaciones steps; answers nobody). An automation agent also carries `automation_state` { state: `in_use` | `not_in_use`, label, detail }: whether an automation that is on names it.
          */
         get: operations["ai_agents_list"];
         put?: never;
         /**
          * Create AI agent
-         * @description Only `name` is required. Vitrina picks and manages the model an agent runs on; it is not part of the API. The agent is born with an empty `system_prompt` and no `published_version_id` — it does nothing until a draft is saved and published. Answers 201.
+         * @description Only `name` is required. Vitrina picks and manages the model an agent runs on; it is not part of the API. The agent is born with an empty `system_prompt` and no `published_version_id` — it does nothing until a draft is saved and published. With `purpose: automation` it is an agent for automation steps: `system_prompt` is written live at once (the step can use it without publishing), and it is never the default, never on a channel or a stage. Answers 201.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_EXCLUDED_OPERATION` and absent from the MCP catalogue, whatever write pack was granted — the «Agentes de IA» pack promises not to include this act. An API key or a personal token of the workspace holding the scope reaches it as usual.
          */
@@ -36,7 +36,7 @@ export interface paths {
         };
         /**
          * Get AI agent
-         * @description The full row: live config plus every staged `draft_*` field, plus the read-only `comment_dm_criteria_default_preview` (a Spanish summary of the comment→DM criterion used when `comment_dm_criteria` is empty, per the workspace vertical).
+         * @description The full row: live config plus every staged `draft_*` field, plus the read-only `comment_dm_criteria_default_preview` (a Spanish summary of the comment→DM criterion used when `comment_dm_criteria` is empty, per the workspace vertical). An automation agent (`purpose: automation`) has no publish of its own, so it also carries `used_in` (the automations whose steps name it), `lookups` (what its steps may look up) and `automation_state` { state: `in_use` | `not_in_use`, label, detail }. Every read of one agent carries the same three (create, update, clone, draft, publish).
          */
         get: operations["ai_agent_get"];
         /**
@@ -102,6 +102,8 @@ export interface paths {
          *     **Applies LIVE, not to the draft.** That is deliberate and was a bug fix: staging tool selection meant Save wrote a draft the picker never read back, so the selection appeared to revert on refetch. The runtime and the picker now read the same live set, and a save here changes what the agent can do on its very next turn without a publish.
          *
          *     Names come from `/ai-agents/tools-catalog`. A name the workspace is not entitled to is DROPPED rather than rejected, so compare `meta.total` against what you sent — a 200 does not mean everything was wired. Removal is narrower than that on purpose: only a tool you left OUT of `tool_names` is unwired. One you still selected that happens to be gated right now (a calendar that momentarily looks disconnected) keeps its link, because the runtime already hides it and deleting the wiring would lose it permanently once the integration came back.
+         *
+         *     An automation agent (`purpose: automation`) is wired only with what an automation step can hand it (`/ai-agents/tools-catalog?purpose=automation`); any other name is dropped.
          */
         put: operations["ai_agent_tools_replace"];
         post?: never;
@@ -17798,6 +17800,8 @@ export interface paths {
          * @description The catalogue is TENANT-RESOLVED, not static: tools gated on a vertical or an unconnected integration are filtered out, so what comes back is what this workspace can actually use today. Connecting an integration or changing the vertical changes this list.
          *
          *     Names from here are what `PUT /ai-agents/{id}/tools` accepts.
+         *
+         *     `?purpose=automation`: the catalogue for an automation agent — only the lookups an automation step can hand it (documents, guides, stock, agenda reads); no conversation tools (send, handoff, booking), no custom functions (the agent-task harness allow-list). On an automation agent `PUT /ai-agents/{id}/tools` drops any other name and `GET /ai-agents/{id}/tools` lists only these.
          */
         get: operations["ai_agents_tools_catalog_list"];
         put?: never;
@@ -23702,6 +23706,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflows/{id}/nodes/{node_id}/try-agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try an «El agente trabaja» step
+         * @description Runs the draft step `node_id` (type `agent_step`) ONCE for real, outside any run: a real model call and real read-only lookups, on a sample (`latest_run`: the latest run of this automation as the caller may read runs; `listened`: the call «Escuchar» kept; `typed`: data the person typed). Nothing is sent or written and no later step runs. Answers what it received (a redacted summary), each lookup, the text / label / fields it delivered, usage and why it stopped; a contract failure comes back as `error` (in a run the step would take «Si falla»). `params` = the panel's unsaved params. Counts toward the automation's monthly AI cap. 409 `details.reason: step_not_agent` for another step type; 404 when the sample kind has no data. Rate-limited (6 per minute per workspace). Requires `workflows:write`.
+         */
+        post: operations["workflow_node_try_agent_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{id}/nodes/{node_id}/try-agent/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Samples a step try can run on
+         * @description The samples «Probar el agente» can use for the draft step `node_id`: the latest run (when one exists), the call «Escuchar» kept (when one exists) and `typed`, always, with the variables this step can read. Requires `workflows:read`.
+         */
+        get: operations["workflow_node_try_agent_samples_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agent-notice-destinations/presets": {
         parameters: {
             query?: never;
@@ -23865,19 +23909,19 @@ export interface paths {
         };
         /**
          * Read an automation's webhook URL
-         * @description The URL (whole for a caller holding `workflows:write`, else masked), whether it is listening, whether a sample was kept, how it receives calls (methods, authentication without its secret: `secret_set` + a 4-character preview, allowed addresses, the answer) and `calls_24h`. `data: null` when the automation has no URL yet. Requires `workflows:read`. Only for an automation whose entry is `webhook` («Cuando otro sistema avisa»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
+         * @description The URL (whole for a caller holding `workflows:write`, else masked), whether it is listening, whether a sample was kept, how it receives calls (methods, authentication without its secret: `secret_set` + a 4-character preview, allowed addresses, the answer) and `calls_24h`. `data: null` when the automation has no URL yet. Requires `workflows:read`. Only for an automation whose start receives calls (`receives_calls` in the catalog: the `webhook` entry «Cuando otro sistema avisa», or an app start with its own address such as HighLevel «Llenaron un formulario»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
          */
         get: operations["workflow_webhook_endpoint_list"];
         /**
          * Configure how an automation's webhook URL receives calls
-         * @description Methods, authentication, allowed addresses and the answer, applied at once (not versioned). `auth.secret` is write-only: encrypted per workspace, never returned (the view says `secret_set` and shows a 4-character preview). Changing `auth.type` clears the stored secret unless a new one comes with it; an auth type that needs a secret refuses every call until one is set. Errors are per field, in Spanish (`fieldErrors`). 404 until the URL exists (create it first). Requires `workflows:write`. Only for an automation whose entry is `webhook` («Cuando otro sistema avisa»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
+         * @description Methods, authentication, allowed addresses and the answer, applied at once (not versioned). `auth.secret` is write-only: encrypted per workspace, never returned (the view says `secret_set` and shows a 4-character preview). Changing `auth.type` clears the stored secret unless a new one comes with it; an auth type that needs a secret refuses every call until one is set. Errors are per field, in Spanish (`fieldErrors`). 404 until the URL exists (create it first). Requires `workflows:write`. Only for an automation whose start receives calls (`receives_calls` in the catalog: the `webhook` entry «Cuando otro sistema avisa», or an app start with its own address such as HighLevel «Llenaron un formulario»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_EXCLUDED_OPERATION` and absent from the MCP catalogue, whatever write pack was granted — the «Agentes de IA» pack promises not to include this act. An API key or a personal token of the workspace holding the scope reaches it as usual.
          */
         put: operations["workflow_webhook_endpoint_replace"];
         /**
          * Create or rotate an automation's webhook URL
-         * @description Creates the URL, or rotates its token (the previous URL stops working at once; methods, authentication, allowed addresses and answer stay). The full URL is answered here and, afterwards, to a caller holding `workflows:write` (the token is kept encrypted per workspace; its sha256 is the lookup key). Requires `workflows:write`. Only for an automation whose entry is `webhook` («Cuando otro sistema avisa»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
+         * @description Creates the URL, or rotates its token (the previous URL stops working at once; methods, authentication, allowed addresses and answer stay). The full URL is answered here and, afterwards, to a caller holding `workflows:write` (the token is kept encrypted per workspace; its sha256 is the lookup key). Requires `workflows:write`. Only for an automation whose start receives calls (`receives_calls` in the catalog: the `webhook` entry «Cuando otro sistema avisa», or an app start with its own address such as HighLevel «Llenaron un formulario»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_EXCLUDED_OPERATION` and absent from the MCP catalogue, whatever write pack was granted — the «Agentes de IA» pack promises not to include this act. An API key or a personal token of the workspace holding the scope reaches it as usual.
          */
@@ -23899,7 +23943,7 @@ export interface paths {
         put?: never;
         /**
          * Listen for the next call as the sample
-         * @description «Escuchar»: for `minutes` (default 10, at most 60) the next call to the URL is kept as the sample and starts nothing; the builder maps fields from it. Requires `workflows:write`. Only for an automation whose entry is `webhook` («Cuando otro sistema avisa»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
+         * @description «Escuchar»: for `minutes` (default 10, at most 60) the next call to the URL is kept as the sample and starts nothing; the builder maps fields from it. Requires `workflows:write`. Only for an automation whose start receives calls (`receives_calls` in the catalog: the `webhook` entry «Cuando otro sistema avisa», or an app start with its own address such as HighLevel «Llenaron un formulario»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
          */
         post: operations["workflow_webhook_endpoint_listen_create"];
         delete?: never;
@@ -23917,9 +23961,29 @@ export interface paths {
         };
         /**
          * The last sample call and its fields
-         * @description The call kept by «Escuchar» (body as `sample`, its method, query string and non-secret headers), and every field in it with its `source` (`body` · `query` · `headers`) and the variable `key` it becomes (`path`, a default `label`, an `example`). The fields an automation keeps go in its entry's `params.fields` as `{ path, label, source? }` (no `source` = body); each is then `{{trigger.<key>}}`. The sample is a real call (another system's payload), so it requires `workflows:write`. Only for an automation whose entry is `webhook` («Cuando otro sistema avisa»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
+         * @description The call kept by «Escuchar» (body as `sample`, its method, query string and non-secret headers), and every field in it with its `source` (`body` · `query` · `headers`) and the variable `key` it becomes (`path`, a default `label`, an `example`). The fields an automation keeps go in its entry's `params.fields` as `{ path, label, source? }` (no `source` = body); each is then `{{trigger.<key>}}`. The sample is a real call (another system's payload), so it requires `workflows:write`. Only for an automation whose start receives calls (`receives_calls` in the catalog: the `webhook` entry «Cuando otro sistema avisa», or an app start with its own address such as HighLevel «Llenaron un formulario»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
          */
         get: operations["workflow_webhook_endpoint_sample_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{id}/start-skips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a start that carries a person left out, and why
+         * @description The start's «Omitidos»: events a start that carries a person (HighLevel «Llenaron un formulario», «Contacto nuevo») received but did not turn into a run, per reason over the last `days` (default 7, at most 30), and the 20 newest. Reasons: `no_contact_data` (no phone and no e-mail), `open_conversation`, `upcoming_appointment`, `repeat_24h` (a first contact sent or scheduled in the last 24 hours). Kept 30 days. Never the person's phone or e-mail. Requires `workflows:read`.
+         */
+        get: operations["workflow_start_skips_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -23937,7 +24001,7 @@ export interface paths {
         };
         /**
          * An automation's webhook call log
-         * @description Calls the URL received or refused in the last 7 days, newest first: method, status answered, `outcome` (`run_started` · `sample_kept` · `refused` · `no_run`), a plain-Spanish `reason`, the run it started and a body preview (`body_preview` is null unless the caller holds `workflows:write`: a body can carry another system's customer data). Cursor in `meta.pagination.nextCursor`. Requires `workflows:read`. Only for an automation whose entry is `webhook` («Cuando otro sistema avisa»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
+         * @description Calls the URL received or refused in the last 7 days, newest first: method, status answered, `outcome` (`run_started` · `sample_kept` · `refused` · `no_run`), a plain-Spanish `reason`, the run it started and a body preview (`body_preview` is null unless the caller holds `workflows:write`: a body can carry another system's customer data). Cursor in `meta.pagination.nextCursor`. Requires `workflows:read`. Only for an automation whose start receives calls (`receives_calls` in the catalog: the `webhook` entry «Cuando otro sistema avisa», or an app start with its own address such as HighLevel «Llenaron un formulario»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
          */
         get: operations["workflow_webhook_endpoint_calls_list"];
         put?: never;
@@ -23957,7 +24021,7 @@ export interface paths {
         };
         /**
          * One webhook call
-         * @description The call's query string, headers (credential headers are never stored) and body (≤ 256 KB; none for a refused call). The content can carry another system's customer data, so it requires `workflows:write` (a reader sees the list only). Only for an automation whose entry is `webhook` («Cuando otro sistema avisa»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
+         * @description The call's query string, headers (credential headers are never stored) and body (≤ 256 KB; none for a refused call). The content can carry another system's customer data, so it requires `workflows:write` (a reader sees the list only). Only for an automation whose start receives calls (`receives_calls` in the catalog: the `webhook` entry «Cuando otro sistema avisa», or an app start with its own address such as HighLevel «Llenaron un formulario»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
          */
         get: operations["workflow_webhook_endpoint_call_get"];
         put?: never;
@@ -23979,7 +24043,7 @@ export interface paths {
         put?: never;
         /**
          * Replay a webhook call
-         * @description Starts ONE run of the active automation from the stored call, now, through the entry's own rules (fields, contact match, filters, re-entry), and logs it as a new call pointing at the original. Answers `{ run_id }`. 409 with the reason in Spanish when no run starts (the automation is not active, the call was refused, a filter does not hold…). Requires `workflows:write`. Only for an automation whose entry is `webhook` («Cuando otro sistema avisa»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
+         * @description Starts ONE run of the active automation from the stored call, now, through the entry's own rules (fields, contact match, filters, re-entry), and logs it as a new call pointing at the original. Answers `{ run_id }`. 409 with the reason in Spanish when no run starts (the automation is not active, the call was refused, a filter does not hold…). Requires `workflows:write`. Only for an automation whose start receives calls (`receives_calls` in the catalog: the `webhook` entry «Cuando otro sistema avisa», or an app start with its own address such as HighLevel «Llenaron un formulario»); any other answers 409. Another system calls `/api/v1/public/workflow-hooks/{token}` with one of the endpoint's `methods` (default POST) and a JSON, URL-encoded, multipart (fields only) or plain-text body, or a query string (≤ 256 KB, 60 calls a minute per URL). Besides the URL token the endpoint may ask for a header value, Bearer, Basic or an HMAC signature of the raw body, and allow only some addresses. Refusals: 401 credential, 403 address, 405 method, 413 size, 415 type, 429 rate. An accepted call gets the configured answer (default `200 {"ok":true}`) at once and starts the automation when it is active. An `Idempotency-Key` header makes a retried call the same event.
          */
         post: operations["workflow_webhook_endpoint_call_replay_create"];
         delete?: never;
@@ -31663,6 +31727,26 @@ export interface paths {
          *     Requires `integrations:write`.
          */
         patch: operations["integrations_connection_stage_update"];
+        trace?: never;
+    };
+    "/integrations/connection-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Integraciones cards
+         * @description One card per outside system the workspace has connected, whatever reads and writes through it, in key order: `state` and `account`, `summary` and `attention` for its row, `covers` (the read connections and automation sign-ins it stands for, which the screen does not draw again), `notice` (something arriving that nothing uses yet, with the way to fix it), `arrivals` («Qué llega a Vitrina»), `uses` («Dónde se usa», each a workspace-relative link), `permissions` (read and write apart; `app` = the sign-in that gives it) and `manage_engine_provider`. HighLevel (`highlevel`) stands for its GoHighLevel read connection and its write sign-in. A system never connected has no card. Requires `integrations:read`.
+         */
+        get: operations["integrations_connection_cards_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/ads/report": {
@@ -59068,6 +59152,88 @@ export interface components {
                 example: string;
             }[];
         };
+        AgentTaskReceived: {
+            /** @enum {string} */
+            mode: "all" | "selected";
+            /** @description The variable paths it received (`trigger`, `steps.n3`, `conversation`…). */
+            items: string[];
+            /** @description What it received, as a person reads it. Never the prompt text or the raw payload. */
+            sections: {
+                /** @description `trigger`, `steps.<id>`, `contact`, `lead`, `appointment`, `conversation`, `workspace`, `extra_context`. */
+                path: string;
+                /** @description The heading «Qué recibe» uses: the start’s name, the step’s name, «El contacto», «La conversación», «Contexto adicional». */
+                label: string;
+                /** @description Label → value with the variables catalog’s labels. Internal keys and request headers are left out; secrets hidden. */
+                rows: {
+                    label: string;
+                    value: string;
+                }[];
+            }[];
+            /** @description Why `sections` is withheld from this reader (it can carry a patient’s contact data); null when shown. */
+            hidden: string | null;
+            /** @description Characters of the whole input block. */
+            chars: number;
+            /** @description The input was cut to its limit (the model was told so). */
+            truncated: boolean;
+            /** @description Secrets hidden (tokens, keys, signatures). */
+            redacted: number;
+        };
+        AgentTaskToolCall: {
+            name: string;
+            /** @description «Buscar en sus documentos», «Google Sheets: Buscar filas»… */
+            label: string;
+            /** @description What it looked up, as a readable line («implantes · Santiago»), secrets hidden, ≤ 200 characters. */
+            args: string;
+            ok: boolean;
+            ms: number;
+        };
+        /** @description How much the step used the agent. What a model call costs Vitrina (tokens, price) is platform data and is never returned. */
+        AgentTaskUsage: {
+            /** @description How many times the step called the agent. */
+            model_calls: number;
+        };
+        AgentTryResult: {
+            received: components["schemas"]["AgentTaskReceived"];
+            tool_calls: components["schemas"]["AgentTaskToolCall"][];
+            text: string | null;
+            label: string | null;
+            fields: {
+                [key: string]: unknown;
+            };
+            usage: components["schemas"]["AgentTaskUsage"];
+            /** @enum {string} */
+            stopped_by: "done" | "max_rounds" | "time_limit" | "output_invalid" | "model_error" | "ai_monthly_cap" | "ai_run_ceiling" | "simulated" | "sample_output";
+            /** @description Why it did not deliver, in words («El agente no entregó “Total” como número.»); in a run the step would take «Si falla». */
+            error: {
+                code: string;
+                message: string;
+            } | null;
+            agent: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            sample: {
+                kind: string;
+                label: string;
+            };
+        };
+        AgentTrySampleOption: {
+            /** @enum {string} */
+            kind: "latest_run" | "listened" | "typed";
+            label: string;
+            at?: string | null;
+            /** Format: uuid */
+            run_id?: string;
+            /** @description `typed`: the variables this step can read, to type values for. */
+            fields?: {
+                path: string;
+                label: string;
+                /** @description The heading it goes under, in words («Tu negocio», «El contacto», the start’s or the step’s name): the same heading «Qué recibió» shows. Never the path’s root. */
+                group?: string;
+                example?: string;
+            }[];
+        };
         AgentNoticePreset: {
             /** @enum {string} */
             key: "grok_bot" | "dot" | "other";
@@ -59370,6 +59536,43 @@ export interface components {
                 /** @description The variable it becomes when kept: `{{trigger.<key>}}`. Keep it in the entry as `{ path, label, source }`. */
                 key: string;
             }[];
+            /** @description What a start with its own address reads in the sample (HighLevel «Llenaron un formulario»): the person («Recibido: Ana · +56 9…») and the form fields found, in order. Null for the webhook entry or when there is no sample. */
+            found: {
+                person: {
+                    name: string | null;
+                    phone: string | null;
+                    email: string | null;
+                };
+                fields: {
+                    label: string;
+                    value: string;
+                }[];
+            } | null;
+        };
+        WorkflowStartSkips: {
+            days: number;
+            total: number;
+            by_reason: {
+                /** @description `no_contact_data` (no phone and no e-mail) · `open_conversation` · `upcoming_appointment` · `repeat_24h`. */
+                reason: string;
+                label: string;
+                count: number;
+            }[];
+            recent: {
+                id: string;
+                occurred_at: string;
+                reason: string;
+                label: string;
+                path_key: string;
+                contact_id: string | null;
+                /** @enum {string|null} */
+                subject_type: "contact" | null;
+                subject_id: string | null;
+                /** @description The person, named as in the runs list and masked by the caller’s role the same way (a patient’s pseudonym for a reader who may not see the patient’s contact). Null: no name known. */
+                subject_label: string | null;
+            }[];
+            /** @description Pass as `cursor` for the next, older page of `recent`; null = no more. */
+            next_cursor: string | null;
         };
         WorkflowWebhookConfigInput: {
             methods?: ("POST" | "GET" | "PUT" | "PATCH" | "DELETE")[];
@@ -59544,6 +59747,23 @@ export interface components {
             /** @description Plain Spanish: why it failed, was skipped or is pending. */
             reason: string | null;
         };
+        /** @description `agent_step` (ADR 0211): what the agent received (a redacted summary), each lookup, the fields it delivered, tokens / cost and why it stopped. Null for other steps. */
+        AgentTaskTrace: {
+            agent: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            } | null;
+            received: components["schemas"]["AgentTaskReceived"];
+            tool_calls: components["schemas"]["AgentTaskToolCall"][];
+            /** @description The declared outputs it delivered (a list output is an array of rows). */
+            fields: {
+                [key: string]: unknown;
+            };
+            usage: components["schemas"]["AgentTaskUsage"];
+            /** @enum {string} */
+            stopped_by: "done" | "max_rounds" | "time_limit" | "output_invalid" | "model_error" | "ai_monthly_cap" | "ai_run_ceiling" | "simulated" | "sample_output";
+        } | null;
         WorkflowRunStep: {
             /** Format: uuid */
             id: string;
@@ -59565,6 +59785,7 @@ export interface components {
             outbound_action_id: string | null;
             /** @description Who this step reached, one line per person and channel (a notice to the team, a message to the customer). Empty for a step that reaches nobody and for steps recorded before this existed (show the summary alone). */
             deliveries: components["schemas"]["WorkflowRunDelivery"][];
+            agent_trace: components["schemas"]["AgentTaskTrace"];
             started_at: string;
             finished_at: string | null;
         };
@@ -59676,6 +59897,11 @@ export interface components {
             label: string;
             detail: string | null;
             count: number | null;
+            /**
+             * @description Its cause is fixed since (a permission given, a connection working again): the row stays so its failed runs can be retried, is drawn as resolved, not as a problem, and is left out of the attention `count`. Absent on every other row.
+             * @enum {boolean}
+             */
+            settled?: true;
             /** @enum {string} */
             severity: "warning" | "blocking";
             /** @description The step it belongs to, when one. */
@@ -59884,6 +60110,7 @@ export interface components {
             };
         };
         WorkflowWorkspaceAttention: {
+            /** @description The rows that still ask for attention: a `settled` row is not counted. */
             count: number;
             items: (components["schemas"]["WorkflowAttentionItem"] & {
                 /** Format: uuid */
@@ -59977,8 +60204,10 @@ export interface components {
             path?: string;
             /** @description One plain sentence: what cannot happen until it is fixed. */
             detail?: string;
-            /** @description `connect` items: activation answers 422 `WORKFLOW_HAS_ISSUES` while it is open. An included automation’s own choice (`kind: readiness`, «Falta elegir…»): «Activar» does nothing useful until it is made. */
+            /** @description Activation answers 422 `WORKFLOW_HAS_ISSUES` while it is open (`connect` and `readiness` items alike: the same rule as the activation preview’s `missing`). An included automation’s own choice (`kind: readiness`, «Falta elegir…») is one of these. */
             blocking?: boolean;
+            /** @description A blocking `readiness` item that, on an automation already on, is also an attention row (as a `connect` item is): e.g. `first_contact_no_sender:no_number|number_gone`, fixed in the step («Desde qué WhatsApp», `action.field`). */
+            attention_when_on?: boolean;
             /** @description A choice made in the automation’s settings: the key of that part (`GET /workflows/{id}/settings` → `parts[].key`), to land the person on it. */
             part_key?: string;
             /** @description `connect` items: what to connect and the page that does it. */
@@ -59992,10 +60221,27 @@ export interface components {
                 /** @description Target `app` only (ADR 0207): the app key to connect with `POST /workflows/apps/{app}/connect`. */
                 app?: string;
             };
+            /** @description Template items (`connect.target = whatsapp_template`): each template the step sends, in its order, with its state on the sending number. The sentence in `label` / `detail` says the same in words. */
+            templates?: {
+                /** @description The WhatsApp template’s name. */
+                name: string;
+                /**
+                 * @description Its state on the number the step sends from: `pending` = in Meta’s review; `not_on_number` = no such template on that number.
+                 * @enum {string}
+                 */
+                state: "approved" | "pending" | "rejected" | "paused" | "disabled" | "not_on_number";
+                /**
+                 * @description `not_on_number` only: the template is approved on another number of the workspace (the sentence names the sending number).
+                 * @enum {boolean}
+                 */
+                approved_elsewhere?: true;
+            }[];
             action?: {
                 /** @enum {string} */
                 type: "open_card" | "open_node" | "open_settings";
                 ref: string;
+                /** @description `open_node` only: the param of that step to focus (its key, e.g. `account_id` = «Desde qué WhatsApp»). */
+                field?: string;
             };
         };
         WorkflowHomeReadiness: {
@@ -63947,7 +64193,7 @@ export interface components {
                     required?: boolean;
                     default?: unknown;
                     /** @enum {string} */
-                    type: "text" | "textarea" | "variable_text" | "number" | "boolean" | "duration" | "time" | "weekdays" | "select" | "multiselect" | "conditions" | "branches" | "template" | "people" | "team" | "tag" | "stage" | "status" | "connection" | "workflow" | "channel" | "json" | "pairs" | "hours" | "media" | "lines";
+                    type: "text" | "textarea" | "variable_text" | "number" | "boolean" | "duration" | "time" | "weekdays" | "select" | "multiselect" | "conditions" | "branches" | "template" | "people" | "team" | "tag" | "stage" | "status" | "connection" | "workflow" | "channel" | "json" | "pairs" | "hours" | "media" | "lines" | "output_fields" | "variable_paths" | "agent_tools";
                     options?: {
                         value: string;
                         label: string;
@@ -64073,6 +64319,8 @@ export interface components {
                             }[];
                         }[];
                     };
+                    /** @description While the field holds a value it stays shown even when `show_if` would hide it; the server keeps and uses the value. */
+                    keep_when_set?: boolean;
                     editable_in_builtin?: boolean;
                     /** @enum {string} */
                     requires_scope?: "workflows:activate";
@@ -64085,6 +64333,16 @@ export interface components {
                     min?: number;
                     /** @description Type `number` only: the largest value the server takes (absent = no stated bound). A stepper stops here. */
                     max?: number;
+                    /** @description Drawn inside the step's collapsed «Opciones avanzadas» section. */
+                    advanced?: boolean;
+                    /** @description Param keys of the same step whose CURRENT values are sent as query params when loading `options_source` (e.g. `?agent_id=`); reload the options when one changes. */
+                    options_depend_on?: string[];
+                    /** @description A `select` whose choices are the rows of another param of the same step as they are now (`ai_decide`'s `default_branch`: `{ param: 'branches', value: 'key', label: 'label' }`). Build the options from that param's current value; empty value = the first row. */
+                    options_from_param?: {
+                        param: string;
+                        value: string;
+                        label: string;
+                    };
                     /** @description Type `media` only: a file of the Biblioteca (its id), picked from `options_source`, uploaded through `upload`, or a variable. */
                     media?: {
                         kinds: ("image" | "video" | "audio" | "document")[];
@@ -64162,6 +64420,8 @@ export interface components {
                     open?: boolean;
                 }[];
                 builtin_only?: boolean;
+                /** @description This start receives calls at its own address (`/workflows/{id}/webhook-endpoint`: the address, «Escuchar», the sample, the call log), like the webhook entry (`webhook`) and HighLevel «Llenaron un formulario» when it arrives by address. */
+                receives_calls?: boolean;
                 /** @description ADR 0207: the automation app this start belongs to (group `apps`, e.g. Google Sheets). Pickers list it under the app; the app's connection is `GET /workflows/apps`. */
                 app?: {
                     key: string;
@@ -64210,7 +64470,7 @@ export interface components {
                     required?: boolean;
                     default?: unknown;
                     /** @enum {string} */
-                    type: "text" | "textarea" | "variable_text" | "number" | "boolean" | "duration" | "time" | "weekdays" | "select" | "multiselect" | "conditions" | "branches" | "template" | "people" | "team" | "tag" | "stage" | "status" | "connection" | "workflow" | "channel" | "json" | "pairs" | "hours" | "media" | "lines";
+                    type: "text" | "textarea" | "variable_text" | "number" | "boolean" | "duration" | "time" | "weekdays" | "select" | "multiselect" | "conditions" | "branches" | "template" | "people" | "team" | "tag" | "stage" | "status" | "connection" | "workflow" | "channel" | "json" | "pairs" | "hours" | "media" | "lines" | "output_fields" | "variable_paths" | "agent_tools";
                     options?: {
                         value: string;
                         label: string;
@@ -64336,6 +64596,8 @@ export interface components {
                             }[];
                         }[];
                     };
+                    /** @description While the field holds a value it stays shown even when `show_if` would hide it; the server keeps and uses the value. */
+                    keep_when_set?: boolean;
                     editable_in_builtin?: boolean;
                     /** @enum {string} */
                     requires_scope?: "workflows:activate";
@@ -64348,6 +64610,16 @@ export interface components {
                     min?: number;
                     /** @description Type `number` only: the largest value the server takes (absent = no stated bound). A stepper stops here. */
                     max?: number;
+                    /** @description Drawn inside the step's collapsed «Opciones avanzadas» section. */
+                    advanced?: boolean;
+                    /** @description Param keys of the same step whose CURRENT values are sent as query params when loading `options_source` (e.g. `?agent_id=`); reload the options when one changes. */
+                    options_depend_on?: string[];
+                    /** @description A `select` whose choices are the rows of another param of the same step as they are now (`ai_decide`'s `default_branch`: `{ param: 'branches', value: 'key', label: 'label' }`). Build the options from that param's current value; empty value = the first row. */
+                    options_from_param?: {
+                        param: string;
+                        value: string;
+                        label: string;
+                    };
                     /** @description Type `media` only: a file of the Biblioteca (its id), picked from `options_source`, uploaded through `upload`, or a variable. */
                     media?: {
                         kinds: ("image" | "video" | "audio" | "document")[];
@@ -64542,7 +64814,7 @@ export interface components {
                 required?: boolean;
                 default?: unknown;
                 /** @enum {string} */
-                type: "text" | "textarea" | "variable_text" | "number" | "boolean" | "duration" | "time" | "weekdays" | "select" | "multiselect" | "conditions" | "branches" | "template" | "people" | "team" | "tag" | "stage" | "status" | "connection" | "workflow" | "channel" | "json" | "pairs" | "hours" | "media" | "lines";
+                type: "text" | "textarea" | "variable_text" | "number" | "boolean" | "duration" | "time" | "weekdays" | "select" | "multiselect" | "conditions" | "branches" | "template" | "people" | "team" | "tag" | "stage" | "status" | "connection" | "workflow" | "channel" | "json" | "pairs" | "hours" | "media" | "lines" | "output_fields" | "variable_paths" | "agent_tools";
                 options?: {
                     value: string;
                     label: string;
@@ -64668,6 +64940,8 @@ export interface components {
                         }[];
                     }[];
                 };
+                /** @description While the field holds a value it stays shown even when `show_if` would hide it; the server keeps and uses the value. */
+                keep_when_set?: boolean;
                 editable_in_builtin?: boolean;
                 /** @enum {string} */
                 requires_scope?: "workflows:activate";
@@ -64680,6 +64954,16 @@ export interface components {
                 min?: number;
                 /** @description Type `number` only: the largest value the server takes (absent = no stated bound). A stepper stops here. */
                 max?: number;
+                /** @description Drawn inside the step's collapsed «Opciones avanzadas» section. */
+                advanced?: boolean;
+                /** @description Param keys of the same step whose CURRENT values are sent as query params when loading `options_source` (e.g. `?agent_id=`); reload the options when one changes. */
+                options_depend_on?: string[];
+                /** @description A `select` whose choices are the rows of another param of the same step as they are now (`ai_decide`'s `default_branch`: `{ param: 'branches', value: 'key', label: 'label' }`). Build the options from that param's current value; empty value = the first row. */
+                options_from_param?: {
+                    param: string;
+                    value: string;
+                    label: string;
+                };
                 /** @description Type `media` only: a file of the Biblioteca (its id), picked from `options_source`, uploaded through `upload`, or a variable. */
                 media?: {
                     kinds: ("image" | "video" | "audio" | "document")[];
@@ -64766,6 +65050,8 @@ export interface components {
             from_template: components["schemas"]["WorkflowFromTemplate"];
             /** @description The included automation this row is (or was, before it became a normal one): an identity only, never a reason to render it differently. Read `permissions` for what may be done with it. */
             builtin_key: string | null;
+            /** @description Vitrina created it for the workspace from a ready-made template, off («Creado por Vitrina»), e.g. «Primer mensaje a quien llena un formulario». False for anything a person made. */
+            created_by_vitrina: boolean;
             entry_summary: string;
             entry_type: string;
             /** @enum {string|null} */
@@ -66357,6 +66643,82 @@ export interface components {
         CrmStageOutcomeBody: {
             /** @description An `outcomes[].key` from the stages read — `ignored` for «No contar». Anything else is 422 `invalid_outcome`. */
             outcome: string;
+        };
+        ConnectionCard: {
+            /**
+             * @description Stable key; also the logo key.
+             * @example highlevel
+             */
+            key: string;
+            name: string;
+            /** @enum {string} */
+            state: "connected" | "needs_attention" | "disconnected";
+            state_label: string;
+            account: {
+                name: string | null;
+                since: string | null;
+            } | null;
+            /** @description The row’s second fact («856 formularios en 30 días»); null = the account alone. */
+            summary: string | null;
+            /** @description A short pill beside the state when something is missing («Falta el primer mensaje»). */
+            attention: string | null;
+            /** @description The other rows this card stands for, which the screen does not draw again: read connections (`GET /integrations/connections`) and automation sign-ins. */
+            covers: {
+                engine_providers: string[];
+                app_auths: string[];
+            };
+            /** @description Something arrives and nothing uses it yet («Llegan formularios y nadie les escribe»: forms in the last 30 days, the old first-contact screen off, no automation on HighLevel forms on), with the way to fix it (the draft automation). */
+            notice: {
+                title: string;
+                body: string;
+                action: {
+                    label: string;
+                    /** @description Workspace-relative page. */
+                    href: string;
+                } | null;
+            } | null;
+            arrivals: {
+                days: number;
+                count: number;
+                count_label: string;
+                kinds: string[];
+                last_received_at: string | null;
+                last_label: string | null;
+            } | null;
+            uses: {
+                key: string;
+                title: string;
+                detail: string | null;
+                state: {
+                    label: string;
+                    /** @enum {string} */
+                    tone: "ok" | "warn" | "neutral";
+                };
+                href: string | null;
+            }[];
+            permissions: {
+                key: string;
+                title: string;
+                detail: string | null;
+                /**
+                 * @description The one status of this permission; `detail` says the same in words. Pill: connected → ok «Concedido»; needs_reconnect → warn «Hay que reconectar»; missing_permissions → warn «Faltan permisos» (with `missing_scopes`); unconfirmed → neutral «Sin confirmar»; not_available → neutral «No disponible todavía».
+                 * @enum {string}
+                 */
+                status: "connected" | "needs_reconnect" | "missing_permissions" | "unconfirmed" | "not_available";
+                /** @description True only when `status` is `connected`. */
+                granted: boolean;
+                /** @description The automation app whose sign-in gives this permission («Dar permiso» opens its connect panel); null = given with the connection itself. */
+                app: string | null;
+                /** @description The missing permissions with what each lets Vitrina do, in words («crear y editar contactos»): show `label`; `scope` is the vendor code. */
+                missing?: {
+                    scope: string;
+                    label: string;
+                }[];
+                /** @description The vendor permissions still missing for it, when known (status `missing_permissions`). */
+                missing_scopes?: string[];
+            }[];
+            /** @description The read connection the card stands on (`/integrations/connections/{provider}`: disconnect, stages, its own sheet); null = none. */
+            manage_engine_provider: string | null;
         };
         /** @description The coverage window (see `AdsCoverage`); absent on the sample. */
         AdsCoverage: {
@@ -80344,6 +80706,14 @@ export interface operations {
                     name: string;
                     /** @default  */
                     description?: string;
+                    /**
+                     * @description `automation`: an agent for Automatizaciones steps («El agente trabaja», «El agente decide»). It answers no customer: never the workspace default, never on a channel or a stage. Default `conversation` (today's agents).
+                     * @default conversation
+                     * @enum {string}
+                     */
+                    purpose?: "conversation" | "automation";
+                    /** @description Only with `purpose: automation`: its instructions, written LIVE at creation so an automation step can use it at once (no publish). Later edits go through the agent screen (draft → publish). Ignored for a conversation agent, which is born empty and goes live only when published. */
+                    system_prompt?: string;
                 };
             };
         };
@@ -210742,7 +211112,9 @@ export interface operations {
     };
     ai_agents_tools_catalog_list: {
         parameters: {
-            query?: never;
+            query?: {
+                purpose?: "conversation" | "automation";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -253770,6 +254142,288 @@ export interface operations {
             };
         };
     };
+    workflow_node_try_agent_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "sample": {
+                 *         "kind": "latest_run"
+                 *       }
+                 *     }
+                 */
+                "application/json": {
+                    /** @description `latest_run`: the latest real run of this automation (its start data, earlier steps and conversation). `listened`: the call «Escuchar» kept. `typed`: data the person typed. */
+                    sample: {
+                        /** @enum {string} */
+                        kind: "latest_run";
+                    } | {
+                        /** @enum {string} */
+                        kind: "listened";
+                    } | {
+                        /** @enum {string} */
+                        kind: "typed";
+                        /** @description What the start received, typed by the person. */
+                        trigger?: {
+                            [key: string]: unknown;
+                        };
+                        /** @description Values by variable path (`contact.first_name`, `steps.n2.total`). The agent receives exactly these: nothing typed is empty, never an example value. */
+                        variables?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                    /** @description The step's unsaved params (the panel's current form); else the draft's. */
+                    params?: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description What the agent did */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "received": {
+                     *           "mode": "selected",
+                     *           "items": [
+                     *             "trigger.answers",
+                     *             "contact"
+                     *           ],
+                     *           "sections": [
+                     *             {
+                     *               "path": "trigger",
+                     *               "label": "Llenaron un formulario",
+                     *               "rows": [
+                     *                 {
+                     *                   "label": "Tratamiento",
+                     *                   "value": "Limpieza"
+                     *                 },
+                     *                 {
+                     *                   "label": "Presupuesto",
+                     *                   "value": "$ 40.000"
+                     *                 }
+                     *               ]
+                     *             },
+                     *             {
+                     *               "path": "contact",
+                     *               "label": "El contacto",
+                     *               "rows": [
+                     *                 {
+                     *                   "label": "Nombre",
+                     *                   "value": "Pedro"
+                     *                 }
+                     *               ]
+                     *             }
+                     *           ],
+                     *           "hidden": null,
+                     *           "chars": 412,
+                     *           "truncated": false,
+                     *           "redacted": 0
+                     *         },
+                     *         "tool_calls": [
+                     *           {
+                     *             "name": "search_knowledge_base",
+                     *             "label": "Buscar en sus documentos",
+                     *             "args": "precio limpieza",
+                     *             "ok": true,
+                     *             "ms": 820
+                     *           }
+                     *         ],
+                     *         "text": "La limpieza cuesta $35.000 y entra en su presupuesto.",
+                     *         "label": null,
+                     *         "fields": {
+                     *           "tratamiento": "Limpieza",
+                     *           "precio": 35000,
+                     *           "entra": true
+                     *         },
+                     *         "usage": {
+                     *           "model_calls": 2
+                     *         },
+                     *         "stopped_by": "done",
+                     *         "error": null,
+                     *         "agent": {
+                     *           "id": "3b2f6c1e-8d4a-4f7b-9c2e-5a1d7e9b4c60",
+                     *           "name": "Antonia"
+                     *         },
+                     *         "sample": {
+                     *           "kind": "latest_run",
+                     *           "label": "La última ejecución (18/12)"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AgentTryResult"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    workflow_node_try_agent_samples_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Samples */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "kind": "latest_run",
+                     *           "label": "La última ejecución (18/12)",
+                     *           "at": "2026-12-18T14:03:00.000Z",
+                     *           "run_id": "5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d"
+                     *         },
+                     *         {
+                     *           "kind": "typed",
+                     *           "label": "Escribir datos de prueba",
+                     *           "fields": [
+                     *             {
+                     *               "path": "contact.first_name",
+                     *               "label": "Nombre del contacto",
+                     *               "example": "María"
+                     *             }
+                     *           ]
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AgentTrySampleOption"][];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     agent_notice_destinations_presets_list: {
         parameters: {
             query?: never;
@@ -255546,12 +256200,121 @@ export interface operations {
                      *             "source": "headers",
                      *             "key": "headers_x_event"
                      *           }
-                     *         ]
+                     *         ],
+                     *         "found": null
                      *       }
                      *     }
                      */
                     "application/json": {
                         data: components["schemas"]["WorkflowWebhookSample"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    workflow_start_skips_list: {
+        parameters: {
+            query?: {
+                days?: number;
+                path_key?: string;
+                limit?: number;
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The start's skips */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "days": 7,
+                     *         "total": 3,
+                     *         "by_reason": [
+                     *           {
+                     *             "reason": "open_conversation",
+                     *             "label": "Ya tenía una conversación abierta",
+                     *             "count": 2
+                     *           },
+                     *           {
+                     *             "reason": "no_contact_data",
+                     *             "label": "No traía teléfono ni correo",
+                     *             "count": 1
+                     *           }
+                     *         ],
+                     *         "recent": [
+                     *           {
+                     *             "id": "0b8f3c2a-6d4e-4a1b-9e7f-3c5d2a1b0e9f",
+                     *             "occurred_at": "2026-12-18T14:58:00.000Z",
+                     *             "reason": "open_conversation",
+                     *             "label": "Ya tenía una conversación abierta",
+                     *             "path_key": "main",
+                     *             "contact_id": "7d0c1b52-1f0e-4f3a-9c55-2f1b8e0a4c11",
+                     *             "subject_type": "contact",
+                     *             "subject_id": "7d0c1b52-1f0e-4f3a-9c55-2f1b8e0a4c11",
+                     *             "subject_label": "Pedro Ejemplo"
+                     *           }
+                     *         ],
+                     *         "next_cursor": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["WorkflowStartSkips"];
                     };
                 };
             };
@@ -256672,6 +257435,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T14:06:00.000Z",
                      *             "finished_at": "2026-11-30T14:06:00.000Z"
                      *           },
@@ -256688,6 +257452,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T14:06:00.000Z",
                      *             "finished_at": "2026-11-30T14:06:00.000Z"
                      *           },
@@ -256704,6 +257469,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T14:06:00.000Z",
                      *             "finished_at": "2026-11-30T14:06:00.000Z"
                      *           },
@@ -256720,6 +257486,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T14:06:00.000Z",
                      *             "finished_at": "2026-11-30T14:06:00.000Z"
                      *           }
@@ -257156,6 +257923,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": "1d2c3b4a-5f6e-4d7c-9b8a-0f1e2d3c4b5a",
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:00.000Z",
                      *             "finished_at": "2026-11-30T18:31:04.000Z"
                      *           },
@@ -257172,6 +257940,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:04.000Z",
                      *             "finished_at": null
                      *           }
@@ -257300,6 +258069,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": "1d2c3b4a-5f6e-4d7c-9b8a-0f1e2d3c4b5a",
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:00.000Z",
                      *             "finished_at": "2026-11-30T18:31:04.000Z"
                      *           },
@@ -257316,6 +258086,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:04.000Z",
                      *             "finished_at": "2026-12-01T18:31:00.000Z"
                      *           },
@@ -257332,6 +258103,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-12-01T18:31:00.000Z",
                      *             "finished_at": "2026-12-01T18:31:00.000Z"
                      *           },
@@ -257348,6 +258120,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-12-01T19:01:58.000Z",
                      *             "finished_at": "2026-12-01T19:02:00.000Z"
                      *           }
@@ -257485,6 +258258,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": "1d2c3b4a-5f6e-4d7c-9b8a-0f1e2d3c4b5a",
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:00.000Z",
                      *             "finished_at": "2026-11-30T18:31:04.000Z"
                      *           },
@@ -257501,6 +258275,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:04.000Z",
                      *             "finished_at": "2026-11-30T19:00:00.000Z"
                      *           }
@@ -257648,6 +258423,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": "1d2c3b4a-5f6e-4d7c-9b8a-0f1e2d3c4b5a",
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:00.000Z",
                      *             "finished_at": "2026-11-30T18:31:04.000Z"
                      *           }
@@ -257891,6 +258667,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": "1d2c3b4a-5f6e-4d7c-9b8a-0f1e2d3c4b5a",
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:00.000Z",
                      *             "finished_at": "2026-11-30T18:31:04.000Z"
                      *           },
@@ -257907,6 +258684,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:04.000Z",
                      *             "finished_at": null
                      *           }
@@ -258056,6 +258834,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": "1d2c3b4a-5f6e-4d7c-9b8a-0f1e2d3c4b5a",
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:00.000Z",
                      *             "finished_at": "2026-11-30T18:31:04.000Z"
                      *           },
@@ -258072,6 +258851,7 @@ export interface operations {
                      *             "error": null,
                      *             "outbound_action_id": null,
                      *             "deliveries": [],
+                     *             "agent_trace": null,
                      *             "started_at": "2026-11-30T18:31:04.000Z",
                      *             "finished_at": null
                      *           }
@@ -308301,6 +309081,8 @@ export interface operations {
             query?: {
                 search?: string;
                 values?: string;
+                /** @description A field with `options_depend_on: ['agent_id']` (`agent_task_tools`): the step's CURRENT «Agente»; empty = the channel's agent (the workspace default when there is no conversation). */
+                agent_id?: string;
             };
             header?: never;
             path: {
@@ -308332,6 +309114,13 @@ export interface operations {
                             value: string;
                             label: string;
                             hint?: string;
+                            /**
+                             * @description `ai_agents` only: `conversation` (answers customers) or `automation` (only for automation steps); the picker groups by it.
+                             * @enum {string}
+                             */
+                            purpose?: "conversation" | "automation";
+                            /** @description `ai_agents` only: the agent's status (`active`, `inactive`…). */
+                            status?: string;
                             /** @description The variables this choice brings: a form's questions (`forms`) as `trigger.answers.<key>` with their own labels. */
                             provides?: {
                                 path: string;
@@ -308368,6 +309157,26 @@ export interface operations {
                                 thumb_url: string | null;
                                 sendable: boolean;
                             };
+                            /** @description `agent_task_tools`: the section it is listed under («Del agente», «Apps conectadas», «Apps sin conectar»). */
+                            group?: string;
+                            /** @description `agent_task_tools`: pre-check it on a NEW step. */
+                            selected_by_default?: boolean;
+                            /** @description `agent_task_tools`: false = listed so the person can connect its app (a quiet «Conectar» row); not selectable yet. `whatsapp_numbers`: false = a disconnected number («Desconectado») or a saved one that no longer exists («El número ya no existe»): shown, not selectable. */
+                            available?: boolean;
+                            /** @description Why it cannot be chosen, in the words the picker prints. */
+                            unavailable_reason?: string;
+                            /** @description `agent_task_tools`: an app lookup's app; when not connected, the apps catalog's connect fields (`auth_name`, `connect_methods`, `connect_scope`, `connect_by`). */
+                            app?: {
+                                key: string;
+                                name: string;
+                                icon: string;
+                                auth_name?: string;
+                                connect_methods?: string[];
+                                connect_scope?: string;
+                                connect_by?: string[];
+                            };
+                            /** @description `agent_task_tools`: an app lookup's step; its params form is «Fijar datos» (stored in `tools[i].params`). */
+                            node_key?: string;
                         }[];
                         meta?: components["schemas"]["WorkflowOptionsMeta"];
                     };
@@ -308555,6 +309364,7 @@ export interface operations {
                      *           "sentence": "De la plantilla Sin respuesta en 48 horas"
                      *         },
                      *         "builtin_key": null,
+                     *         "created_by_vitrina": false,
                      *         "entry_summary": "Cuando el cliente lleva 48 horas sin responder",
                      *         "entry_type": "customer_went_quiet",
                      *         "entry_group": "inactivity",
@@ -308728,6 +309538,7 @@ export interface operations {
                      *           "template_version": null,
                      *           "from_template": null,
                      *           "builtin_key": null,
+                     *           "created_by_vitrina": false,
                      *           "entry_summary": "Cuando llega una oportunidad nueva",
                      *           "entry_type": "event.lead_created",
                      *           "entry_group": "vitrina_event",
@@ -308815,6 +309626,7 @@ export interface operations {
                      *           "template_version": null,
                      *           "from_template": null,
                      *           "builtin_key": "builtin.clinic_calls.reschedule",
+                     *           "created_by_vitrina": false,
                      *           "entry_summary": "Cuando una cita de los últimos 30 días se anuló o no llegó, y no tiene otra",
                      *           "entry_type": "clinic.appointment_missed_no_next",
                      *           "entry_group": "vitrina_event",
@@ -309126,6 +309938,7 @@ export interface operations {
                      *         "template_version": null,
                      *         "from_template": null,
                      *         "builtin_key": null,
+                     *         "created_by_vitrina": false,
                      *         "entry_summary": "Cuando llega una oportunidad nueva",
                      *         "entry_type": "event.lead_created",
                      *         "entry_group": "vitrina_event",
@@ -309295,6 +310108,7 @@ export interface operations {
                      *         "template_version": null,
                      *         "from_template": null,
                      *         "builtin_key": null,
+                     *         "created_by_vitrina": false,
                      *         "entry_summary": "Cuando llega una oportunidad nueva",
                      *         "entry_type": "event.lead_created",
                      *         "entry_group": "vitrina_event",
@@ -309554,6 +310368,7 @@ export interface operations {
                      *         "template_version": null,
                      *         "from_template": null,
                      *         "builtin_key": null,
+                     *         "created_by_vitrina": false,
                      *         "entry_summary": "Cuando llega una oportunidad nueva",
                      *         "entry_type": "event.lead_created",
                      *         "entry_group": "vitrina_event",
@@ -309726,6 +310541,7 @@ export interface operations {
                      *         "template_version": null,
                      *         "from_template": null,
                      *         "builtin_key": null,
+                     *         "created_by_vitrina": false,
                      *         "entry_summary": "Cuando llega una oportunidad nueva",
                      *         "entry_type": "event.lead_created",
                      *         "entry_group": "vitrina_event",
@@ -311962,6 +312778,7 @@ export interface operations {
                      *         "template_version": null,
                      *         "from_template": null,
                      *         "builtin_key": null,
+                     *         "created_by_vitrina": false,
                      *         "entry_summary": "Cuando llega una oportunidad nueva",
                      *         "entry_type": "event.lead_created",
                      *         "entry_group": "vitrina_event",
@@ -312163,6 +312980,7 @@ export interface operations {
                      *         "template_version": null,
                      *         "from_template": null,
                      *         "builtin_key": null,
+                     *         "created_by_vitrina": false,
                      *         "entry_summary": "Cuando llega una oportunidad nueva",
                      *         "entry_type": "event.lead_created",
                      *         "entry_group": "vitrina_event",
@@ -312385,6 +313203,7 @@ export interface operations {
                      *         "template_version": null,
                      *         "from_template": null,
                      *         "builtin_key": null,
+                     *         "created_by_vitrina": false,
                      *         "entry_summary": "Cuando llega una oportunidad nueva",
                      *         "entry_type": "event.lead_created",
                      *         "entry_group": "vitrina_event",
@@ -327707,6 +328526,167 @@ export interface operations {
             };
             /** @description Conflict (incl. Idempotency-Key reuse with different body) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    integrations_connection_cards_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cards */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "key": "highlevel",
+                     *           "name": "HighLevel",
+                     *           "state": "connected",
+                     *           "state_label": "Conectado",
+                     *           "account": {
+                     *             "name": "Odontología del Maipo",
+                     *             "since": "2026-11-14T12:00:00.000Z"
+                     *           },
+                     *           "summary": "856 formularios en 30 días",
+                     *           "attention": "Falta el primer mensaje",
+                     *           "covers": {
+                     *             "engine_providers": [
+                     *               "gohighlevel"
+                     *             ],
+                     *             "app_auths": [
+                     *               "highlevel"
+                     *             ]
+                     *           },
+                     *           "notice": {
+                     *             "title": "Llegan formularios y nadie les escribe",
+                     *             "body": "856 formularios en 30 días. Dejamos un borrador con el primer mensaje por WhatsApp. No se enciende solo.",
+                     *             "action": {
+                     *               "label": "Revisar el borrador",
+                     *               "href": "/workflows/7d1f3c2a-5b4e-4a6f-9c8d-1e2f3a4b5c6d"
+                     *             }
+                     *           },
+                     *           "arrivals": {
+                     *             "days": 30,
+                     *             "count": 856,
+                     *             "count_label": "formularios y contactos nuevos",
+                     *             "kinds": [
+                     *               "Citas agendadas",
+                     *               "Ventas ganadas y perdidas"
+                     *             ],
+                     *             "last_received_at": "2026-12-18T20:42:00.000Z",
+                     *             "last_label": "Último formulario recibido"
+                     *           },
+                     *           "uses": [
+                     *             {
+                     *               "key": "workflow:7d1f3c2a-5b4e-4a6f-9c8d-1e2f3a4b5c6d",
+                     *               "title": "Automatizaciones",
+                     *               "detail": "«Primer mensaje a quien llena un formulario»",
+                     *               "state": {
+                     *                 "label": "Borrador · apagada",
+                     *                 "tone": "neutral"
+                     *               },
+                     *               "href": "/workflows/7d1f3c2a-5b4e-4a6f-9c8d-1e2f3a4b5c6d"
+                     *             },
+                     *             {
+                     *               "key": "leads",
+                     *               "title": "Leads",
+                     *               "detail": "Cada formulario crea un lead en tu embudo.",
+                     *               "state": {
+                     *                 "label": "Activo",
+                     *                 "tone": "ok"
+                     *               },
+                     *               "href": "/pipelines"
+                     *             },
+                     *             {
+                     *               "key": "ads",
+                     *               "title": "Medición de anuncios",
+                     *               "detail": "Atribuye citas y ventas a tus campañas.",
+                     *               "state": {
+                     *                 "label": "Activo",
+                     *                 "tone": "ok"
+                     *               },
+                     *               "href": "/anuncios"
+                     *             }
+                     *           ],
+                     *           "permissions": [
+                     *             {
+                     *               "key": "read",
+                     *               "title": "Leer",
+                     *               "detail": "Formularios, contactos, citas y etapas.",
+                     *               "granted": true,
+                     *               "app": null
+                     *             },
+                     *             {
+                     *               "key": "write",
+                     *               "title": "Escribir en HighLevel",
+                     *               "detail": "Crear contactos, poner etiquetas, mover oportunidades.",
+                     *               "granted": false,
+                     *               "app": "highlevel"
+                     *             }
+                     *           ],
+                     *           "manage_engine_provider": "gohighlevel"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ConnectionCard"][];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -382347,6 +383327,16 @@ export interface operations {
                             notification_emails: string[];
                             token_hint: string | null;
                             intake_path: string;
+                            /** @description GET only. Where the form first contact lives: `screen` = this screen (the workspace is configured here: on, or an intake address issued), shown unchanged; `automation` = an automation («Primer mensaje a quien llena un formulario»): `automation` is the one on, else its draft (id, name, status), null before one exists — the screen then points there instead of showing its switches. Null when it could not be read (= `screen`). */
+                            first_contact?: {
+                                /** @enum {string} */
+                                lives_in: "screen" | "automation";
+                                automation: {
+                                    id: string;
+                                    name: string;
+                                    status: string;
+                                } | null;
+                            } | null;
                         };
                     };
                 };
@@ -382554,6 +383544,16 @@ export interface operations {
                             notification_emails: string[];
                             token_hint: string | null;
                             intake_path: string;
+                            /** @description GET only. Where the form first contact lives: `screen` = this screen (the workspace is configured here: on, or an intake address issued), shown unchanged; `automation` = an automation («Primer mensaje a quien llena un formulario»): `automation` is the one on, else its draft (id, name, status), null before one exists — the screen then points there instead of showing its switches. Null when it could not be read (= `screen`). */
+                            first_contact?: {
+                                /** @enum {string} */
+                                lives_in: "screen" | "automation";
+                                automation: {
+                                    id: string;
+                                    name: string;
+                                    status: string;
+                                } | null;
+                            } | null;
                         };
                     };
                 };
@@ -382830,6 +383830,16 @@ export interface operations {
                                 notification_emails: string[];
                                 token_hint: string | null;
                                 intake_path: string;
+                                /** @description GET only. Where the form first contact lives: `screen` = this screen (the workspace is configured here: on, or an intake address issued), shown unchanged; `automation` = an automation («Primer mensaje a quien llena un formulario»): `automation` is the one on, else its draft (id, name, status), null before one exists — the screen then points there instead of showing its switches. Null when it could not be read (= `screen`). */
+                                first_contact?: {
+                                    /** @enum {string} */
+                                    lives_in: "screen" | "automation";
+                                    automation: {
+                                        id: string;
+                                        name: string;
+                                        status: string;
+                                    } | null;
+                                } | null;
                             };
                             token: string;
                             path: string;
