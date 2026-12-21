@@ -12944,6 +12944,7 @@
               "dentalink",
               "medilink",
               "reservo",
+              "dentalsoft",
               "vitrina"
             ]
           },
@@ -13118,6 +13119,7 @@
                   "dentalink",
                   "medilink",
                   "reservo",
+                  "dentalsoft",
                   null
                 ],
                 "description": "Practice system that authors (some of) this clinic's money; null = native Vitrina Clínica."
@@ -43651,7 +43653,8 @@
             "enum": [
               "native",
               "healthatom",
-              "reservo"
+              "reservo",
+              "dentalsoft"
             ]
           },
           "external_id": {
@@ -44319,7 +44322,8 @@
             "enum": [
               "native",
               "healthatom",
-              "reservo"
+              "reservo",
+              "dentalsoft"
             ]
           },
           "external_id": {

@@ -48361,7 +48361,7 @@ export interface components {
             /** @enum {string} */
             kind: "payment" | "refund";
             /** @enum {string} */
-            origin: "dentalink" | "medilink" | "reservo" | "vitrina";
+            origin: "dentalink" | "medilink" | "reservo" | "dentalsoft" | "vitrina";
             paid_on: string;
             /** @description Always positive; `kind` gives the sign. */
             amount_clp: number;
@@ -48410,7 +48410,7 @@ export interface components {
                  * @description Practice system that authors (some of) this clinic's money; null = native Vitrina Clínica.
                  * @enum {string|null}
                  */
-                vendor: "dentalink" | "medilink" | "reservo" | null;
+                vendor: "dentalink" | "medilink" | "reservo" | "dentalsoft" | null;
                 mirrored: boolean;
                 mirror_enabled: boolean;
                 mirror_from: string | null;
@@ -56171,7 +56171,7 @@ export interface components {
             /** Format: uuid */
             tenant_id: string;
             /** @enum {string} */
-            source: "native" | "healthatom" | "reservo";
+            source: "native" | "healthatom" | "reservo" | "dentalsoft";
             external_id: string | null;
             display_seq: number;
             /** @description `P-0412`: the ID visible. */
@@ -56340,7 +56340,7 @@ export interface components {
             /** Format: uuid */
             tenant_id: string;
             /** @enum {string} */
-            source: "native" | "healthatom" | "reservo";
+            source: "native" | "healthatom" | "reservo" | "dentalsoft";
             external_id: string | null;
             /** Format: uuid */
             clinic_patient_id: string;
