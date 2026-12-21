@@ -328922,6 +328922,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                         /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
                             /**
@@ -329245,6 +329254,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                         /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
                             /**
@@ -329490,6 +329508,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -329770,6 +329797,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -329994,6 +330030,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -330735,6 +330780,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                         /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
@@ -331831,6 +331885,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -332265,6 +332328,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                         /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
@@ -333394,6 +333466,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -333603,6 +333684,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -333888,6 +333978,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                         /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
@@ -334449,6 +334548,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -334692,6 +334800,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -334951,6 +335068,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -335224,6 +335350,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -335608,6 +335743,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -335880,6 +336024,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -336120,6 +336273,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -336382,6 +336544,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -336634,6 +336805,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                         /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
                         meta?: {
@@ -336898,6 +337078,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -337101,6 +337290,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -337609,6 +337807,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -337864,6 +338071,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -338466,6 +338682,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -338979,6 +339204,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };
@@ -342424,6 +342658,15 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                        }[];
                     };
                 };
             };
@@ -342754,6 +342997,15 @@ export interface operations {
                              * @description When the last good value was read; `null` when `failed`.
                              */
                             last_ok_at: string | null;
+                        }[];
+                        /** @description Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none. */
+                        notes?: {
+                            /** @description `patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows. */
+                            part: string;
+                            /** @enum {string} */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
                         }[];
                     };
                 };

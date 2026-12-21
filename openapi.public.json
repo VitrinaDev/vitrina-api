@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.113.3",
+    "version": "24.114.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -505155,6 +505155,40 @@
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
                     },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
+                    },
                     "meta": {
                       "type": "object",
                       "properties": {
@@ -505687,6 +505721,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     },
                     "meta": {
                       "type": "object",
@@ -506240,6 +506308,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -506606,6 +506708,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -507022,6 +507158,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -508202,6 +508372,40 @@
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
                     },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
+                    },
                     "meta": {
                       "type": "object",
                       "properties": {
@@ -509187,6 +509391,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -510369,6 +510607,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     },
                     "meta": {
                       "type": "object",
@@ -512402,6 +512674,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -512933,6 +513239,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -513565,6 +513905,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     },
                     "meta": {
                       "type": "object",
@@ -514310,6 +514684,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -514740,6 +515148,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -515123,6 +515565,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -515521,6 +515997,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -516273,6 +516783,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -516868,6 +517412,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -517228,6 +517806,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -517608,6 +518220,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -518008,6 +518654,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     },
                     "meta": {
                       "type": "object",
@@ -518446,6 +519126,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -518826,6 +519540,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -519579,6 +520327,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -520015,6 +520797,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -520854,6 +521670,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -521416,6 +522266,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -526071,6 +526955,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
@@ -526458,6 +527376,40 @@
                         ]
                       },
                       "description": "Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms)."
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part": {
+                            "type": "string",
+                            "description": "`patient_return_campaigns_unverified`: the payments sit on the campaign the credited ad names; the attribution engine has not yet confirmed which campaign owns that ad. Show «Colocación según el crédito; verificación pendiente» on the campaign rows."
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "vitrina",
+                              "clinic_software",
+                              "meta",
+                              "atribu"
+                            ]
+                          },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "timeout",
+                              "error"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "part",
+                          "source",
+                          "cause"
+                        ]
+                      },
+                      "description": "Notes on a whole answer: nothing is missing, a part is qualified. Absent when there is none."
                     }
                   },
                   "required": [
