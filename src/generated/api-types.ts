@@ -31705,6 +31705,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ads/report/resumen/outlook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Resumen headline’s outlook: the 6-month projection as a range, deals in course
+         * @description Its own read, asked after `GET /ads/report/resumen` (the hero never waits for it nor serves its gaps). For the window and contact cohort: `projection` = the cohort’s return 6 months after each person’s ad touch, a range from how the last 12 months of cohorts matured (none with fewer than 3 cohorts 180 days old, too few people, a window under 4 weeks or 180+ days long, or a currency mismatch). Every family but clinics also gets `en_curso`, the open deals of the cohort’s people. `credit_state: pending` = the engine credit is still arriving.
+         */
+        get: operations["ads_report_resumen_outlook_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ads/report/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cohortes: per ad-cohort month, paid to date, still open, return and the 6-month projection
+         * @description The Ads v2 «Cohortes» tab: the last 12 months, newest first, each the people an ad reached that month (the Resumen’s contact cohort, the same Retorno). Per month: spend, new people (first message from an ad), paid to date, `open_value` (clinics: accepted presupuestos not yet paid; every other family: reservas / cotizaciones en curso), return to date, the return at 30 / 60 / 90 / 180 days, and `six_months` (real once 180 days old, else a projected range from how the last 12 months of cohorts matured; none with fewer than 3 cohorts 180 days old). `credit_state: pending` = the engine credit is still arriving («Calculando…»). The window only keys the answer: the months always end today.
+         */
+        get: operations["ads_report_cohorts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ads/report/filters": {
         parameters: {
             query?: never;
@@ -67166,6 +67206,91 @@ export interface components {
             };
             coverage?: components["schemas"]["AdsCoverage"];
             computed_at?: string;
+            /** @description How this answer was served: from the store (kept, fresh or stale) or computed now, and the ms the caller waited. The headline’s outlook (`GET /ads/report/resumen/outlook`) is asked only after a warm or quick Resumen (from the store, or under 3 s). */
+            served?: {
+                /** @enum {string} */
+                from: "store" | "computed";
+                ms: number;
+            };
+        };
+        /** @description The cohort’s return 6 months after each person’s ad touch: `range` = projected from how the last 12 months of cohorts matured (their 25th–75th percentile growth, capped: `capped`); `actual` = the window is already 180 days old; `none` = not projected, with why. */
+        AdsSixMonths: {
+            /** @enum {string} */
+            kind: "actual";
+            value: number;
+        } | {
+            /** @enum {string} */
+            kind: "range";
+            low: number;
+            high: number;
+            /** @description `true`: the upper bound was cut at 2× the grown months’ 75th-percentile real 6-month return («estimación acotada»). */
+            capped?: boolean;
+        } | {
+            /** @enum {string} */
+            kind: "none";
+            /** @enum {string} */
+            reason: "unknown" | "too_young" | "insufficient_history" | "insufficient_sample" | "window_too_long" | "currency_mismatch" | "no_payments_yet" | "no_spend";
+        };
+        AdsResumenOutlook: {
+            window: {
+                from: string;
+                to: string;
+            };
+            /** @enum {string} */
+            cohort: "new" | "all";
+            as_of: string;
+            projection: components["schemas"]["AdsSixMonths"];
+            /** @description The fully grown months (`YYYY-MM`) the projection learns from. */
+            projection_basis: string[];
+            /** @description Every family but clinics: reservas / cotizaciones en curso, the open deal receivables (nota de venta, reserva, pie) of the cohort’s people. `null` = none recorded (draw no line). */
+            en_curso?: number | null;
+            /** @enum {string} */
+            credit_state: "ready" | "pending";
+            ratios_unavailable: components["schemas"]["AdsRatioGap"];
+        };
+        AdsCohortsTab: {
+            family: string;
+            /** @enum {string} */
+            cohort: "new" | "all";
+            /** @description Today (clinic day): every figure counts up to it. */
+            as_of: string;
+            /**
+             * @description What `open_value` is: clinics, accepted presupuestos not yet paid; every other family, reservas / cotizaciones en curso.
+             * @enum {string}
+             */
+            open_kind: "accepted_unpaid" | "deals_in_course";
+            /** @description The last 12 cohort months, newest first. */
+            months: {
+                month: string;
+                from: string;
+                to: string;
+                spend: number | null;
+                /** @description People whose first message came from an ad, on the month of their arrival touch (the same pick as the money). Each person in one month. */
+                new_people: number | null;
+                /** @description Paid up to today by the month’s cohort. With `cohort=all` a payer an ad brought back again can count in more than one month (each payment in exactly one), so the months’ payers do not add up to distinct people. */
+                paid_to_date: number | null;
+                /** @description `null` = unknown, or (outside clinics) no deal recorded. */
+                open_value: number | null;
+                return_to_date: number | null;
+                maturation: {
+                    age_days: number;
+                    /** @description `null` until every person of the month is that old. */
+                    return: number | null;
+                }[];
+                six_months: components["schemas"]["AdsSixMonths"];
+                maturing: boolean;
+                /** @description The day its 6-month figure is final (month end + 180). */
+                judged_on: string;
+            }[];
+            projection_basis: string[];
+            /**
+             * @description `pending` = the engine’s campaign credit (VSL / landing people) is still arriving: show «Calculando…» and read again.
+             * @enum {string}
+             */
+            credit_state: "ready" | "pending";
+            /** @enum {string} */
+            joins_state: "ready" | "pending" | "unavailable";
+            ratios_unavailable: components["schemas"]["AdsRatioGap"] & unknown;
         };
         AdsReportFilterOptions: {
             window: {
@@ -327997,6 +328122,486 @@ export interface operations {
                      */
                     "application/json": {
                         data: components["schemas"]["AdsResumen"];
+                        /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
+                        read_gaps?: {
+                            /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
+                            part: string;
+                            /**
+                             * @description `timeout`: Postgres cancelled one of its statements at the 15 s heavy-read limit (the read was too slow right now). `error`: any other failure.
+                             * @enum {string}
+                             */
+                            cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed" | "pending";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is not active for this workspace. `error.code` is `ENTITLEMENT_NOT_ACTIVE`, `error.details.feature` is `vitrina_ads`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ENTITLEMENT_NOT_ACTIVE",
+                     *         "message": "El complemento Vitrina Ads no está activo en este espacio de trabajo.",
+                     *         "details": {
+                     *           "required": [
+                     *             "vitrina_ads"
+                     *           ],
+                     *           "active": [],
+                     *           "feature": "vitrina_ads",
+                     *           "entitlement_state": "off"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is active but the delegated key has not finished rotating (`ADS_KEY_NEEDS_REMINT`) — retry once `GET /ads/state` reports `needs_remint: false`. Also the generic conflict of a write. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_KEY_NEEDS_REMINT",
+                     *         "message": "Vitrina Ads is active but the delegated key has not finished rotating (key_kind: core)",
+                     *         "details": {
+                     *           "key_kind": "core"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The read is taking longer than it should right now; nothing is wrong with the request. `error.code` is `ADS_READ_TIMEOUT` (a statement of the read ran past the 15 s statement timeout and was cancelled) or `ADS_READ_BUSY` (this workspace already has 2 heavy Ads reads running on the serving machine and this one waited 20 s for its turn; `Retry-After` says when to try again). Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying (`ADS_READ_BUSY`). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_READ_BUSY",
+                     *         "message": "Esta vista está tardando más de lo normal. Intenta de nuevo.",
+                     *         "details": {
+                     *           "waited_ms": 20003,
+                     *           "retry_after_s": 10
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_report_resumen_outlook_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description The attribution model. Defaults to `last_touch`. */
+                model?: string;
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+                /** @description «Estado del anuncio». `active`: rows that deliver — the row and every level above it are `ACTIVE` in the engine’s last sync. `paused`: rows that do not (paused, archived, or under a paused parent). A row whose status the engine does not send shows only without this filter. A kept row keeps its whole figures. */
+                ad_status?: "active" | "paused";
+                /** @description «Canal». `meta` / `google`: rows whose engine row names that platform (`/ads/report/filters` `channels` lists the ones it names); `ads`: every row, without the «sin anuncio» tail; `none`: only the «sin anuncio» tail. */
+                channel?: "ads" | "meta" | "google" | "none";
+                /** @description «Tratamiento / servicio»: a label from `/ads/report/filters` `treatments` (case and spacing folded). Counts only the people who carry it (the agency form’s treatment, a service interest on their lead, or a service line on their citas); a row with nobody is hidden and a kept row keeps its whole spend. Without `contacts:read` it matches only the labels `/ads/report/filters` offers that caller (the clinic’s own words), never a lead’s typed interest title. A clinic workspace only: another family gets a 400. */
+                treatment?: string;
+                /** @description «Sede»: people with a cita at this sede booked since the window started (`/ads/report/filters` `locations`). A clinic workspace only: another family gets a 400. */
+                location_id?: string;
+                /** @description «Profesional»: people with a cita with this profesional booked since the window started (`/ads/report/filters` `professionals`). With `location_id`, the same cita carries both. A clinic workspace only: another family gets a 400. */
+                professional_id?: string;
+                /** @description The contact cohort, as `GET /ads/report?cohort=`: the window selects the people an ad reached in it, and every figure counts what happened to them since, up to today. Default `new` («Solo pacientes nuevos»). */
+                cohort?: "new" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The outlook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "window": {
+                     *           "from": "2026-11-21",
+                     *           "to": "2026-12-20"
+                     *         },
+                     *         "cohort": "new",
+                     *         "as_of": "2026-12-20",
+                     *         "projection": {
+                     *           "kind": "range",
+                     *           "low": 1.42,
+                     *           "high": 1.88
+                     *         },
+                     *         "projection_basis": [
+                     *           "2026-02",
+                     *           "2026-03",
+                     *           "2026-04",
+                     *           "2026-05"
+                     *         ],
+                     *         "credit_state": "ready",
+                     *         "ratios_unavailable": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AdsResumenOutlook"];
+                        /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
+                        read_gaps?: {
+                            /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
+                            part: string;
+                            /**
+                             * @description `timeout`: Postgres cancelled one of its statements at the 15 s heavy-read limit (the read was too slow right now). `error`: any other failure.
+                             * @enum {string}
+                             */
+                            cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed" | "pending";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is not active for this workspace. `error.code` is `ENTITLEMENT_NOT_ACTIVE`, `error.details.feature` is `vitrina_ads`. */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ENTITLEMENT_NOT_ACTIVE",
+                     *         "message": "El complemento Vitrina Ads no está activo en este espacio de trabajo.",
+                     *         "details": {
+                     *           "required": [
+                     *             "vitrina_ads"
+                     *           ],
+                     *           "active": [],
+                     *           "feature": "vitrina_ads",
+                     *           "entitlement_state": "off"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Vitrina Ads is active but the delegated key has not finished rotating (`ADS_KEY_NEEDS_REMINT`) — retry once `GET /ads/state` reports `needs_remint: false`. Also the generic conflict of a write. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_KEY_NEEDS_REMINT",
+                     *         "message": "Vitrina Ads is active but the delegated key has not finished rotating (key_kind: core)",
+                     *         "details": {
+                     *           "key_kind": "core"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The read is taking longer than it should right now; nothing is wrong with the request. `error.code` is `ADS_READ_TIMEOUT` (a statement of the read ran past the 15 s statement timeout and was cancelled) or `ADS_READ_BUSY` (this workspace already has 2 heavy Ads reads running on the serving machine and this one waited 20 s for its turn; `Retry-After` says when to try again). Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying (`ADS_READ_BUSY`). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ADS_READ_BUSY",
+                     *         "message": "Esta vista está tardando más de lo normal. Intenta de nuevo.",
+                     *         "details": {
+                     *           "waited_ms": 20003,
+                     *           "retry_after_s": 10
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ads_report_cohorts_list: {
+        parameters: {
+            query: {
+                /** @description Window start (inclusive), YYYY-MM-DD. */
+                from: string;
+                /** @description Window end (inclusive), YYYY-MM-DD. */
+                to: string;
+                /** @description The attribution model. Defaults to `last_touch`. */
+                model?: string;
+                /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
+                sample?: "1" | "true";
+                /** @description As `GET /ads/report/resumen`: `new` = only the people whose first contact is the ad conversation; `all` = also those an ad brought back. */
+                cohort?: "new" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cohort months */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "family": "healthcare",
+                     *         "cohort": "new",
+                     *         "as_of": "2026-12-20",
+                     *         "open_kind": "accepted_unpaid",
+                     *         "months": [
+                     *           {
+                     *             "month": "2026-10",
+                     *             "from": "2026-10-01",
+                     *             "to": "2026-10-31",
+                     *             "spend": 2300000,
+                     *             "new_people": 1321,
+                     *             "paid_to_date": 2185000,
+                     *             "open_value": 9810000,
+                     *             "return_to_date": 0.95,
+                     *             "maturation": [
+                     *               {
+                     *                 "age_days": 30,
+                     *                 "return": 0.81
+                     *               },
+                     *               {
+                     *                 "age_days": 60,
+                     *                 "return": 0.95
+                     *               },
+                     *               {
+                     *                 "age_days": 90,
+                     *                 "return": null
+                     *               },
+                     *               {
+                     *                 "age_days": 180,
+                     *                 "return": null
+                     *               }
+                     *             ],
+                     *             "six_months": {
+                     *               "kind": "range",
+                     *               "low": 1.38,
+                     *               "high": 1.71
+                     *             },
+                     *             "maturing": true,
+                     *             "judged_on": "2027-04-29"
+                     *           },
+                     *           {
+                     *             "month": "2026-04",
+                     *             "from": "2026-04-01",
+                     *             "to": "2026-04-30",
+                     *             "spend": 2370000,
+                     *             "new_people": 823,
+                     *             "paid_to_date": 11990000,
+                     *             "open_value": 890000,
+                     *             "return_to_date": 5.06,
+                     *             "maturation": [
+                     *               {
+                     *                 "age_days": 30,
+                     *                 "return": 2.91
+                     *               },
+                     *               {
+                     *                 "age_days": 60,
+                     *                 "return": 3.66
+                     *               },
+                     *               {
+                     *                 "age_days": 90,
+                     *                 "return": 4.47
+                     *               },
+                     *               {
+                     *                 "age_days": 180,
+                     *                 "return": 4.97
+                     *               }
+                     *             ],
+                     *             "six_months": {
+                     *               "kind": "actual",
+                     *               "value": 4.97
+                     *             },
+                     *             "maturing": false,
+                     *             "judged_on": "2026-10-27"
+                     *           }
+                     *         ],
+                     *         "projection_basis": [
+                     *           "2026-02",
+                     *           "2026-03",
+                     *           "2026-04",
+                     *           "2026-05"
+                     *         ],
+                     *         "credit_state": "ready",
+                     *         "joins_state": "ready"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AdsCohortsTab"];
                         /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
                         read_gaps?: {
                             /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
