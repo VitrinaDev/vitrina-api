@@ -328739,10 +328739,14 @@ export interface operations {
     ads_report_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -328907,6 +328911,28 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        meta?: {
+                            /**
+                             * @description Present when `data` is the last whole answer; a fresh one is on its way.
+                             * @enum {boolean}
+                             */
+                            stale?: true;
+                            /**
+                             * Format: date-time
+                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             */
+                            computed_at?: string;
+                            /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
+                            period?: {
+                                preset: string;
+                                from: string;
+                                to: string;
+                                tz: string;
+                            };
+                            /** @description The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date. */
+                            ads_version?: string;
+                        };
                     };
                 };
             };
@@ -329028,10 +329054,14 @@ export interface operations {
     ads_report_resumen_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -329204,6 +329234,28 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        meta?: {
+                            /**
+                             * @description Present when `data` is the last whole answer; a fresh one is on its way.
+                             * @enum {boolean}
+                             */
+                            stale?: true;
+                            /**
+                             * Format: date-time
+                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             */
+                            computed_at?: string;
+                            /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
+                            period?: {
+                                preset: string;
+                                from: string;
+                                to: string;
+                                tz: string;
+                            };
+                            /** @description The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date. */
+                            ads_version?: string;
+                        };
                     };
                 };
             };
@@ -329325,10 +329377,14 @@ export interface operations {
     ads_report_resumen_outlook_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -329538,10 +329594,14 @@ export interface operations {
     ads_report_cohorts_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -329813,10 +329873,14 @@ export interface operations {
     ads_report_filters_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -330034,10 +330098,14 @@ export interface operations {
     ads_report_export_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -330205,10 +330273,14 @@ export interface operations {
     ads_ad_get: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -330401,10 +330473,14 @@ export interface operations {
     ads_ad_detail_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -330642,6 +330718,28 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        meta?: {
+                            /**
+                             * @description Present when `data` is the last whole answer; a fresh one is on its way.
+                             * @enum {boolean}
+                             */
+                            stale?: true;
+                            /**
+                             * Format: date-time
+                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             */
+                            computed_at?: string;
+                            /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
+                            period?: {
+                                preset: string;
+                                from: string;
+                                to: string;
+                                tz: string;
+                            };
+                            /** @description The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date. */
+                            ads_version?: string;
+                        };
                     };
                 };
             };
@@ -331081,10 +331179,14 @@ export interface operations {
     ads_overview_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -331991,9 +332093,9 @@ export interface operations {
     ads_meta_signals_summary_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
                 sample?: "1" | "true";
@@ -332113,6 +332215,60 @@ export interface operations {
                              * @enum {string|null}
                              */
                             reason: "no_atribu_profile" | "ads_not_active" | "engine_unavailable" | null;
+                        };
+                        /** @description Present only when at least one part of `data` could not be read; absent on a complete answer. Show the card that renders a listed part as «taking longer than usual» with a retry on the user's request, never as empty; do not retry in a loop. */
+                        read_gaps?: {
+                            /** @description The best-effort sub-read that is missing, by its stable label (for example `patient_return`, `scorecard_people`, `campaign_delivery`, `vitrina_joins`). The same label the server logs for that read. */
+                            part: string;
+                            /**
+                             * @description `timeout`: Postgres cancelled one of its statements at the 15 s heavy-read limit (the read was too slow right now). `error`: any other failure.
+                             * @enum {string}
+                             */
+                            cause: "timeout" | "error";
+                        }[];
+                        /** @description Per cut part, its source and state. Present only with `read_gaps` (or when the whole read answered its last answer); absent on a complete answer. How long each source took rides in the `Server-Timing` header (`vitrina`, `meta`, `atribu`, ms). */
+                        blocks?: {
+                            /** @description The cut part, by the same label as `read_gaps`; `*` is the whole read: it did not answer within 20 s and `data` is its last whole answer. */
+                            part: string;
+                            /**
+                             * @description Where the part comes from: `meta` (spend and delivery through the attribution engine), `clinic_software` (citas, presupuestos and payments from the clinic software, or GoHighLevel), `atribu` (the attribution engine), `vitrina` (Vitrina's own facts).
+                             * @enum {string}
+                             */
+                            source: "vitrina" | "clinic_software" | "meta" | "atribu";
+                            /**
+                             * @description `stale`: the part's value in `data` is its last good value, read at `last_ok_at`; show it with that time. `failed`: there is no last good value and the part is `null` / empty as the read left it; show the block as failed with a retry, never as no data. `pending`: the part is still being computed (the attribution engine's campaign credit, `patient_return_engine`); `data` carries its last good value when `last_ok_at` is set, else what was read so far: show «Calculando…», never the figure as final, and read again shortly.
+                             * @enum {string}
+                             */
+                            state: "stale" | "failed" | "pending";
+                            /** @enum {string} */
+                            cause: "timeout" | "error";
+                            /**
+                             * Format: date-time
+                             * @description When the last good value was read; `null` when `failed`.
+                             */
+                            last_ok_at: string | null;
+                        }[];
+                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        meta?: {
+                            /**
+                             * @description Present when `data` is the last whole answer; a fresh one is on its way.
+                             * @enum {boolean}
+                             */
+                            stale?: true;
+                            /**
+                             * Format: date-time
+                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             */
+                            computed_at?: string;
+                            /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
+                            period?: {
+                                preset: string;
+                                from: string;
+                                to: string;
+                                tz: string;
+                            };
+                            /** @description The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date. */
+                            ads_version?: string;
                         };
                     };
                 };
@@ -332332,9 +332488,9 @@ export interface operations {
     ads_meta_signals_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
                 sample?: "1" | "true";
@@ -332713,9 +332869,9 @@ export interface operations {
     ads_meta_signals_people_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
                 /** @description Comma-separated contact ids, at most 100. */
                 contact_ids: string;
@@ -332968,10 +333124,14 @@ export interface operations {
     ads_campaigns_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -333337,10 +333497,14 @@ export interface operations {
     ads_attributed_sales_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -333543,10 +333707,14 @@ export interface operations {
     ads_people_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -333703,6 +333871,28 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        meta?: {
+                            /**
+                             * @description Present when `data` is the last whole answer; a fresh one is on its way.
+                             * @enum {boolean}
+                             */
+                            stale?: true;
+                            /**
+                             * Format: date-time
+                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             */
+                            computed_at?: string;
+                            /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
+                            period?: {
+                                preset: string;
+                                from: string;
+                                to: string;
+                                tz: string;
+                            };
+                            /** @description The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date. */
+                            ads_version?: string;
+                        };
                     };
                 };
             };
@@ -334606,10 +334796,14 @@ export interface operations {
     ads_lineas_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -334861,10 +335055,14 @@ export interface operations {
     ads_proyectos_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -335130,9 +335328,9 @@ export interface operations {
     ads_booking_rate_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
                 sample?: "1" | "true";
@@ -335785,10 +335983,14 @@ export interface operations {
     ads_funnel_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -336022,10 +336224,14 @@ export interface operations {
     ads_cohorts_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -336279,10 +336485,14 @@ export interface operations {
     ads_monthly_return_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -336407,6 +336617,28 @@ export interface operations {
                              */
                             last_ok_at: string | null;
                         }[];
+                        /** @description How the answer was served: its Ads version, and `stale` + `computed_at` when `data` is the read's last whole answer (stale-first). Absent when the cache is off. */
+                        meta?: {
+                            /**
+                             * @description Present when `data` is the last whole answer; a fresh one is on its way.
+                             * @enum {boolean}
+                             */
+                            stale?: true;
+                            /**
+                             * Format: date-time
+                             * @description With `stale`: when `data` was computed. Show its age («datos de hace X»).
+                             */
+                            computed_at?: string;
+                            /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
+                            period?: {
+                                preset: string;
+                                from: string;
+                                to: string;
+                                tz: string;
+                            };
+                            /** @description The workspace's Ads data version this answer belongs to. It changes with every Ads write (data or settings), an erasure and a release: an answer a client kept under another version is out of date. */
+                            ads_version?: string;
+                        };
                     };
                 };
             };
@@ -336528,10 +336760,14 @@ export interface operations {
     ads_stages_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -336765,10 +337001,14 @@ export interface operations {
     ads_stages_invest_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -336965,10 +337205,14 @@ export interface operations {
     ads_first_reply_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
@@ -337200,10 +337444,14 @@ export interface operations {
     ads_health_list: {
         parameters: {
             query: {
-                /** @description Window start (inclusive), YYYY-MM-DD. */
+                /** @description Window start (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 from: string;
-                /** @description Window end (inclusive), YYYY-MM-DD. */
+                /** @description Window end (inclusive), YYYY-MM-DD. Filled from `periodo` when that is sent. */
                 to: string;
+                /** @description A preset period, resolved on the workspace's own clock (today in its time zone) and replacing `from`/`to`: `7d`/`30d`/`90d` end today, `mes` is the 1st of this month → today, `mes-1` the whole previous month, `anio` January 1st → today. Send it instead of the dates for a period the reader picked: the read's kept answer then outlives a midnight. A custom range keeps sending `from`/`to`. */
+                periodo?: "7d" | "30d" | "90d" | "mes" | "mes-1" | "anio";
+                /** @description `1`: the caller shows a kept answer with its age («Actualizando · datos de hace X»). On a cold read the answer is then the read's last whole answer at once (`meta.stale`, `meta.computed_at`) while a fresh one is computed; never one kept before an Ads write, and never for a read with personal data. Absent: a cold read computes. On any read (with or without it), a computation past its deadline (20 s) answers the read's last whole answer within its limit, labelled the same way (`meta.stale`, `meta.computed_at`) and with the block `*` stale in `blocks`; without one, 503 `ADS_READ_BUSY`. */
+                stale_ok?: "1" | "true";
                 /** @description The attribution model. Defaults to `last_touch`. */
                 model?: string;
                 /** @description `1` serves the deterministic sample dataset («Ver con datos de ejemplo»): same shapes, invented but internally consistent figures, no entitlement required (the scope still is). A sandbox workspace is always served the sample, with or without this parameter. */
