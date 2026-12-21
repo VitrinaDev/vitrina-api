@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.114.1",
+    "version": "24.115.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -14459,6 +14459,10 @@
                     "clinic_form_sender": {
                       "type": "boolean",
                       "description": "The clinic form first contact sends from this number."
+                    },
+                    "primary": {
+                      "type": "boolean",
+                      "description": "The workspace’s primary WhatsApp number («El número principal del espacio»): the clinic form sender when one is set, else the oldest enabled number. A disconnected number that is not the primary, while the primary works, raises no `whatsapp_disconnected` signal. Absent on a summary stored before this field existed."
                     },
                     "health": {
                       "type": [
@@ -249716,6 +249720,7 @@
                               "name": "Recepción",
                               "enabled": true,
                               "clinic_form_sender": true,
+                              "primary": true,
                               "health": {
                                 "status": "healthy",
                                 "reason_code": null,

@@ -48716,6 +48716,8 @@ export interface components {
                     enabled: boolean;
                     /** @description The clinic form first contact sends from this number. */
                     clinic_form_sender: boolean;
+                    /** @description The workspace’s primary WhatsApp number («El número principal del espacio»): the clinic form sender when one is set, else the oldest enabled number. A disconnected number that is not the primary, while the primary works, raises no `whatsapp_disconnected` signal. Absent on a summary stored before this field existed. */
+                    primary?: boolean;
                     /** @description The stored health verdict; null when never checked. */
                     health: {
                         /** @description `healthy`, `attention` or `disconnected`. */
@@ -153243,6 +153245,7 @@ export interface operations {
                      *                   "name": "Recepción",
                      *                   "enabled": true,
                      *                   "clinic_form_sender": true,
+                     *                   "primary": true,
                      *                   "health": {
                      *                     "status": "healthy",
                      *                     "reason_code": null,
