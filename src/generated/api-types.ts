@@ -67133,6 +67133,32 @@ export interface components {
             measured: boolean;
             rate_of: components["schemas"]["AdsResumenRate"];
         };
+        /** @description The range’s FIRST-TIME contacts (arrival ad touch in the range, `cohort=new` whatever the query says): what they paid IN the range. */
+        AdsResumenReturnFigure: {
+            /** @description Software payments plus bank-only pesos. A full refund removes the payment from every figure retroactively, including past ranges (a void). `null` = unknown (see `state`), never 0 for an unknown. */
+            collected: number | null;
+            /** @description `collected` ÷ `spend`, four decimals; `null` with `reason`. */
+            retorno: number | null;
+            /** @description `new_in_range` / `new_to_date`: payers whose net counted payments are above 0 (the Cohortes tab’s count). `all_in_range`: `/ads/campaigns`’ payer count (anyone with a counted payment in the range). */
+            people: number | null;
+            /**
+             * @description `pending` = the engine’s campaign credit is still arriving («Calculando…», read again); `unavailable` = «—» with `reason`.
+             * @enum {string}
+             */
+            state: "ready" | "pending" | "unavailable";
+            /** @enum {string|null} */
+            reason: "engine_pending" | "engine_unavailable" | "payments_not_connected" | "read_failed" | "filtered" | "currency_mismatch" | "no_spend" | "no_payments" | null;
+        };
+        /** @description The hero’s three complementary returns (vitrina-app#13006), their own block (a failed returns read marks only them). Absent on an answer kept before they shipped: show them as pending. */
+        AdsResumenReturns: {
+            /** @description Today (clinic day): `new_to_date` counts up to it. */
+            as_of: string;
+            /** @description The divisor of all three: `hero.invertido`. */
+            spend: number | null;
+            new_in_range: components["schemas"]["AdsResumenReturnFigure"];
+            new_to_date: components["schemas"]["AdsResumenReturnFigure"] & unknown;
+            all_in_range: components["schemas"]["AdsResumenReturnFigure"] & unknown;
+        };
         AdsResumen: {
             window: {
                 from: string;
@@ -67205,6 +67231,7 @@ export interface components {
                 };
             };
             coverage?: components["schemas"]["AdsCoverage"];
+            returns?: components["schemas"]["AdsResumenReturns"];
             computed_at?: string;
             /** @description How this answer was served: from the store (kept, fresh or stale) or computed now, and the ms the caller waited. The headline’s outlook (`GET /ads/report/resumen/outlook`) is asked only after a warm or quick Resumen (from the store, or under 3 s). */
             served?: {
@@ -67244,9 +67271,16 @@ export interface components {
             projection_basis: string[];
             /** @description Every family but clinics: reservas / cotizaciones en curso, the open deal receivables (nota de venta, reserva, pie) of the cohort’s people. `null` = none recorded (draw no line). */
             en_curso?: number | null;
+            /**
+             * @description `true`: `en_curso`’s people were placed with the measurement engine’s credit cut at its cap: a floor («parcial»).
+             * @enum {boolean}
+             */
+            en_curso_partial?: true;
             /** @enum {string} */
             credit_state: "ready" | "pending";
             ratios_unavailable: components["schemas"]["AdsRatioGap"];
+            /** @description When this outlook was computed (ISO). It is kept up to an hour; absent on an answer kept before this field shipped. */
+            computed_at?: string;
         };
         AdsCohortsTab: {
             family: string;
@@ -67269,6 +67303,11 @@ export interface components {
                 new_people: number | null;
                 /** @description Paid up to today by the month’s cohort. With `cohort=all` a payer an ad brought back again can count in more than one month (each payment in exactly one), so the months’ payers do not add up to distinct people. */
                 paid_to_date: number | null;
+                /**
+                 * @description `true`: `new_people` was counted with the measurement engine’s credit cut at its cap: a floor («parcial»). An engine credit final without it leaves `new_people` `null`.
+                 * @enum {boolean}
+                 */
+                new_people_partial?: true;
                 /** @description `null` = unknown, or (outside clinics) no deal recorded. */
                 open_value: number | null;
                 return_to_date: number | null;

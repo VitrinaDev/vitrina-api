@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.107.0",
+    "version": "24.108.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -87793,6 +87793,113 @@
           "rate_of"
         ]
       },
+      "AdsResumenReturnFigure": {
+        "type": "object",
+        "properties": {
+          "collected": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Software payments plus bank-only pesos. A full refund removes the payment from every figure retroactively, including past ranges (a void). `null` = unknown (see `state`), never 0 for an unknown."
+          },
+          "retorno": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "`collected` ÷ `spend`, four decimals; `null` with `reason`."
+          },
+          "people": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "`new_in_range` / `new_to_date`: payers whose net counted payments are above 0 (the Cohortes tab’s count). `all_in_range`: `/ads/campaigns`’ payer count (anyone with a counted payment in the range)."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "pending",
+              "unavailable"
+            ],
+            "description": "`pending` = the engine’s campaign credit is still arriving («Calculando…», read again); `unavailable` = «—» with `reason`."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "engine_pending",
+              "engine_unavailable",
+              "payments_not_connected",
+              "read_failed",
+              "filtered",
+              "currency_mismatch",
+              "no_spend",
+              "no_payments",
+              null
+            ]
+          }
+        },
+        "required": [
+          "collected",
+          "retorno",
+          "people",
+          "state",
+          "reason"
+        ],
+        "description": "The range’s FIRST-TIME contacts (arrival ad touch in the range, `cohort=new` whatever the query says): what they paid IN the range."
+      },
+      "AdsResumenReturns": {
+        "type": "object",
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "description": "Today (clinic day): `new_to_date` counts up to it."
+          },
+          "spend": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The divisor of all three: `hero.invertido`."
+          },
+          "new_in_range": {
+            "$ref": "#/components/schemas/AdsResumenReturnFigure"
+          },
+          "new_to_date": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsResumenReturnFigure"
+              },
+              {
+                "description": "The same people: everything they paid up to today, each payment up to 12 months after the ad touch that counts it."
+              }
+            ]
+          },
+          "all_in_range": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsResumenReturnFigure"
+              },
+              {
+                "description": "Every ad patient’s payments IN the range, people who first wrote before it included: `/ads/campaigns`’ `collected_total` for the same range."
+              }
+            ]
+          }
+        },
+        "required": [
+          "as_of",
+          "spend",
+          "new_in_range",
+          "new_to_date",
+          "all_in_range"
+        ],
+        "description": "The hero’s three complementary returns (vitrina-app#13006), their own block (a failed returns read marks only them). Absent on an answer kept before they shipped: show them as pending."
+      },
       "AdsResumen": {
         "type": "object",
         "properties": {
@@ -88075,6 +88182,9 @@
           "coverage": {
             "$ref": "#/components/schemas/AdsCoverage"
           },
+          "returns": {
+            "$ref": "#/components/schemas/AdsResumenReturns"
+          },
           "computed_at": {
             "type": "string"
           },
@@ -88230,6 +88340,13 @@
             ],
             "description": "Every family but clinics: reservas / cotizaciones en curso, the open deal receivables (nota de venta, reserva, pie) of the cohort’s people. `null` = none recorded (draw no line)."
           },
+          "en_curso_partial": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "`true`: `en_curso`’s people were placed with the measurement engine’s credit cut at its cap: a floor («parcial»)."
+          },
           "credit_state": {
             "type": "string",
             "enum": [
@@ -88239,6 +88356,10 @@
           },
           "ratios_unavailable": {
             "$ref": "#/components/schemas/AdsRatioGap"
+          },
+          "computed_at": {
+            "type": "string",
+            "description": "When this outlook was computed (ISO). It is kept up to an hour; absent on an answer kept before this field shipped."
           }
         },
         "required": [
@@ -88309,6 +88430,13 @@
                     "null"
                   ],
                   "description": "Paid up to today by the month’s cohort. With `cohort=all` a payer an ad brought back again can count in more than one month (each payment in exactly one), so the months’ payers do not add up to distinct people."
+                },
+                "new_people_partial": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ],
+                  "description": "`true`: `new_people` was counted with the measurement engine’s credit cut at its cap: a floor («parcial»). An engine credit final without it leaves `new_people` `null`."
                 },
                 "open_value": {
                   "type": [
