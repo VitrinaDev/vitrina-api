@@ -67498,6 +67498,11 @@ export interface components {
             /** @description The table’s total-row count; `null` = unknown. */
             count: number | null;
             cost_per: number | null;
+            /**
+             * @description Why `cost_per` is `null`: nobody reached the step yet (`no_people`, «nadie pagó aún» on Pagaron), no spend in the period, or the count is unknown. Absent when `cost_per` is a figure.
+             * @enum {string}
+             */
+            cost_per_reason?: "no_people" | "no_spend" | "unknown";
             /** @description The step’s fact is recorded over the whole window. */
             measured: boolean;
             rate_of: components["schemas"]["AdsResumenRate"];
@@ -67645,6 +67650,11 @@ export interface components {
              * @enum {boolean}
              */
             en_curso_partial?: true;
+            /**
+             * @description `true`: the projection’s arrivals were read with the measurement engine’s credit cut at its cap: a floor («parcial»).
+             * @enum {boolean}
+             */
+            projection_partial?: true;
             /** @enum {string} */
             credit_state: "ready" | "pending";
             ratios_unavailable: components["schemas"]["AdsRatioGap"];
@@ -67677,15 +67687,24 @@ export interface components {
                  * @enum {boolean}
                  */
                 new_people_partial?: true;
+                /**
+                 * @description `true`: the 6-month figure was learnt from arrivals read with the measurement engine’s credit cut at its cap: a floor («parcial»).
+                 * @enum {boolean}
+                 */
+                six_months_partial?: true;
                 /** @description `null` = unknown, or (outside clinics) no deal recorded. */
                 open_value: number | null;
                 return_to_date: number | null;
                 maturation: {
                     age_days: number;
-                    /** @description `null` until every person of the month is that old. */
+                    /** @description The return of the month’s arrivals already that old, over their share of the spend; `null` until somebody is. */
                     return: number | null;
+                    /** @description The part of the month’s arrivals already that old (1 = all): a point under 1 is still filling. */
+                    share?: number;
                 }[];
-                six_months: components["schemas"]["AdsSixMonths"];
+                /** @description The month’s arrivals’ mean age today, in days (the «hoy» point of its maturation curve); `null` = no arrival known. */
+                age_days?: number | null;
+                six_months: components["schemas"]["AdsSixMonths"] & unknown;
                 maturing: boolean;
                 /** @description The day its 6-month figure is final (month end + 180). */
                 judged_on: string;
@@ -329562,11 +329581,13 @@ export interface operations {
                      *             "maturation": [
                      *               {
                      *                 "age_days": 30,
-                     *                 "return": 0.81
+                     *                 "return": 0.81,
+                     *                 "share": 1
                      *               },
                      *               {
                      *                 "age_days": 60,
-                     *                 "return": 0.95
+                     *                 "return": 0.95,
+                     *                 "share": 0.68
                      *               },
                      *               {
                      *                 "age_days": 90,
@@ -329577,6 +329598,7 @@ export interface operations {
                      *                 "return": null
                      *               }
                      *             ],
+                     *             "age_days": 66,
                      *             "six_months": {
                      *               "kind": "range",
                      *               "low": 1.38,
@@ -329597,21 +329619,26 @@ export interface operations {
                      *             "maturation": [
                      *               {
                      *                 "age_days": 30,
-                     *                 "return": 2.91
+                     *                 "return": 2.91,
+                     *                 "share": 1
                      *               },
                      *               {
                      *                 "age_days": 60,
-                     *                 "return": 3.66
+                     *                 "return": 3.66,
+                     *                 "share": 1
                      *               },
                      *               {
                      *                 "age_days": 90,
-                     *                 "return": 4.47
+                     *                 "return": 4.47,
+                     *                 "share": 1
                      *               },
                      *               {
                      *                 "age_days": 180,
-                     *                 "return": 4.97
+                     *                 "return": 4.97,
+                     *                 "share": 1
                      *               }
                      *             ],
+                     *             "age_days": 248,
                      *             "six_months": {
                      *               "kind": "actual",
                      *               "value": 4.97

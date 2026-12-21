@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.110.0",
+    "version": "24.113.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -88820,6 +88820,15 @@
               "null"
             ]
           },
+          "cost_per_reason": {
+            "type": "string",
+            "enum": [
+              "no_people",
+              "no_spend",
+              "unknown"
+            ],
+            "description": "Why `cost_per` is `null`: nobody reached the step yet (`no_people`, «nadie pagó aún» on Pagaron), no spend in the period, or the count is unknown. Absent when `cost_per` is a figure."
+          },
           "measured": {
             "type": "boolean",
             "description": "The step’s fact is recorded over the whole window."
@@ -89390,6 +89399,13 @@
             ],
             "description": "`true`: `en_curso`’s people were placed with the measurement engine’s credit cut at its cap: a floor («parcial»)."
           },
+          "projection_partial": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "`true`: the projection’s arrivals were read with the measurement engine’s credit cut at its cap: a floor («parcial»)."
+          },
           "credit_state": {
             "type": "string",
             "enum": [
@@ -89481,6 +89497,13 @@
                   ],
                   "description": "`true`: `new_people` was counted with the measurement engine’s credit cut at its cap: a floor («parcial»). An engine credit final without it leaves `new_people` `null`."
                 },
+                "six_months_partial": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ],
+                  "description": "`true`: the 6-month figure was learnt from arrivals read with the measurement engine’s credit cut at its cap: a floor («parcial»)."
+                },
                 "open_value": {
                   "type": [
                     "number",
@@ -89507,7 +89530,11 @@
                           "number",
                           "null"
                         ],
-                        "description": "`null` until every person of the month is that old."
+                        "description": "The return of the month’s arrivals already that old, over their share of the spend; `null` until somebody is."
+                      },
+                      "share": {
+                        "type": "number",
+                        "description": "The part of the month’s arrivals already that old (1 = all): a point under 1 is still filling."
                       }
                     },
                     "required": [
@@ -89516,8 +89543,22 @@
                     ]
                   }
                 },
+                "age_days": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "The month’s arrivals’ mean age today, in days (the «hoy» point of its maturation curve); `null` = no arrival known."
+                },
                 "six_months": {
-                  "$ref": "#/components/schemas/AdsSixMonths"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/AdsSixMonths"
+                    },
+                    {
+                      "description": "The 6-month return of a cohort or a range: what its people pay within the 6 months after each one arrived, ÷ its spend. `actual` once every arrival is 180 days old; else a projected `range` (one method for Cohortes and the Resumen, by each person’s own age), never below what it already paid; else `none` with the reason."
+                    }
+                  ]
                 },
                 "maturing": {
                   "type": "boolean"
@@ -506328,11 +506369,13 @@
                         "maturation": [
                           {
                             "age_days": 30,
-                            "return": 0.81
+                            "return": 0.81,
+                            "share": 1
                           },
                           {
                             "age_days": 60,
-                            "return": 0.95
+                            "return": 0.95,
+                            "share": 0.68
                           },
                           {
                             "age_days": 90,
@@ -506343,6 +506386,7 @@
                             "return": null
                           }
                         ],
+                        "age_days": 66,
                         "six_months": {
                           "kind": "range",
                           "low": 1.38,
@@ -506363,21 +506407,26 @@
                         "maturation": [
                           {
                             "age_days": 30,
-                            "return": 2.91
+                            "return": 2.91,
+                            "share": 1
                           },
                           {
                             "age_days": 60,
-                            "return": 3.66
+                            "return": 3.66,
+                            "share": 1
                           },
                           {
                             "age_days": 90,
-                            "return": 4.47
+                            "return": 4.47,
+                            "share": 1
                           },
                           {
                             "age_days": 180,
-                            "return": 4.97
+                            "return": 4.97,
+                            "share": 1
                           }
                         ],
+                        "age_days": 248,
                         "six_months": {
                           "kind": "actual",
                           "value": 4.97
