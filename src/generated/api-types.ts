@@ -62275,10 +62275,10 @@ export interface components {
             /** @description Round r2c: why the call exists («Motivo»): `call` (a plain call), `lead_lost`, or a clinic reason. null on kind `other`. */
             reason: {
                 /**
-                 * @description `call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)).
+                 * @description `call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)), and `visit_outcome` («Resultado de la visita», vitrina-app#12593: after a visit to the sales office; results `interest_high`, `interest_medium`, `interest_low`, `withdrew`, `no_show`).
                  * @enum {string}
                  */
-                key: "call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment" | "deposit_unpaid";
+                key: "call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment" | "deposit_unpaid" | "visit_outcome";
                 /** @description es-CL; clients translate by `key` and fall back to this for a key they do not know. */
                 word: string;
             } | null;
@@ -62300,11 +62300,13 @@ export interface components {
             }[];
             /** @description Round r2c: the exact button of the last Resultado (a result key of its reason). */
             outcome_detail: string | null;
-            /** @description Round r2c: the last Resultado’s extras: why not (`decline_reason`), the day promised (`promise_on`), the days asked (`days`). */
+            /** @description Round r2c: the last Resultado’s extras: why not (`decline_reason`), the day promised (`promise_on`), the days asked (`days`). vitrina-app#12593, a `visit_outcome` result: the next step (`next_step`) and, on `withdrew`, why (`lost_reason`). */
             outcome_data: {
                 decline_reason?: string;
                 promise_on?: string;
                 days?: number;
+                next_step?: string;
+                lost_reason?: string;
             } | null;
             /** @description Round r2c: when an open call stops being owed (its reason’s window): the platform closes it `cancelled` with `closed_by_system.reason = expired`. */
             expires_at: string | null;
@@ -62409,10 +62411,10 @@ export interface components {
         };
         TaskReason: {
             /**
-             * @description `call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)).
+             * @description `call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)), and `visit_outcome` («Resultado de la visita», vitrina-app#12593: after a visit to the sales office; results `interest_high`, `interest_medium`, `interest_low`, `withdrew`, `no_show`).
              * @enum {string}
              */
-            key: "call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment" | "deposit_unpaid";
+            key: "call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment" | "deposit_unpaid" | "visit_outcome";
             /** @description es-CL; clients translate by `key`. */
             word: string;
             results: {
@@ -104618,6 +104620,8 @@ export interface operations {
                 source?: "conversation" | "marketplace" | "manual" | "import" | "ai_agent" | "chileautos" | "yapo" | "mercadolibre" | "website" | "facebook_marketplace" | "form" | "campaign";
                 intent?: "buy" | "sell" | "financing" | "trade_in";
                 acquisition_type?: "compra" | "consignacion" | "unknown";
+                /** @description vitrina-app#12593: only leads whose last «Resultado de la visita» is this result (`lead.visit_outcome`): `interest_high`, `interest_medium`, `interest_low`, `withdrew` or `no_show`. */
+                visit_outcome?: "interest_high" | "interest_medium" | "interest_low" | "withdrew" | "no_show";
                 owner_user_id?: string;
                 team_id?: string;
                 contact_id?: string;
@@ -105694,6 +105698,8 @@ export interface operations {
                 pipeline_id: string;
                 linea_id?: string;
                 card_kind?: "all" | "leads" | "solicitudes";
+                /** @description vitrina-app#12593: only leads whose last «Resultado de la visita» is this result (`lead.visit_outcome`): `interest_high`, `interest_medium`, `interest_low`, `withdrew` or `no_show`. */
+                visit_outcome?: "interest_high" | "interest_medium" | "interest_low" | "withdrew" | "no_show";
                 first_touch?: "failed";
                 first_touch_from?: string;
                 first_touch_to?: string;
@@ -105803,6 +105809,8 @@ export interface operations {
                 pipeline_id: string;
                 linea_id?: string;
                 card_kind?: "all" | "leads" | "solicitudes";
+                /** @description vitrina-app#12593: only leads whose last «Resultado de la visita» is this result (`lead.visit_outcome`): `interest_high`, `interest_medium`, `interest_low`, `withdrew` or `no_show`. */
+                visit_outcome?: "interest_high" | "interest_medium" | "interest_low" | "withdrew" | "no_show";
                 first_touch?: "failed";
                 first_touch_from?: string;
                 first_touch_to?: string;
@@ -285119,7 +285127,7 @@ export interface operations {
                 /** @description Release 2: only Tareas about this visit (its owner notices). */
                 appointment_id?: string;
                 /** @description Round r2c: only calls with one of these «Motivos» (repeatable: `reason=a&reason=b`). */
-                reason?: ("call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment" | "deposit_unpaid")[];
+                reason?: ("call" | "lead_lost" | "confirm_appointment" | "appointment_moved" | "notice_unreached" | "reschedule" | "pending_treatment" | "quote_followup" | "checkup_due" | "collection" | "no_appointment" | "deposit_unpaid" | "visit_outcome")[];
                 /** @description Round r2c: only Tareas of this group (taken or not). */
                 group?: "team" | "reception" | "management" | "cashier";
                 /** @description Round r2c: `true` = only the group Tareas nobody took yet (`responsible.user_id` null). */
@@ -287260,6 +287268,13 @@ export interface operations {
                     date?: string;
                     /** @description Round r2c: the answer to `asks: days_or_date` (1..90). */
                     days?: number;
+                    /** @description vitrina-app#12593: on a «Resultado de la visita» call (reason `visit_outcome`), what comes next in the executive’s words; kept in the call’s `outcome_data.next_step`. Ignored on every other result. */
+                    next_step?: string | null;
+                    /**
+                     * @description vitrina-app#12593: with the `withdrew` («Desiste») result of a `visit_outcome` call, why the buyer withdrew (a `lead.lost_reason` label); kept in `outcome_data.lost_reason`, `other` when absent. The workspace’s automation marks the lead lost with it. Ignored on every other result.
+                     * @enum {string|null}
+                     */
+                    lost_reason?: "bought_elsewhere" | "financing_rejected" | "unit_unavailable" | "price" | "not_ready" | "unresponsive" | "not_interested" | "other" | null;
                     /**
                      * @description Release 1’s four; means the result of the same name (`result` is the general form). Required for a `call` when `result` is not sent (400 `outcome_required` without either); refused on `other`. `interested`: done, the lead reopens to its last open stage and its conversation is assigned to the caller. `no_answer`: stays open, back the next working day, attempts +1. `call_later`: stays open on `due_on` / `due_time`. `not_interested`: done, the lead’s loss reason becomes `not_interested` (source human).
                      * @enum {string}

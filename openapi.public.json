@@ -68170,9 +68170,10 @@
                   "checkup_due",
                   "collection",
                   "no_appointment",
-                  "deposit_unpaid"
+                  "deposit_unpaid",
+                  "visit_outcome"
                 ],
-                "description": "`call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back))."
+                "description": "`call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)), and `visit_outcome` («Resultado de la visita», vitrina-app#12593: after a visit to the sales office; results `interest_high`, `interest_medium`, `interest_low`, `withdrew`, `no_show`)."
               },
               "word": {
                 "type": "string",
@@ -68258,9 +68259,15 @@
               },
               "days": {
                 "type": "integer"
+              },
+              "next_step": {
+                "type": "string"
+              },
+              "lost_reason": {
+                "type": "string"
               }
             },
-            "description": "Round r2c: the last Resultado’s extras: why not (`decline_reason`), the day promised (`promise_on`), the days asked (`days`)."
+            "description": "Round r2c: the last Resultado’s extras: why not (`decline_reason`), the day promised (`promise_on`), the days asked (`days`). vitrina-app#12593, a `visit_outcome` result: the next step (`next_step`) and, on `withdrew`, why (`lost_reason`)."
           },
           "expires_at": {
             "type": [
@@ -68622,9 +68629,10 @@
               "checkup_due",
               "collection",
               "no_appointment",
-              "deposit_unpaid"
+              "deposit_unpaid",
+              "visit_outcome"
             ],
-            "description": "`call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back))."
+            "description": "`call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)), and `visit_outcome` («Resultado de la visita», vitrina-app#12593: after a visit to the sales office; results `interest_high`, `interest_medium`, `interest_low`, `withdrew`, `no_show`)."
           },
           "word": {
             "type": "string",
@@ -176947,6 +176955,23 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "interest_high",
+                "interest_medium",
+                "interest_low",
+                "withdrew",
+                "no_show"
+              ],
+              "description": "vitrina-app#12593: only leads whose last «Resultado de la visita» is this result (`lead.visit_outcome`): `interest_high`, `interest_medium`, `interest_low`, `withdrew` or `no_show`."
+            },
+            "required": false,
+            "description": "vitrina-app#12593: only leads whose last «Resultado de la visita» is this result (`lead.visit_outcome`): `interest_high`, `interest_medium`, `interest_low`, `withdrew` or `no_show`.",
+            "name": "visit_outcome",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "format": "uuid"
             },
             "required": false,
@@ -178661,6 +178686,23 @@
             "schema": {
               "type": "string",
               "enum": [
+                "interest_high",
+                "interest_medium",
+                "interest_low",
+                "withdrew",
+                "no_show"
+              ],
+              "description": "vitrina-app#12593: only leads whose last «Resultado de la visita» is this result (`lead.visit_outcome`): `interest_high`, `interest_medium`, `interest_low`, `withdrew` or `no_show`."
+            },
+            "required": false,
+            "description": "vitrina-app#12593: only leads whose last «Resultado de la visita» is this result (`lead.visit_outcome`): `interest_high`, `interest_medium`, `interest_low`, `withdrew` or `no_show`.",
+            "name": "visit_outcome",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
                 "failed"
               ]
             },
@@ -178837,6 +178879,23 @@
             },
             "required": false,
             "name": "card_kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "interest_high",
+                "interest_medium",
+                "interest_low",
+                "withdrew",
+                "no_show"
+              ],
+              "description": "vitrina-app#12593: only leads whose last «Resultado de la visita» is this result (`lead.visit_outcome`): `interest_high`, `interest_medium`, `interest_low`, `withdrew` or `no_show`."
+            },
+            "required": false,
+            "description": "vitrina-app#12593: only leads whose last «Resultado de la visita» is this result (`lead.visit_outcome`): `interest_high`, `interest_medium`, `interest_low`, `withdrew` or `no_show`.",
+            "name": "visit_outcome",
             "in": "query"
           },
           {
@@ -448946,12 +449005,13 @@
                   "checkup_due",
                   "collection",
                   "no_appointment",
-                  "deposit_unpaid"
+                  "deposit_unpaid",
+                  "visit_outcome"
                 ],
-                "description": "`call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back))."
+                "description": "`call` = a plain call, `lead_lost` = a lost-lead call, the rest = the clinic reasons (`confirm_appointment`, `appointment_moved` (a professional moved the cita from her Google Calendar), `notice_unreached`, `reschedule`, `pending_treatment`, `quote_followup`, `checkup_due`, `collection`, `no_appointment`, `deposit_unpaid` (a deposit hold expired unpaid and the patient did not write back)), and `visit_outcome` («Resultado de la visita», vitrina-app#12593: after a visit to the sales office; results `interest_high`, `interest_medium`, `interest_low`, `withdrew`, `no_show`)."
               },
               "minItems": 1,
-              "maxItems": 12,
+              "maxItems": 13,
               "description": "Round r2c: only calls with one of these «Motivos» (repeatable: `reason=a&reason=b`)."
             },
             "required": false,
@@ -451934,6 +451994,32 @@
                     "minimum": 1,
                     "maximum": 90,
                     "description": "Round r2c: the answer to `asks: days_or_date` (1..90)."
+                  },
+                  "next_step": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 300,
+                    "description": "vitrina-app#12593: on a «Resultado de la visita» call (reason `visit_outcome`), what comes next in the executive’s words; kept in the call’s `outcome_data.next_step`. Ignored on every other result."
+                  },
+                  "lost_reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "enum": [
+                      "bought_elsewhere",
+                      "financing_rejected",
+                      "unit_unavailable",
+                      "price",
+                      "not_ready",
+                      "unresponsive",
+                      "not_interested",
+                      "other",
+                      null
+                    ],
+                    "description": "vitrina-app#12593: with the `withdrew` («Desiste») result of a `visit_outcome` call, why the buyer withdrew (a `lead.lost_reason` label); kept in `outcome_data.lost_reason`, `other` when absent. The workspace’s automation marks the lead lost with it. Ignored on every other result."
                   },
                   "outcome": {
                     "type": "string",
