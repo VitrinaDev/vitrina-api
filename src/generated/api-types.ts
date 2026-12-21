@@ -17801,6 +17801,8 @@ export interface paths {
          *
          *     Names from here are what `PUT /ai-agents/{id}/tools` accepts.
          *
+         *     An unconnected group whose read tools the workspace’s own «Agenda de Vitrina» unlocks (Agenda, Clínica) carries `setup` { reason, link { label, href } } while that agenda is not set up: what it lacks («Agrega al menos un profesional con horario en tu Agenda.») and the workspace-relative screen that fixes it — draw that instead of «Conectar». Once set up, its free-slot, visit-type and professional reads are available without a saved scheduling policy; booking still needs one (or a connected clinic system).
+         *
          *     `?purpose=automation`: the catalogue for an automation agent — only the lookups an automation step can hand it (documents, guides, stock, agenda reads); no conversation tools (send, handoff, booking), no custom functions (the agent-task harness allow-list). On an automation agent `PUT /ai-agents/{id}/tools` drops any other name and `GET /ai-agents/{id}/tools` lists only these.
          */
         get: operations["ai_agents_tools_catalog_list"];
@@ -309165,6 +309167,11 @@ export interface operations {
                             available?: boolean;
                             /** @description Why it cannot be chosen, in the words the picker prints. */
                             unavailable_reason?: string;
+                            /** @description `agent_task_tools`: where to fix it when that is a screen of Vitrina, workspace-relative (an agenda read while «Agenda de Vitrina» is not set up: «Ir a Horarios»). */
+                            unavailable_link?: {
+                                label: string;
+                                href: string;
+                            };
                             /** @description `agent_task_tools`: an app lookup's app; when not connected, the apps catalog's connect fields (`auth_name`, `connect_methods`, `connect_scope`, `connect_by`). */
                             app?: {
                                 key: string;

@@ -337057,7 +337057,7 @@
       "get": {
         "operationId": "ai_agents_tools_catalog_list",
         "summary": "Tools this workspace may wire to an agent",
-        "description": "The catalogue is TENANT-RESOLVED, not static: tools gated on a vertical or an unconnected integration are filtered out, so what comes back is what this workspace can actually use today. Connecting an integration or changing the vertical changes this list.\n\nNames from here are what `PUT /ai-agents/{id}/tools` accepts.\n\n`?purpose=automation`: the catalogue for an automation agent — only the lookups an automation step can hand it (documents, guides, stock, agenda reads); no conversation tools (send, handoff, booking), no custom functions (the agent-task harness allow-list). On an automation agent `PUT /ai-agents/{id}/tools` drops any other name and `GET /ai-agents/{id}/tools` lists only these.",
+        "description": "The catalogue is TENANT-RESOLVED, not static: tools gated on a vertical or an unconnected integration are filtered out, so what comes back is what this workspace can actually use today. Connecting an integration or changing the vertical changes this list.\n\nNames from here are what `PUT /ai-agents/{id}/tools` accepts.\n\nAn unconnected group whose read tools the workspace’s own «Agenda de Vitrina» unlocks (Agenda, Clínica) carries `setup` { reason, link { label, href } } while that agenda is not set up: what it lacks («Agrega al menos un profesional con horario en tu Agenda.») and the workspace-relative screen that fixes it — draw that instead of «Conectar». Once set up, its free-slot, visit-type and professional reads are available without a saved scheduling policy; booking still needs one (or a connected clinic system).\n\n`?purpose=automation`: the catalogue for an automation agent — only the lookups an automation step can hand it (documents, guides, stock, agenda reads); no conversation tools (send, handoff, booking), no custom functions (the agent-task harness allow-list). On an automation agent `PUT /ai-agents/{id}/tools` drops any other name and `GET /ai-agents/{id}/tools` lists only these.",
         "security": [
           {
             "BearerAuth": []
@@ -479405,6 +479405,22 @@
                           "unavailable_reason": {
                             "type": "string",
                             "description": "Why it cannot be chosen, in the words the picker prints."
+                          },
+                          "unavailable_link": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "href": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "href"
+                            ],
+                            "description": "`agent_task_tools`: where to fix it when that is a screen of Vitrina, workspace-relative (an agenda read while «Agenda de Vitrina» is not set up: «Ir a Horarios»)."
                           },
                           "app": {
                             "type": "object",
