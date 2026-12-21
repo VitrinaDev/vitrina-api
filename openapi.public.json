@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.113.2",
+    "version": "24.113.3",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -89405,6 +89405,37 @@
               true
             ],
             "description": "`true`: the projection’s arrivals were read with the measurement engine’s credit cut at its cap: a floor («parcial»)."
+          },
+          "last_full_month": {
+            "type": "object",
+            "properties": {
+              "month": {
+                "type": "string",
+                "description": "`YYYY-MM`: the last full calendar month."
+              },
+              "six_months": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/AdsSixMonths"
+                  },
+                  {
+                    "description": "The 6-month return of a cohort or a range: what its people pay within the 6 months after each one arrived, ÷ its spend. `actual` once every arrival is 180 days old; else a projected `range` (one method for Cohortes and the Resumen, by each person’s own age), never below what it already paid; else `none` with the reason."
+                  }
+                ]
+              },
+              "partial": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "description": "`true`: its arrivals were read with the measurement engine’s credit cut at its cap: a floor («parcial»)."
+              }
+            },
+            "required": [
+              "month",
+              "six_months"
+            ],
+            "description": "Only when the range is too young to project (`projection.reason` `too_young`): the last full month’s 6-month projection by the same method, equal to that month’s Cohortes row. Draw it labelled with its month, never as the range’s own figure."
           },
           "credit_state": {
             "type": "string",
@@ -506220,9 +506251,16 @@
                     "cohort": "new",
                     "as_of": "2026-12-20",
                     "projection": {
-                      "kind": "range",
-                      "low": 1.42,
-                      "high": 1.88
+                      "kind": "none",
+                      "reason": "too_young"
+                    },
+                    "last_full_month": {
+                      "month": "2026-11",
+                      "six_months": {
+                        "kind": "range",
+                        "low": 1.42,
+                        "high": 1.88
+                      }
                     },
                     "projection_basis": [
                       "2026-02",

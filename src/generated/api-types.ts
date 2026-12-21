@@ -67655,6 +67655,17 @@ export interface components {
              * @enum {boolean}
              */
             projection_partial?: true;
+            /** @description Only when the range is too young to project (`projection.reason` `too_young`): the last full month’s 6-month projection by the same method, equal to that month’s Cohortes row. Draw it labelled with its month, never as the range’s own figure. */
+            last_full_month?: {
+                /** @description `YYYY-MM`: the last full calendar month. */
+                month: string;
+                six_months: components["schemas"]["AdsSixMonths"] & unknown;
+                /**
+                 * @description `true`: its arrivals were read with the measurement engine’s credit cut at its cap: a floor («parcial»).
+                 * @enum {boolean}
+                 */
+                partial?: true;
+            };
             /** @enum {string} */
             credit_state: "ready" | "pending";
             ratios_unavailable: components["schemas"]["AdsRatioGap"];
@@ -329424,9 +329435,16 @@ export interface operations {
                      *         "cohort": "new",
                      *         "as_of": "2026-12-20",
                      *         "projection": {
-                     *           "kind": "range",
-                     *           "low": 1.42,
-                     *           "high": 1.88
+                     *           "kind": "none",
+                     *           "reason": "too_young"
+                     *         },
+                     *         "last_full_month": {
+                     *           "month": "2026-11",
+                     *           "six_months": {
+                     *             "kind": "range",
+                     *             "low": 1.42,
+                     *             "high": 1.88
+                     *           }
                      *         },
                      *         "projection_basis": [
                      *           "2026-02",
