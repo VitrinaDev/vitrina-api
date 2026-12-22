@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.124.0",
+    "version": "24.125.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -433119,7 +433119,7 @@
       "post": {
         "operationId": "consignment_sell_create",
         "summary": "Sell the car and settle with the owner",
-        "description": "One atomic action doing two things: moves the contract to `vendido`, and produces the **Liquidación** — sale price minus commission equals the amount owed to the owner, minus every retained cost line the owner bears (derived from the car's cost ledger, never sent; a 409 if they exceed the payout), plus the payment record. Requires `amount_venta_clp`; `paid_at` records when the owner was actually paid.\n\n**No payout detail is required**: `payout_method` (transferencia, vale_vista or cheque) defaults to `transferencia`, stored with `payout_method_stated: false` so the liquidación does not name a medio nobody chose; an omitted `paid_at` stores the registration instant with `paid_at_stated: false`, and the paper then reads «Monto a pagar al dueño» with no «pagado el» and no payment sentence. `payout_bank`, `payout_account` (the cuenta de destino — only its last four digits are stored and returned as `payout_account_last4`), `payout_operation_number` and `payout_paid_by` («pagado por», an active member of the workspace; defaults to whoever registers it) are optional. What was recorded prints on the liquidación with the payment and registration dates.\n\n**The commission can be set for this sale**: `comision_amount_clp` (net of IVA) replaces what the contract’s terms would compute — a minimum commission, a figure renegotiated at closing. The liquidación then records a fixed commission of that amount; the contract keeps its terms. To charge the owner an additional cost, record it on the car’s cost ledger with a `dueno` share before settling.\n\nLegal only from `activo`; anything else is a 409. Answers 201 with the contract and the Liquidación.\n\nIt does NOT close the vehicle’s side — the estadía close belongs to the vehicle lifecycle, so mark the vehicle sold separately.",
+        "description": "One atomic action doing two things: moves the contract to `vendido`, and produces the **Liquidación** — sale price minus commission equals the amount owed to the owner, minus every retained cost line the owner bears (derived from the car's cost ledger, never sent; a 409 if they exceed the payout), plus the payment record. Requires `amount_venta_clp`; `paid_at` records when the owner was actually paid.\n\n**No payout detail is required**: `payout_method` (transferencia, vale_vista or cheque) defaults to `transferencia`, stored with `payout_method_stated: false` so the liquidación does not name a medio nobody chose; an omitted `paid_at` stores the registration instant with `paid_at_stated: false`, and the paper then reads «Monto a pagar al dueño» with no «pagado el» and no payment sentence. `payout_bank`, `payout_account` (the cuenta de destino — only its last four digits are stored and returned as `payout_account_last4`), `payout_operation_number` and `payout_paid_by` («pagado por», an active member of the workspace; defaults to whoever registers it) are optional. What was recorded prints on the liquidación with the payment and registration dates.\n\n**The commission can be set for this sale**: `comision_amount_clp` (net of IVA) replaces what the contract’s terms would compute — a minimum commission, a figure renegotiated at closing. The liquidación then records a fixed commission of that amount; the contract keeps its terms. `comision_mas_iva` says whether the commission of this sale carries IVA on top; omitted, the contract’s «más IVA» applies. To charge the owner an additional cost, record it on the car’s cost ledger with a `dueno` share before settling.\n\nLegal only from `activo`; anything else is a 409. Answers 201 with the contract and the Liquidación.\n\nIt does NOT close the vehicle’s side — the estadía close belongs to the vehicle lifecycle, so mark the vehicle sold separately.",
         "security": [
           {
             "BearerAuth": []
@@ -433168,7 +433168,11 @@
                   "comision_amount_clp": {
                     "type": "integer",
                     "minimum": 0,
-                    "description": "Comisión acordada para ESTA venta, neta de IVA, en pesos. Opcional: si se omite, se calcula con los términos del contrato. Cuando se envía, la liquidación la registra como comisión fija (el contrato no cambia) y el «+ IVA» sigue siendo el del contrato. No puede superar `amount_venta_clp`."
+                    "description": "Comisión acordada para ESTA venta, neta de IVA, en pesos. Opcional: si se omite, se calcula con los términos del contrato. Cuando se envía, la liquidación la registra como comisión fija (el contrato no cambia) y el «+ IVA» es el del contrato, salvo que se envíe `comision_mas_iva`. No puede superar `amount_venta_clp`."
+                  },
+                  "comision_mas_iva": {
+                    "type": "boolean",
+                    "description": "Si la comisión de ESTA venta lleva IVA (19%) encima. Opcional: si se omite, rige lo que dice el contrato. `false` liquida sin IVA aunque el contrato diga «más IVA»; el contrato no cambia."
                   },
                   "payout_method": {
                     "type": "string",

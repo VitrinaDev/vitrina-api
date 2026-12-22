@@ -25963,7 +25963,7 @@ export interface paths {
          *
          *     **No payout detail is required**: `payout_method` (transferencia, vale_vista or cheque) defaults to `transferencia`, stored with `payout_method_stated: false` so the liquidación does not name a medio nobody chose; an omitted `paid_at` stores the registration instant with `paid_at_stated: false`, and the paper then reads «Monto a pagar al dueño» with no «pagado el» and no payment sentence. `payout_bank`, `payout_account` (the cuenta de destino — only its last four digits are stored and returned as `payout_account_last4`), `payout_operation_number` and `payout_paid_by` («pagado por», an active member of the workspace; defaults to whoever registers it) are optional. What was recorded prints on the liquidación with the payment and registration dates.
          *
-         *     **The commission can be set for this sale**: `comision_amount_clp` (net of IVA) replaces what the contract’s terms would compute — a minimum commission, a figure renegotiated at closing. The liquidación then records a fixed commission of that amount; the contract keeps its terms. To charge the owner an additional cost, record it on the car’s cost ledger with a `dueno` share before settling.
+         *     **The commission can be set for this sale**: `comision_amount_clp` (net of IVA) replaces what the contract’s terms would compute — a minimum commission, a figure renegotiated at closing. The liquidación then records a fixed commission of that amount; the contract keeps its terms. `comision_mas_iva` says whether the commission of this sale carries IVA on top; omitted, the contract’s «más IVA» applies. To charge the owner an additional cost, record it on the car’s cost ledger with a `dueno` share before settling.
          *
          *     Legal only from `activo`; anything else is a 409. Answers 201 with the contract and the Liquidación.
          *
@@ -274290,8 +274290,10 @@ export interface operations {
                     amount_venta_clp: number;
                     /** Format: date-time */
                     paid_at?: string;
-                    /** @description Comisión acordada para ESTA venta, neta de IVA, en pesos. Opcional: si se omite, se calcula con los términos del contrato. Cuando se envía, la liquidación la registra como comisión fija (el contrato no cambia) y el «+ IVA» sigue siendo el del contrato. No puede superar `amount_venta_clp`. */
+                    /** @description Comisión acordada para ESTA venta, neta de IVA, en pesos. Opcional: si se omite, se calcula con los términos del contrato. Cuando se envía, la liquidación la registra como comisión fija (el contrato no cambia) y el «+ IVA» es el del contrato, salvo que se envíe `comision_mas_iva`. No puede superar `amount_venta_clp`. */
                     comision_amount_clp?: number;
+                    /** @description Si la comisión de ESTA venta lleva IVA (19%) encima. Opcional: si se omite, rige lo que dice el contrato. `false` liquida sin IVA aunque el contrato diga «más IVA»; el contrato no cambia. */
+                    comision_mas_iva?: boolean;
                     /**
                      * @description Medio de pago al consignante: `transferencia`, `vale_vista` o `cheque`. Opcional: si se omite queda `transferencia` (ADR 0159: un pago pide solo su monto) con `payout_method_stated: false`, y la liquidación no nombra el medio.
                      * @enum {string}
