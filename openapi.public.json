@@ -68,6 +68,7 @@
                   "video_limit_reached",
                   "video_imports_busy",
                   "poster_invalid",
+                  "close_rate_limited",
                   "pipeline_invalid",
                   "booking_landing_invalid",
                   "sitio_check_unavailable",
