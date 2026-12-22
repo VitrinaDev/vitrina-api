@@ -23245,7 +23245,7 @@ export interface paths {
         };
         /**
          * Possible duplicate patients, grouped with the reason
-         * @description Scans the LIVE roster (tombstones excluded) for three patterns: the same document, the same normalised phone, and the same name + date of birth. A RUT is canonicalised through the one legal-identity normaliser and a passport is never folded through it, so a mistyped RUT groups with nothing rather than colliding with a real passport. One group per candidate SET (a pair matching on two rules is one card listing both reasons), strongest reason first. `vendor_blocked: true` means every member carries a Medilink/Reservo id and the merge has to happen there first. `truncated` says the roster is larger than one scan.
+         * @description Scans the LIVE roster (tombstones excluded) for three patterns: the same document, the same normalised phone, and the same name + date of birth. A RUT is canonicalised through the one legal-identity normaliser and a passport is never folded through it, so a mistyped RUT groups with nothing rather than colliding with a real passport. One group per candidate SET (a pair matching on two rules is one card listing both reasons), strongest reason first. `vendor_blocked: true` means every member carries a Medilink/Reservo id and the merge has to happen there first (never for Consultorio.me, which keeps no patient record). `truncated` says the roster is larger than one scan.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
