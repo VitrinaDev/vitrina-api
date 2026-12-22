@@ -19041,7 +19041,9 @@ export interface paths {
         head?: never;
         /**
          * Update an audience
-         * @description Only the fields present are applied; at least one is required. `filter`, `include_contact_ids` and `exclude_contact_ids` are each REPLACED wholesale when sent, never merged — send `filter: {}` and the audience widens to every contact. To add or remove single people use `POST /audiences/{id}/overrides` instead. Emptying `include_contact_ids` of an audience left with no rules is a 422 with `details.reason = last_hand_picked_contact`: it would read as everyone.
+         * @description Only the fields present are applied; at least one is required. `filter`, `include_contact_ids` and `exclude_contact_ids` are each REPLACED wholesale when sent, never merged. To add or remove single people use `POST /audiences/{id}/overrides` instead.
+         *
+         *     **No rules and nobody hand-picked means every contact.** Send `everyone: true` with an edit that is meant to do that. Without it, taking out the last hand-picked contact of an audience with no rules is a 422 with `details.reason = last_hand_picked_contact` and changes nothing. Removing the last rule (`filter: {}`) still widens without it; a later version will answer 422 `audience_without_members`.
          *
          *     **Concurrency:** send `if_updated_at` (the `updated_at` you loaded) and a newer edit answers 409 `VERSION_CONFLICT` with `details.current_updated_at` instead of being overwritten.
          *
@@ -19059,7 +19061,7 @@ export interface paths {
         };
         /**
          * Size and reach per channel
-         * @description `total` members; `by_source` (rule / manual / both); `overrides` (list sizes, includes that are not members, exclusions that would otherwise match); `omitted` (match the rule but are not members: merged, blocked, spam, archived, excluded by hand, import-only); and `channels.whatsapp` / `channels.email`: `reachable`, `no_identifier`, `invalid_identifier` (+ `invalid_by`), `duplicate`, `opted_out` (+ `opted_out_by` reason). Per channel the five add up to `total`, and **`reachable` is the number to show** — a campaign writes `reachable + opted_out` recipient rows and sends to `reachable`.
+         * @description `total` members; `by_source` (rule / manual / both); `overrides` (`included` leaves out anyone also on the exclusion list; includes that are not members; `excluded`; exclusions that would otherwise match); `omitted` (match the rule but are not members: merged, blocked, spam, archived, excluded by hand, import-only); and `channels.whatsapp` / `channels.email`: `reachable`, `no_identifier`, `invalid_identifier` (+ `invalid_by`), `duplicate`, `opted_out` (+ `opted_out_by` reason). Per channel the five add up to `total`, and **`reachable` is the number to show** — a campaign writes `reachable + opted_out` recipient rows and sends to `reachable`.
          *
          *     `partial: true` means the audience is larger than `cap` (the most a campaign sends to); the counts themselves are exact. Cached 5 minutes (`computed_at`); `fresh=1` recomputes. `whatsapp_eligible` / `whatsapp_suppressed` / `suppressed_is_partial` are transitional and will be removed.
          */
@@ -19175,7 +19177,7 @@ export interface paths {
         };
         /**
          * Fetch one campaign with its stats
-         * @description The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients; null otherwise.
+         * @description The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause.
          */
         get: operations["campaign_get"];
         put?: never;
@@ -19330,6 +19332,8 @@ export interface paths {
          *     An optional body `{ send_mode }` switches how the rest is sent — e.g. an `asap` campaign the messaging-limit budget paused (`budget_exhausted`) resumed as `paced` continues by itself across the following days. A pilot (`paused_reason: pilot`) resumes into the full send.
          *
          *     **A WhatsApp number whose quality is not GREEN asks for confirmation.** When the stored quality of the campaign's number is YELLOW or RED (or unknown after a `number_quality` pause), a resume without `acknowledge_quality: true` answers 409 with `details: { reason: "number_quality_not_green", quality_rating: "RED" | "YELLOW" | null }` and leaves it paused; with it, the campaign resumes. Nothing resumes a `number_quality` pause automatically.
+         *
+         *     A campaign with no recipient list yet, whose audience has a rule this version cannot apply, stays paused: 400 with `details: { reason: "unknown_audience_rules", rules: string[] }`.
          *
          *     A 409 if the campaign is not paused. An EMAIL campaign is re-checked against the connected-mailbox rule before it resumes (a mailbox may have been connected, or the sending domain removed, while it was paused): a 422 `CAMPAIGN_FROM_CONNECTED_MAILBOX` leaves it paused.
          */
@@ -24073,7 +24077,7 @@ export interface paths {
         put?: never;
         /**
          * Prepare a list to enter an automation, with consent
-         * @description Records the consent basis and note, runs the funnel (list → reachable on the channel → will enter, a count per exclusion reason) and stores a batch `pending_activation`. Nothing is sent and nobody enters yet. Requires `workflows:write`. Only for an automation whose entry is `list` («Una lista de personas»); any other answers 409. Ley 21.719: the consent basis, an evidence note, who and when are stored; contact data is never copied.
+         * @description Records the consent basis and note, runs the funnel (list → reachable on the channel → will enter, a count per exclusion reason) and stores a batch `pending_activation`. Nothing is sent and nobody enters yet. An audience with a rule this version cannot apply is a 400 with `details.reason = unknown_audience_rules` (and `details.rules`), and no batch is stored. Requires `workflows:write`. Only for an automation whose entry is `list` («Una lista de personas»); any other answers 409. Ley 21.719: the consent basis, an evidence note, who and when are stored; contact data is never copied.
          */
         post: operations["workflow_list_batches_create"];
         delete?: never;
@@ -30047,7 +30051,7 @@ export interface paths {
         put?: never;
         /**
          * Preview and record the consent to enroll a list
-         * @description Step 1 of enrolling a list into a custom sequence. Records the consent basis (`customer_relationship`, `explicit_opt_in`, `other_documented`) with the evidence `note`, who chose it and when, and answers the funnel: `total` (the list) -> `reachable` (a usable phone or email for the first step, not opted out) -> `will_enroll` (free to enter), with a count per exclusion reason (`blocked`, `spam`, `no_identifier`, `opted_out` by reason, `in_higher_sequence`, ...). For WhatsApp the `warnings` carry the cost note: the first message is an approved marketing template and Meta charges per marketing conversation. **Nothing is sent and nobody is enrolled**: the batch is `pending_activation` until `POST .../activate`. A list is a saved audience; importing contacts never enrolls anyone. 201. Requires `followups:write`.
+         * @description Step 1 of enrolling a list into a custom sequence. Records the consent basis (`customer_relationship`, `explicit_opt_in`, `other_documented`) with the evidence `note`, who chose it and when, and answers the funnel: `total` (the list) -> `reachable` (a usable phone or email for the first step, not opted out) -> `will_enroll` (free to enter), with a count per exclusion reason (`blocked`, `spam`, `no_identifier`, `opted_out` by reason, `in_higher_sequence`, ...). For WhatsApp the `warnings` carry the cost note: the first message is an approved marketing template and Meta charges per marketing conversation. **Nothing is sent and nobody is enrolled**: the batch is `pending_activation` until `POST .../activate`. A list is a saved audience; importing contacts never enrolls anyone. An audience with a rule this version cannot apply matches nobody and is a 400 with `details.reason = unknown_audience_rules` (and `details.rules`); no batch is stored. 201. Requires `followups:write`.
          */
         post: operations["sequence_enrollments_from_list_create"];
         delete?: never;
@@ -221542,6 +221546,11 @@ export interface operations {
                     exclude_contact_ids?: string[];
                     /** Format: date-time */
                     if_updated_at?: string;
+                    /**
+                     * @description Confirms that an edit leaving no rule and no hand-picked contact is meant to widen the audience to every contact. Send it now: a later version will refuse such an edit without it.
+                     * @enum {boolean}
+                     */
+                    everyone?: true;
                 };
             };
         };
