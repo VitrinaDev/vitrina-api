@@ -49252,6 +49252,10 @@ export interface components {
                 retorno?: number | null;
                 /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
                 rates?: components["schemas"]["AdsRowStepRate"][];
+                /** @description Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot). */
+                organic_collected?: number;
+                /** @description The people behind `organic_collected` (net above 0). */
+                organic_people?: number;
             } | null;
             cash_recorded: boolean | null;
             /** @description The day the clinic’s figures are counted from (its coverage clip). */
@@ -49387,6 +49391,10 @@ export interface components {
                 retorno?: number | null;
                 /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
                 rates?: components["schemas"]["AdsRowStepRate"][];
+                /** @description Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot). */
+                organic_collected?: number;
+                /** @description The people behind `organic_collected` (net above 0). */
+                organic_people?: number;
             };
         };
         AdsPortfolio: {
@@ -49474,6 +49482,10 @@ export interface components {
                 retorno?: number | null;
                 /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
                 rates?: components["schemas"]["AdsRowStepRate"][];
+                /** @description Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot). */
+                organic_collected?: number;
+                /** @description The people behind `organic_collected` (net above 0). */
+                organic_people?: number;
             } | null;
             /** @description One total per pair of currencies (spend, cash) among the `measured` clinics, the largest group first; empty when none was measured. */
             totals_by_currency: components["schemas"]["AdsPortfolioCurrencyTotal"][];
@@ -66943,6 +66955,11 @@ export interface components {
             unidentified_ad?: {
                 campaign_external_id: string;
             };
+            /**
+             * @description «Instagram orgánico (sin pago)» (vitrina-app#13028): the money of people the engine credits to an organic Instagram story or post (not paid, the winning touch an Instagram organic interaction), out of «sin campaña conocida». One row per level; no spend, no ratio.
+             * @enum {boolean}
+             */
+            organic_instagram?: true;
             /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
@@ -67063,6 +67080,11 @@ export interface components {
             unidentified_ad?: {
                 campaign_external_id: string;
             };
+            /**
+             * @description «Instagram orgánico (sin pago)» (vitrina-app#13028): the money of people the engine credits to an organic Instagram story or post (not paid, the winning touch an Instagram organic interaction), out of «sin campaña conocida». One row per level; no spend, no ratio.
+             * @enum {boolean}
+             */
+            organic_instagram?: true;
             /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
@@ -67185,6 +67207,11 @@ export interface components {
             unidentified_ad?: {
                 campaign_external_id: string;
             };
+            /**
+             * @description «Instagram orgánico (sin pago)» (vitrina-app#13028): the money of people the engine credits to an organic Instagram story or post (not paid, the winning touch an Instagram organic interaction), out of «sin campaña conocida». One row per level; no spend, no ratio.
+             * @enum {boolean}
+             */
+            organic_instagram?: true;
             /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
@@ -67374,6 +67401,10 @@ export interface components {
                 retorno?: number | null;
                 /** @description Only with `steps=1`. Each step’s rate (`rate_of`), in order. */
                 rates?: components["schemas"]["AdsRowStepRate"][];
+                /** @description Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot). */
+                organic_collected?: number;
+                /** @description The people behind `organic_collected` (net above 0). */
+                organic_people?: number;
             };
             /** @description Only with `steps=1`. The workspace’s rate per step (the totals’ `rate_of`): the average each row’s ▾ and comparison read. */
             workspace_rates?: {
@@ -67531,6 +67562,10 @@ export interface components {
             retorno: number | null;
             /** @description `new_in_range` / `new_to_date`: payers whose net counted payments are above 0 (the Cohortes tab’s count). `all_in_range`: `/ads/campaigns`’ payer count (anyone with a counted payment in the range). */
             people: number | null;
+            /** @description Of `collected`, the pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). Absent or `0` = none: say nothing. */
+            organic_collected?: number;
+            /** @description The people behind `organic_collected` (net above 0). */
+            organic_people?: number;
             /**
              * @description `pending` = the engine’s campaign credit is still arriving («Calculando…», read again); `unavailable` = «—» with `reason`.
              * @enum {string}
@@ -68868,6 +68903,11 @@ export interface components {
                 paying_patients: number | null;
                 cost_per_paying_patient: number | null;
             };
+            patient_return_organic?: components["schemas"]["AdsPatientReturn"] & unknown;
+            /** @description Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot). */
+            organic_collected?: number;
+            /** @description The people behind `organic_collected` (net above 0). */
+            organic_people?: number;
             patient_return_unplaced?: components["schemas"]["AdsPatientReturn"] & unknown;
             patient_return_total?: components["schemas"]["AdsPatientReturn"] & unknown;
             /** @description The table’s Total «Cobrado»: `patient_return_total.value` plus every bank-only peso — the same figure as `/ads/report` totals `collected`. `null`/absent = unknown. */
@@ -69030,11 +69070,13 @@ export interface components {
                 from: string;
                 to: string;
             };
-            /** @description The query’s `campaign_id` / `ad_id` / `unplaced`, echoed. */
+            /** @description The query’s `campaign_id` / `ad_id` / `unplaced` / `organic`, echoed. */
             scope: {
                 campaign_external_id: string | null;
                 ad_external_id: string | null;
                 unplaced: boolean;
+                /** @description The query’s `organic` (the «Instagram orgánico (sin pago)» row), echoed. */
+                organic?: boolean;
             };
             /** @description The population’s size = the number on the screen, by construction (both come from one read). `null` = unknown (`state`). */
             count: number | null;
@@ -333895,6 +333937,8 @@ export interface operations {
                 ad_id?: string;
                 /** @description `1`: the ad patients whose payments no `/ads/campaigns` row of the window holds (no known campaign, or a campaign with no row) — «Anuncios aún sin campaña conocida». Patient-return metrics only. */
                 unplaced?: "1" | "true";
+                /** @description `1`: the ad patients of the «Instagram orgánico (sin pago)» row (vitrina-app#13028): the part of the remainder the engine credits to an organic Instagram story or post. With `unplaced`, the remainder is the rest (no known origin). Patient-return metrics only. */
+                organic?: "1" | "true";
                 /** @description `1` with `campaign_id`: «Sin anuncio identificado» — the ad patients whose payments that campaign holds without naming an ad (a VSL / landing visit, a form, the engine’s campaign credit): the people of its `unidentified_ad` row. Patient-return and `step_collected` only. */
                 no_ad?: "1" | "true";
                 /** @description Rows served (default 1000, max 5000; `step_*` metrics serve at most 200 per page, read further with `offset`). `count` is always the whole population; `truncated` says when `people` stops short. */

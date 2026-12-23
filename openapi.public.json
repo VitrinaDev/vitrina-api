@@ -16431,6 +16431,14 @@
                   "$ref": "#/components/schemas/AdsRowStepRate"
                 },
                 "description": "Only with `steps=1`. Each step’s rate (`rate_of`), in order."
+              },
+              "organic_collected": {
+                "type": "number",
+                "description": "Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot)."
+              },
+              "organic_people": {
+                "type": "integer",
+                "description": "The people behind `organic_collected` (net above 0)."
               }
             },
             "required": [
@@ -16987,6 +16995,14 @@
                   "$ref": "#/components/schemas/AdsRowStepRate"
                 },
                 "description": "Only with `steps=1`. Each step’s rate (`rate_of`), in order."
+              },
+              "organic_collected": {
+                "type": "number",
+                "description": "Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot)."
+              },
+              "organic_people": {
+                "type": "integer",
+                "description": "The people behind `organic_collected` (net above 0)."
               }
             },
             "required": [
@@ -17380,6 +17396,14 @@
                   "$ref": "#/components/schemas/AdsRowStepRate"
                 },
                 "description": "Only with `steps=1`. Each step’s rate (`rate_of`), in order."
+              },
+              "organic_collected": {
+                "type": "number",
+                "description": "Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot)."
+              },
+              "organic_people": {
+                "type": "integer",
+                "description": "The people behind `organic_collected` (net above 0)."
               }
             },
             "required": [
@@ -86411,6 +86435,13 @@
             ],
             "description": "«Sin anuncio identificado» (ad-set and ad levels): the patient money of people the campaign brought without naming its ad (a VSL / landing visit, a form, the engine’s campaign credit), one row per campaign, so the rows under a campaign add up to it. No spend, no ratio."
           },
+          "organic_instagram": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "«Instagram orgánico (sin pago)» (vitrina-app#13028): the money of people the engine credits to an organic Instagram story or post (not paid, the winning touch an Instagram organic interaction), out of «sin campaña conocida». One row per level; no spend, no ratio."
+          },
           "maturing": {
             "type": [
               "boolean",
@@ -86918,6 +86949,13 @@
               "campaign_external_id"
             ],
             "description": "«Sin anuncio identificado» (ad-set and ad levels): the patient money of people the campaign brought without naming its ad (a VSL / landing visit, a form, the engine’s campaign credit), one row per campaign, so the rows under a campaign add up to it. No spend, no ratio."
+          },
+          "organic_instagram": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "«Instagram orgánico (sin pago)» (vitrina-app#13028): the money of people the engine credits to an organic Instagram story or post (not paid, the winning touch an Instagram organic interaction), out of «sin campaña conocida». One row per level; no spend, no ratio."
           },
           "maturing": {
             "type": [
@@ -87433,6 +87471,13 @@
               "campaign_external_id"
             ],
             "description": "«Sin anuncio identificado» (ad-set and ad levels): the patient money of people the campaign brought without naming its ad (a VSL / landing visit, a form, the engine’s campaign credit), one row per campaign, so the rows under a campaign add up to it. No spend, no ratio."
+          },
+          "organic_instagram": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "«Instagram orgánico (sin pago)» (vitrina-app#13028): the money of people the engine credits to an organic Instagram story or post (not paid, the winning touch an Instagram organic interaction), out of «sin campaña conocida». One row per level; no spend, no ratio."
           },
           "maturing": {
             "type": [
@@ -88231,6 +88276,14 @@
                   "$ref": "#/components/schemas/AdsRowStepRate"
                 },
                 "description": "Only with `steps=1`. Each step’s rate (`rate_of`), in order."
+              },
+              "organic_collected": {
+                "type": "number",
+                "description": "Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot)."
+              },
+              "organic_people": {
+                "type": "integer",
+                "description": "The people behind `organic_collected` (net above 0)."
               }
             },
             "required": [
@@ -88890,6 +88943,14 @@
               "null"
             ],
             "description": "`new_in_range` / `new_to_date`: payers whose net counted payments are above 0 (the Cohortes tab’s count). `all_in_range`: `/ads/campaigns`’ payer count (anyone with a counted payment in the range)."
+          },
+          "organic_collected": {
+            "type": "number",
+            "description": "Of `collected`, the pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). Absent or `0` = none: say nothing."
+          },
+          "organic_people": {
+            "type": "integer",
+            "description": "The people behind `organic_collected` (net above 0)."
           },
           "state": {
             "type": "string",
@@ -94068,6 +94129,24 @@
             ],
             "description": "The totals row of the cost columns. Same rules as the rows: `null`, never 0."
           },
+          "patient_return_organic": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdsPatientReturn"
+              },
+              {
+                "description": "«Instagram orgánico (sin pago)» (vitrina-app#13028): the organic Instagram part of the remainder, its own row (no spend, no ratio). `null`/absent = none or unknown."
+              }
+            ]
+          },
+          "organic_collected": {
+            "type": "number",
+            "description": "Of this total, the counted pesos credited to organic Instagram (a story reply, a post no ad promotes): counted, labelled (vitrina-app#13028). `0` = none: say nothing. Absent = unknown (an older snapshot)."
+          },
+          "organic_people": {
+            "type": "integer",
+            "description": "The people behind `organic_collected` (net above 0)."
+          },
           "patient_return_unplaced": {
             "allOf": [
               {
@@ -94729,6 +94808,10 @@
               },
               "unplaced": {
                 "type": "boolean"
+              },
+              "organic": {
+                "type": "boolean",
+                "description": "The query’s `organic` (the «Instagram orgánico (sin pago)» row), echoed."
               }
             },
             "required": [
@@ -94736,7 +94819,7 @@
               "ad_external_id",
               "unplaced"
             ],
-            "description": "The query’s `campaign_id` / `ad_id` / `unplaced`, echoed."
+            "description": "The query’s `campaign_id` / `ad_id` / `unplaced` / `organic`, echoed."
           },
           "count": {
             "type": [
@@ -513759,6 +513842,20 @@
             "required": false,
             "description": "`1`: the ad patients whose payments no `/ads/campaigns` row of the window holds (no known campaign, or a campaign with no row) — «Anuncios aún sin campaña conocida». Patient-return metrics only.",
             "name": "unplaced",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "true"
+              ],
+              "description": "`1`: the ad patients of the «Instagram orgánico (sin pago)» row (vitrina-app#13028): the part of the remainder the engine credits to an organic Instagram story or post. With `unplaced`, the remainder is the rest (no known origin). Patient-return metrics only."
+            },
+            "required": false,
+            "description": "`1`: the ad patients of the «Instagram orgánico (sin pago)» row (vitrina-app#13028): the part of the remainder the engine credits to an organic Instagram story or post. With `unplaced`, the remainder is the rest (no known origin). Patient-return metrics only.",
+            "name": "organic",
             "in": "query"
           },
           {
