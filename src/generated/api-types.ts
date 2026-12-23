@@ -29778,6 +29778,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/workflows/followup-load": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How many unanswered messages a silent person can receive in 7 days
+         * @description Across the workspace’s active follow-up paths («Si no responde» and the other silence starts): the most messages one person who never answers can receive in any 7 days, the recommended number (5; 3 while Meta rates a WhatsApp number yellow or red) and the level. Pass `definition` (and its `workflow_id`) to count the draft being edited instead of that automation’s published version. A recommendation only: nothing is ever blocked. Requires `workflows:read`.
+         */
+        post: operations["workflows_followup_load_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workflows/{id}/validate": {
         parameters: {
             query?: never;
@@ -312642,6 +312662,256 @@ export interface operations {
                      *       }
                      *     }
                      */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    workflows_followup_load_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "workflow_id": "7b3e1f0a-2c4d-4e5f-8a6b-9c0d1e2f3a4b",
+                 *       "definition": {
+                 *         "schema_version": 3,
+                 *         "paths": [
+                 *           {
+                 *             "key": "main",
+                 *             "name": "Principal",
+                 *             "subject": "lead",
+                 *             "entry": {
+                 *               "type": "event.lead_created",
+                 *               "params": {},
+                 *               "filters": []
+                 *             }
+                 *           }
+                 *         ],
+                 *         "nodes": [
+                 *           {
+                 *             "id": "saludo",
+                 *             "path": "main",
+                 *             "type": "send_message",
+                 *             "name": "Saludar",
+                 *             "params": {
+                 *               "content": "ai",
+                 *               "instruction": "Saluda, agradece el interés y pregunta en qué se le puede ayudar.",
+                 *               "channel": "same_chat",
+                 *               "kind": "service"
+                 *             }
+                 *           },
+                 *           {
+                 *             "id": "espera",
+                 *             "path": "main",
+                 *             "type": "wait",
+                 *             "params": {
+                 *               "mode": "until_event",
+                 *               "event": "customer_replied",
+                 *               "timeout": {
+                 *                 "value": 1,
+                 *                 "unit": "days"
+                 *               }
+                 *             }
+                 *           },
+                 *           {
+                 *             "id": "en_horario",
+                 *             "path": "main",
+                 *             "type": "condition",
+                 *             "name": "¿En horario hábil?",
+                 *             "params": {
+                 *               "conditions": [
+                 *                 {
+                 *                   "field": "hours.is_business_hours",
+                 *                   "op": "is_true"
+                 *                 }
+                 *               ],
+                 *               "match": "all"
+                 *             }
+                 *           },
+                 *           {
+                 *             "id": "avisar",
+                 *             "path": "main",
+                 *             "type": "notify_team",
+                 *             "params": {
+                 *               "recipients": [
+                 *                 "users"
+                 *               ],
+                 *               "user_ids": [
+                 *                 "3f6b2a1c-8d4e-4f5a-9b7c-2e1d0c9b8a76"
+                 *               ],
+                 *               "channels": [
+                 *                 "in_app",
+                 *                 "push"
+                 *               ],
+                 *               "template": "notice",
+                 *               "title": "Lead sin respuesta",
+                 *               "detail": "{{contact.full_name}} no respondió en un día."
+                 *             }
+                 *           }
+                 *         ],
+                 *         "edges": [
+                 *           {
+                 *             "id": "e1",
+                 *             "from": "entry:main",
+                 *             "port": "next",
+                 *             "to": "saludo"
+                 *           },
+                 *           {
+                 *             "id": "e2",
+                 *             "from": "saludo",
+                 *             "port": "next",
+                 *             "to": "espera"
+                 *           },
+                 *           {
+                 *             "id": "e3",
+                 *             "from": "espera",
+                 *             "port": "timeout",
+                 *             "to": "en_horario"
+                 *           },
+                 *           {
+                 *             "id": "e4",
+                 *             "from": "en_horario",
+                 *             "port": "yes",
+                 *             "to": "avisar"
+                 *           }
+                 *         ],
+                 *         "settings": {
+                 *           "reentry": "after_exit",
+                 *           "stop_on_reply": true,
+                 *           "goal": {
+                 *             "type": "reply"
+                 *           }
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": {
+                    /** Format: uuid */
+                    workflow_id?: string;
+                    definition?: components["schemas"]["WorkflowDefinitionInput"];
+                };
+            };
+        };
+        responses: {
+            /** @description How many unanswered messages a silent person can receive in 7 days */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "max_per_week": 6,
+                     *         "recommended_max": 3,
+                     *         "level": "strong",
+                     *         "rating": "YELLOW",
+                     *         "paths": [
+                     *           {
+                     *             "workflow_id": "7b3e1f0a-2c4d-4e5f-8a6b-9c0d1e2f3a4b",
+                     *             "name": "Seguimiento: si no responde",
+                     *             "path_key": "main",
+                     *             "messages_in_week": 4,
+                     *             "lead_ladder": true
+                     *           },
+                     *           {
+                     *             "workflow_id": "0c9d8e7f-6a5b-4c3d-9e2f-1a0b9c8d7e6f",
+                     *             "name": "El cliente dejó de responder",
+                     *             "path_key": "main",
+                     *             "messages_in_week": 2,
+                     *             "lead_ladder": false
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @description The most messages one person who stays silent can receive in any 7 days, across the workspace’s active follow-up paths (the worst lead ladder plus the other silence paths). */
+                            max_per_week: number;
+                            /** @description 5, or 3 while a WhatsApp number is rated yellow or red. */
+                            recommended_max: number;
+                            /**
+                             * @description `recommend` above the recommended number; `strong` when also a number is yellow or red. Never blocks a save.
+                             * @enum {string}
+                             */
+                            level: "ok" | "recommend" | "strong";
+                            /**
+                             * @description Meta’s quality rating, the worst across the workspace’s numbers.
+                             * @enum {string|null}
+                             */
+                            rating: "GREEN" | "YELLOW" | "RED" | null;
+                            paths: {
+                                workflow_id: string;
+                                name: string;
+                                path_key: string;
+                                messages_in_week: number;
+                                lead_ladder: boolean;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Error"];
                 };
             };
