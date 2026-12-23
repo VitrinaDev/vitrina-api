@@ -18439,6 +18439,8 @@ export interface paths {
          *
          *     `next_day_cutoff_local` / `next_day_earliest_local` ("HH:MM", tenant clock, `null` = off) are the overnight booking cutoff the AI agent enforces for EVERY booking engine (native, Medilink/Dentalink, Reservo, native clinic): from the cutoff on day X-1, slots on day X before the earliest time are hidden from `find_slots` and refused by `book_appointment` / `hold_slot` / `reschedule_appointment` with `too_soon`. Like `arrival_board_enabled` they are NOT scheduling policy: saving them alone never marks the agenda `configured`. `min_lead_minutes` is enforced by the same agent tools on every engine.
          *
+         *     `owner_car_visits_need_coordination` (boolean, `false` = off, the default) makes the AI agent and the website widget refuse a calendar visit for a car that is with its owner and has no saved visit rules (the assistant and the site widget do not book a calendar slot for those cars: they ask the customer for their availability and hand the conversation to the team, and the widget shows no hours for them). A person (the team) books it as usual, and a car with visit rules keeps them. Not scheduling policy: saving it alone never marks the agenda `configured`.
+         *
          *     `unlocated_vehicle_notice_hours` (2, 4, 24 or 48; `null` = off, the default) is the minimum notice for a visit to a car with no sucursal that is not off the lot (a car off the lot follows its own visit rules). The AI agent and the website widget are not offered, and are refused with `too_soon`, a time inside it; a person books with the `inside_notice` override. The effective notice is the longest of `min_lead_minutes`, the car’s own notice and this one. Not scheduling policy: saving it alone never marks the agenda `configured`.
          *
          *     The Agenda reads four more fields (release 2): `agenda_ready` (`hours`: some effective opening hours on at least one of the next 14 local days, holidays applied — the schedule's grid, else any sucursal's own hours; `types`: at least one active appointment type), `configurers` (at most two members holding `schedule_config:write`: owners, then admins, then others, each by name), `can_configure` (the caller holds `schedule_config:write`) and `can_see_team` (the caller reads teammates' visits: `appointments_team:read`, or a credential with no person behind it). The not-configured band shows when `agenda_ready.hours` or `agenda_ready.types` is false, never on `configured`. `PUT` echoes the same shape.
@@ -214885,6 +214887,7 @@ export interface operations {
                      *         "deposit_messages_enabled": true,
                      *         "deposit_reminder_lead_minutes": 120,
                      *         "deposit_followup_enabled": null,
+                     *         "owner_car_visits_need_coordination": false,
                      *         "unlocated_vehicle_notice_hours": 24,
                      *         "sales_team_id": "cccccccc-0000-4000-8000-000000000001",
                      *         "next_day_cutoff_local": "18:00",
@@ -215046,6 +215049,8 @@ export interface operations {
                     deposit_reminder_lead_minutes?: number;
                     /** @description Unpaid-deposit follow-up: one WhatsApp question ~25 min after the patient opened the payment link of a live deposit hold and did not pay, and an «Abono sin pagar» call Tarea when the hold expired unpaid and the patient did not write back within a day. null = the platform default. */
                     deposit_followup_enabled?: boolean | null;
+                    /** @description When true, the AI agent and the website widget do not put a calendar visit on a car that is with its owner and has no saved visit rules: the agent takes the customer's availability and hands off, the website offers no hours and shows its coordination message. A person (the team) can still book it. false = off (the default); omitted = unchanged. Not scheduling policy: saving it alone never marks the agenda configured. */
+                    owner_car_visits_need_coordination?: boolean;
                     /** @description Minimum notice, in hours (2, 4, 24 or 48), for a visit booked by the AI agent or the website widget to a car with no sucursal that is not off the lot. null = off (the default); omitted = unchanged. A person booking from the app may still book inside it with the `inside_notice` override. Not scheduling policy: saving it alone never marks the agenda configured. */
                     unlocated_vehicle_notice_hours?: 2 | 4 | 24 | 48 | null;
                     /** Format: uuid */
@@ -215194,6 +215199,7 @@ export interface operations {
                      *         "deposit_messages_enabled": true,
                      *         "deposit_reminder_lead_minutes": 120,
                      *         "deposit_followup_enabled": null,
+                     *         "owner_car_visits_need_coordination": false,
                      *         "unlocated_vehicle_notice_hours": 24,
                      *         "sales_team_id": "cccccccc-0000-4000-8000-000000000001",
                      *         "next_day_cutoff_local": "18:00",
