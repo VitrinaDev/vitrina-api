@@ -65791,6 +65791,56 @@ export interface components {
             /** @description Their `missing[].key`, most severe first. */
             keys: string[];
         };
+        /** @description Null = nothing is charged, or no price for this workspace. */
+        WorkflowMessagePrice: {
+            /** @description Per message, in `currency`; a whole number in CLP. */
+            amount: number;
+            /** @description The currency to show: CLP at the latest dólar observado (at most 14 days old), else USD. Read it, or show `label`; do not assume the workspace's. */
+            currency: string;
+            /** @description Date of Meta's rate card. */
+            as_of: string;
+            /** @description The words to show («~$90»). */
+            label: string;
+        } | null;
+        WorkflowStepCostCase: {
+            /**
+             * @description Who this is for: `ad_lead` came from a click-to-WhatsApp ad, `others` wrote by WhatsApp without one, `other_channels` wrote by Instagram, Messenger or the web chat; `always` = it is the same for everyone (the only case then).
+             * @enum {string}
+             */
+            when: "always" | "ad_lead" | "others" | "other_channels";
+            /**
+             * @description `free` = not a WhatsApp message; `ad_window` = free while the window the ad opened lasts (up to 7 days); `in_window` = free-form inside the 24 hours; `paid_template` = a template Meta charges; `not_sent` = the step does not write to them.
+             * @enum {string}
+             */
+            class: "free" | "ad_window" | "in_window" | "paid_template" | "not_sent";
+            /**
+             * @description `maybe` = we do not know whether the number still has free messages this month.
+             * @enum {string}
+             */
+            charged: "no" | "yes" | "maybe";
+            /**
+             * @description With `not_sent`: the step says «Enviar solo si es gratis» and Meta would, or might, charge it. Absent = the 24 hours passed.
+             * @enum {string}
+             */
+            reason?: "only_if_free";
+            price: components["schemas"]["WorkflowMessagePrice"];
+        };
+        WorkflowStepCost: {
+            /** @description At the step's own hour. One case = one badge. */
+            cases: components["schemas"]["WorkflowStepCostCase"][];
+            /** @description The same step at every other hour, counted from the customer's last message: look up the stretch while it is dragged. `to_ms` null = no end. */
+            stretches: {
+                from_ms: number;
+                to_ms: number | null;
+                cases: components["schemas"]["WorkflowStepCostCase"][];
+            }[];
+            /** @description Contact hours can push some of its messages past the 24 hours. The cases do not change. */
+            held_past_window: boolean;
+            /** @description That, in one sentence, served as written. */
+            held_note: string | null;
+            /** @description What it costs and why, served as written. */
+            sentence: string;
+        };
         /** @description One start a new camino may have («Agregar recordatorio» › «Antes de la cita»): add it as it comes (`POST …/paths` with `name` and `entry`); the server fills in its steps. */
         WorkflowNewPathOption: {
             label: string;
@@ -66069,6 +66119,33 @@ export interface components {
                     sentence: string;
                 };
             };
+            /** @description Per WhatsApp «Enviar mensaje» step (node id): what it costs, by how the person arrived. The door classes a real send with the same rule. A step absent here is not under the rule (e-mail, a reminder, the first contact). */
+            step_cost: {
+                [key: string]: components["schemas"]["WorkflowStepCost"];
+            };
+            /** @description What WhatsApp messages cost this workspace: Meta's prices in the currency to show, and each connected number's free messages of the month. */
+            message_costs: {
+                /** @description Free-form messages inside the 24 hours Meta gives each number for free, per month. */
+                included_per_month: number;
+                prices: {
+                    /**
+                     * @description `SERVICE` = a free-form message inside the 24 hours, charged once the number used its 1,000 free ones of the month.
+                     * @enum {string}
+                     */
+                    category: "MARKETING" | "UTILITY" | "SERVICE";
+                    price: components["schemas"]["WorkflowMessagePrice"];
+                }[];
+                numbers: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    /**
+                     * @description Whether the number still has free messages this month, as Meta last said; `unknown` = not certain: the number is close to its limit, its messages were not counted from the start of the month, Meta has not priced one yet this month, or it is the first day of the month.
+                     * @enum {string}
+                     */
+                    free_messages: "free" | "used_up" | "unknown";
+                }[];
+            };
             /** @description Per path key: its switch (`status`), who sends its messages (`engine`), whether this person may flip it here, and what the canvas may do on it (`constraints`). */
             paths_state: {
                 [key: string]: components["schemas"]["WorkflowPathState"];
@@ -66165,8 +66242,12 @@ export interface components {
             horizon_days: number;
             /** @description WhatsApp templates at most (each is charged by Meta). */
             paid_templates: number;
-            /** @description Messages that cost nothing: inside the 24 hours, by Instagram or by e-mail. */
+            /** @description Messages with no cost: by Instagram, by e-mail, inside the window a WhatsApp ad opened, or by a step that only sends when it is free. */
             free_messages: number;
+            /** @description Of `free_messages`, those inside an open ad window. */
+            ad_window_messages: number;
+            /** @description Free-form messages inside the 24 hours: charged only once the number used its 1,000 free ones of the month. The estimate counts them all, as a maximum. */
+            in_window_messages: number;
             /** @description Meta's list rate per template used (the product's one price table, Chile, US$); null when there is none for this workspace («sin costo estimado») or nothing is paid. */
             unit_price: {
                 amount: number;
@@ -66176,13 +66257,25 @@ export interface components {
                 market: string;
                 as_of: string;
             } | null;
-            /** @description The estimate in the workspace's currency (CLP at the cached dólar observado), else US$; null = «sin costo estimado». */
+            /** @description The maximum in the workspace's currency (CLP at the cached dólar observado), else US$; null = «sin costo estimado». */
             estimate: {
                 amount: number;
                 currency: string;
             } | null;
             /** @description The cost in one sentence, served as written. */
             sentence: string;
+            /** @description The same maximum for ONE person who enters now by WhatsApp without an ad window, also when nobody would enter today. In the total, the dearest automation path that is on. */
+            per_person: {
+                paid_templates: number;
+                free_messages: number;
+                ad_window_messages: number;
+                in_window_messages: number;
+                estimate: {
+                    amount: number;
+                    currency: string;
+                } | null;
+                sentence: string;
+            };
         } | null;
         /** @description Who it writes to today: count by origin and by channel, its sentence, the 7-day worst-case cost. */
         WorkflowPathAudience: {
@@ -311404,6 +311497,78 @@ export interface operations {
                      *             "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *           }
                      *         },
+                     *         "step_cost": {
+                     *           "saludo": {
+                     *             "cases": [
+                     *               {
+                     *                 "when": "always",
+                     *                 "class": "paid_template",
+                     *                 "charged": "yes",
+                     *                 "price": {
+                     *                   "amount": 90,
+                     *                   "currency": "CLP",
+                     *                   "as_of": "2026-10-01",
+                     *                   "label": "~$90"
+                     *                 }
+                     *               }
+                     *             ],
+                     *             "stretches": [
+                     *               {
+                     *                 "from_ms": 0,
+                     *                 "to_ms": null,
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "held_past_window": false,
+                     *             "held_note": null,
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *           }
+                     *         },
+                     *         "message_costs": {
+                     *           "included_per_month": 1000,
+                     *           "prices": [
+                     *             {
+                     *               "category": "MARKETING",
+                     *               "price": {
+                     *                 "amount": 90,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$90"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "UTILITY",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "SERVICE",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             }
+                     *           ],
+                     *           "numbers": []
+                     *         },
                      *         "paths_state": {
                      *           "main": {
                      *             "status": "active",
@@ -311922,6 +312087,78 @@ export interface operations {
                      *             "window": "either",
                      *             "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *           }
+                     *         },
+                     *         "step_cost": {
+                     *           "saludo": {
+                     *             "cases": [
+                     *               {
+                     *                 "when": "always",
+                     *                 "class": "paid_template",
+                     *                 "charged": "yes",
+                     *                 "price": {
+                     *                   "amount": 90,
+                     *                   "currency": "CLP",
+                     *                   "as_of": "2026-10-01",
+                     *                   "label": "~$90"
+                     *                 }
+                     *               }
+                     *             ],
+                     *             "stretches": [
+                     *               {
+                     *                 "from_ms": 0,
+                     *                 "to_ms": null,
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "held_past_window": false,
+                     *             "held_note": null,
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *           }
+                     *         },
+                     *         "message_costs": {
+                     *           "included_per_month": 1000,
+                     *           "prices": [
+                     *             {
+                     *               "category": "MARKETING",
+                     *               "price": {
+                     *                 "amount": 90,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$90"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "UTILITY",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "SERVICE",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             }
+                     *           ],
+                     *           "numbers": []
                      *         },
                      *         "paths_state": {
                      *           "main": {
@@ -312460,6 +312697,78 @@ export interface operations {
                      *             "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *           }
                      *         },
+                     *         "step_cost": {
+                     *           "saludo": {
+                     *             "cases": [
+                     *               {
+                     *                 "when": "always",
+                     *                 "class": "paid_template",
+                     *                 "charged": "yes",
+                     *                 "price": {
+                     *                   "amount": 90,
+                     *                   "currency": "CLP",
+                     *                   "as_of": "2026-10-01",
+                     *                   "label": "~$90"
+                     *                 }
+                     *               }
+                     *             ],
+                     *             "stretches": [
+                     *               {
+                     *                 "from_ms": 0,
+                     *                 "to_ms": null,
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "held_past_window": false,
+                     *             "held_note": null,
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *           }
+                     *         },
+                     *         "message_costs": {
+                     *           "included_per_month": 1000,
+                     *           "prices": [
+                     *             {
+                     *               "category": "MARKETING",
+                     *               "price": {
+                     *                 "amount": 90,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$90"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "UTILITY",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "SERVICE",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             }
+                     *           ],
+                     *           "numbers": []
+                     *         },
                      *         "paths_state": {
                      *           "main": {
                      *             "status": "active",
@@ -312857,6 +313166,78 @@ export interface operations {
                      *                 "window": "either",
                      *                 "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *               }
+                     *             },
+                     *             "step_cost": {
+                     *               "saludo": {
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ],
+                     *                 "stretches": [
+                     *                   {
+                     *                     "from_ms": 0,
+                     *                     "to_ms": null,
+                     *                     "cases": [
+                     *                       {
+                     *                         "when": "always",
+                     *                         "class": "paid_template",
+                     *                         "charged": "yes",
+                     *                         "price": {
+                     *                           "amount": 90,
+                     *                           "currency": "CLP",
+                     *                           "as_of": "2026-10-01",
+                     *                           "label": "~$90"
+                     *                         }
+                     *                       }
+                     *                     ]
+                     *                   }
+                     *                 ],
+                     *                 "held_past_window": false,
+                     *                 "held_note": null,
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *               }
+                     *             },
+                     *             "message_costs": {
+                     *               "included_per_month": 1000,
+                     *               "prices": [
+                     *                 {
+                     *                   "category": "MARKETING",
+                     *                   "price": {
+                     *                     "amount": 90,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$90"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "UTILITY",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "SERVICE",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 }
+                     *               ],
+                     *               "numbers": []
                      *             },
                      *             "paths_state": {
                      *               "main": {
@@ -314351,6 +314732,78 @@ export interface operations {
                      *             "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *           }
                      *         },
+                     *         "step_cost": {
+                     *           "saludo": {
+                     *             "cases": [
+                     *               {
+                     *                 "when": "always",
+                     *                 "class": "paid_template",
+                     *                 "charged": "yes",
+                     *                 "price": {
+                     *                   "amount": 90,
+                     *                   "currency": "CLP",
+                     *                   "as_of": "2026-10-01",
+                     *                   "label": "~$90"
+                     *                 }
+                     *               }
+                     *             ],
+                     *             "stretches": [
+                     *               {
+                     *                 "from_ms": 0,
+                     *                 "to_ms": null,
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "held_past_window": false,
+                     *             "held_note": null,
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *           }
+                     *         },
+                     *         "message_costs": {
+                     *           "included_per_month": 1000,
+                     *           "prices": [
+                     *             {
+                     *               "category": "MARKETING",
+                     *               "price": {
+                     *                 "amount": 90,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$90"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "UTILITY",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "SERVICE",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             }
+                     *           ],
+                     *           "numbers": []
+                     *         },
                      *         "paths_state": {
                      *           "main": {
                      *             "status": "active",
@@ -314748,6 +315201,78 @@ export interface operations {
                      *                 "window": "either",
                      *                 "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *               }
+                     *             },
+                     *             "step_cost": {
+                     *               "saludo": {
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ],
+                     *                 "stretches": [
+                     *                   {
+                     *                     "from_ms": 0,
+                     *                     "to_ms": null,
+                     *                     "cases": [
+                     *                       {
+                     *                         "when": "always",
+                     *                         "class": "paid_template",
+                     *                         "charged": "yes",
+                     *                         "price": {
+                     *                           "amount": 90,
+                     *                           "currency": "CLP",
+                     *                           "as_of": "2026-10-01",
+                     *                           "label": "~$90"
+                     *                         }
+                     *                       }
+                     *                     ]
+                     *                   }
+                     *                 ],
+                     *                 "held_past_window": false,
+                     *                 "held_note": null,
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *               }
+                     *             },
+                     *             "message_costs": {
+                     *               "included_per_month": 1000,
+                     *               "prices": [
+                     *                 {
+                     *                   "category": "MARKETING",
+                     *                   "price": {
+                     *                     "amount": 90,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$90"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "UTILITY",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "SERVICE",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 }
+                     *               ],
+                     *               "numbers": []
                      *             },
                      *             "paths_state": {
                      *               "main": {
@@ -315132,6 +315657,78 @@ export interface operations {
                      *             "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *           }
                      *         },
+                     *         "step_cost": {
+                     *           "saludo": {
+                     *             "cases": [
+                     *               {
+                     *                 "when": "always",
+                     *                 "class": "paid_template",
+                     *                 "charged": "yes",
+                     *                 "price": {
+                     *                   "amount": 90,
+                     *                   "currency": "CLP",
+                     *                   "as_of": "2026-10-01",
+                     *                   "label": "~$90"
+                     *                 }
+                     *               }
+                     *             ],
+                     *             "stretches": [
+                     *               {
+                     *                 "from_ms": 0,
+                     *                 "to_ms": null,
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "held_past_window": false,
+                     *             "held_note": null,
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *           }
+                     *         },
+                     *         "message_costs": {
+                     *           "included_per_month": 1000,
+                     *           "prices": [
+                     *             {
+                     *               "category": "MARKETING",
+                     *               "price": {
+                     *                 "amount": 90,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$90"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "UTILITY",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "SERVICE",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             }
+                     *           ],
+                     *           "numbers": []
+                     *         },
                      *         "paths_state": {
                      *           "main": {
                      *             "status": "active",
@@ -315529,6 +316126,78 @@ export interface operations {
                      *                 "window": "either",
                      *                 "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *               }
+                     *             },
+                     *             "step_cost": {
+                     *               "saludo": {
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ],
+                     *                 "stretches": [
+                     *                   {
+                     *                     "from_ms": 0,
+                     *                     "to_ms": null,
+                     *                     "cases": [
+                     *                       {
+                     *                         "when": "always",
+                     *                         "class": "paid_template",
+                     *                         "charged": "yes",
+                     *                         "price": {
+                     *                           "amount": 90,
+                     *                           "currency": "CLP",
+                     *                           "as_of": "2026-10-01",
+                     *                           "label": "~$90"
+                     *                         }
+                     *                       }
+                     *                     ]
+                     *                   }
+                     *                 ],
+                     *                 "held_past_window": false,
+                     *                 "held_note": null,
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *               }
+                     *             },
+                     *             "message_costs": {
+                     *               "included_per_month": 1000,
+                     *               "prices": [
+                     *                 {
+                     *                   "category": "MARKETING",
+                     *                   "price": {
+                     *                     "amount": 90,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$90"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "UTILITY",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "SERVICE",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 }
+                     *               ],
+                     *               "numbers": []
                      *             },
                      *             "paths_state": {
                      *               "main": {
@@ -315926,6 +316595,78 @@ export interface operations {
                      *             "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *           }
                      *         },
+                     *         "step_cost": {
+                     *           "saludo": {
+                     *             "cases": [
+                     *               {
+                     *                 "when": "always",
+                     *                 "class": "paid_template",
+                     *                 "charged": "yes",
+                     *                 "price": {
+                     *                   "amount": 90,
+                     *                   "currency": "CLP",
+                     *                   "as_of": "2026-10-01",
+                     *                   "label": "~$90"
+                     *                 }
+                     *               }
+                     *             ],
+                     *             "stretches": [
+                     *               {
+                     *                 "from_ms": 0,
+                     *                 "to_ms": null,
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "held_past_window": false,
+                     *             "held_note": null,
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *           }
+                     *         },
+                     *         "message_costs": {
+                     *           "included_per_month": 1000,
+                     *           "prices": [
+                     *             {
+                     *               "category": "MARKETING",
+                     *               "price": {
+                     *                 "amount": 90,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$90"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "UTILITY",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "SERVICE",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             }
+                     *           ],
+                     *           "numbers": []
+                     *         },
                      *         "paths_state": {
                      *           "main": {
                      *             "status": "active",
@@ -316323,6 +317064,78 @@ export interface operations {
                      *                 "window": "either",
                      *                 "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *               }
+                     *             },
+                     *             "step_cost": {
+                     *               "saludo": {
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ],
+                     *                 "stretches": [
+                     *                   {
+                     *                     "from_ms": 0,
+                     *                     "to_ms": null,
+                     *                     "cases": [
+                     *                       {
+                     *                         "when": "always",
+                     *                         "class": "paid_template",
+                     *                         "charged": "yes",
+                     *                         "price": {
+                     *                           "amount": 90,
+                     *                           "currency": "CLP",
+                     *                           "as_of": "2026-10-01",
+                     *                           "label": "~$90"
+                     *                         }
+                     *                       }
+                     *                     ]
+                     *                   }
+                     *                 ],
+                     *                 "held_past_window": false,
+                     *                 "held_note": null,
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *               }
+                     *             },
+                     *             "message_costs": {
+                     *               "included_per_month": 1000,
+                     *               "prices": [
+                     *                 {
+                     *                   "category": "MARKETING",
+                     *                   "price": {
+                     *                     "amount": 90,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$90"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "UTILITY",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "SERVICE",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 }
+                     *               ],
+                     *               "numbers": []
                      *             },
                      *             "paths_state": {
                      *               "main": {
@@ -316723,6 +317536,78 @@ export interface operations {
                      *             "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *           }
                      *         },
+                     *         "step_cost": {
+                     *           "saludo": {
+                     *             "cases": [
+                     *               {
+                     *                 "when": "always",
+                     *                 "class": "paid_template",
+                     *                 "charged": "yes",
+                     *                 "price": {
+                     *                   "amount": 90,
+                     *                   "currency": "CLP",
+                     *                   "as_of": "2026-10-01",
+                     *                   "label": "~$90"
+                     *                 }
+                     *               }
+                     *             ],
+                     *             "stretches": [
+                     *               {
+                     *                 "from_ms": 0,
+                     *                 "to_ms": null,
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "held_past_window": false,
+                     *             "held_note": null,
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *           }
+                     *         },
+                     *         "message_costs": {
+                     *           "included_per_month": 1000,
+                     *           "prices": [
+                     *             {
+                     *               "category": "MARKETING",
+                     *               "price": {
+                     *                 "amount": 90,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$90"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "UTILITY",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "SERVICE",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             }
+                     *           ],
+                     *           "numbers": []
+                     *         },
                      *         "paths_state": {
                      *           "main": {
                      *             "status": "active",
@@ -317120,6 +318005,78 @@ export interface operations {
                      *                 "window": "either",
                      *                 "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *               }
+                     *             },
+                     *             "step_cost": {
+                     *               "saludo": {
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ],
+                     *                 "stretches": [
+                     *                   {
+                     *                     "from_ms": 0,
+                     *                     "to_ms": null,
+                     *                     "cases": [
+                     *                       {
+                     *                         "when": "always",
+                     *                         "class": "paid_template",
+                     *                         "charged": "yes",
+                     *                         "price": {
+                     *                           "amount": 90,
+                     *                           "currency": "CLP",
+                     *                           "as_of": "2026-10-01",
+                     *                           "label": "~$90"
+                     *                         }
+                     *                       }
+                     *                     ]
+                     *                   }
+                     *                 ],
+                     *                 "held_past_window": false,
+                     *                 "held_note": null,
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *               }
+                     *             },
+                     *             "message_costs": {
+                     *               "included_per_month": 1000,
+                     *               "prices": [
+                     *                 {
+                     *                   "category": "MARKETING",
+                     *                   "price": {
+                     *                     "amount": 90,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$90"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "UTILITY",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 },
+                     *                 {
+                     *                   "category": "SERVICE",
+                     *                   "price": {
+                     *                     "amount": 20,
+                     *                     "currency": "CLP",
+                     *                     "as_of": "2026-10-01",
+                     *                     "label": "~$20"
+                     *                   }
+                     *                 }
+                     *               ],
+                     *               "numbers": []
                      *             },
                      *             "paths_state": {
                      *               "main": {
@@ -317533,6 +318490,8 @@ export interface operations {
                      *             "horizon_days": 7,
                      *             "paid_templates": 13,
                      *             "free_messages": 2,
+                     *             "ad_window_messages": 1,
+                     *             "in_window_messages": 0,
                      *             "unit_price": {
                      *               "amount": 0.0889,
                      *               "currency": "USD",
@@ -317544,7 +318503,18 @@ export interface operations {
                      *               "amount": 1105,
                      *               "currency": "CLP"
                      *             },
-                     *             "sentence": "Costo en 7 días si nadie responde: hasta 13 plantillas de WhatsApp, cerca de $1.105. Las cobra Meta, unos $85 cada una. Los mensajes dentro de las 24 horas, por Instagram o por correo no tienen costo."
+                     *             "sentence": "Costo en 7 días si nadie responde: hasta 13 plantillas de WhatsApp, cerca de $1.105. Las cobra Meta, unos $85 cada una. Los mensajes por Instagram o por correo y a quien llegó por un anuncio de WhatsApp no tienen costo.",
+                     *             "per_person": {
+                     *               "paid_templates": 2,
+                     *               "free_messages": 0,
+                     *               "ad_window_messages": 0,
+                     *               "in_window_messages": 0,
+                     *               "estimate": {
+                     *                 "amount": 170,
+                     *                 "currency": "CLP"
+                     *               },
+                     *               "sentence": "Costo por persona en 7 días si no responde: hasta 2 plantillas de WhatsApp, cerca de $170. Las cobra Meta, unos $85 cada una."
+                     *             }
                      *           },
                      *           "left_out": [
                      *             {
@@ -318329,6 +319299,78 @@ export interface operations {
                      *             "window": "either",
                      *             "sentence": "No se sabe si el cliente escribió en las últimas 24 horas."
                      *           }
+                     *         },
+                     *         "step_cost": {
+                     *           "saludo": {
+                     *             "cases": [
+                     *               {
+                     *                 "when": "always",
+                     *                 "class": "paid_template",
+                     *                 "charged": "yes",
+                     *                 "price": {
+                     *                   "amount": 90,
+                     *                   "currency": "CLP",
+                     *                   "as_of": "2026-10-01",
+                     *                   "label": "~$90"
+                     *                 }
+                     *               }
+                     *             ],
+                     *             "stretches": [
+                     *               {
+                     *                 "from_ms": 0,
+                     *                 "to_ms": null,
+                     *                 "cases": [
+                     *                   {
+                     *                     "when": "always",
+                     *                     "class": "paid_template",
+                     *                     "charged": "yes",
+                     *                     "price": {
+                     *                       "amount": 90,
+                     *                       "currency": "CLP",
+                     *                       "as_of": "2026-10-01",
+                     *                       "label": "~$90"
+                     *                     }
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "held_past_window": false,
+                     *             "held_note": null,
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *           }
+                     *         },
+                     *         "message_costs": {
+                     *           "included_per_month": 1000,
+                     *           "prices": [
+                     *             {
+                     *               "category": "MARKETING",
+                     *               "price": {
+                     *                 "amount": 90,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$90"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "UTILITY",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             },
+                     *             {
+                     *               "category": "SERVICE",
+                     *               "price": {
+                     *                 "amount": 20,
+                     *                 "currency": "CLP",
+                     *                 "as_of": "2026-10-01",
+                     *                 "label": "~$20"
+                     *               }
+                     *             }
+                     *           ],
+                     *           "numbers": []
                      *         },
                      *         "paths_state": {
                      *           "main": {
