@@ -42678,7 +42678,7 @@ export interface paths {
         };
         /**
          * A car's visit hours, its owner and where it is shown
-         * @description For a car that stays with its owner (an active virtual consignment, or «No es de la automotora» + «con su dueño»: `with_owner`), the hours its owner allows visits (`rules`, `summary`), the notice the agenda applies (`effective_notice_minutes` = the longer of the dealership notice and the car's while it is with its owner), `visit_place` (`branch` | `owner`), the `owner` (from the active contract, else the one set on the car), the responsible member and how many OTHER cars of the same owner are with him (`other_owner_cars`, for «copiar»). `future_visits_count` is every active visit of ANY type from now on for this car (any car, with its owner or not): exactly what marking it sold (or deactivating / deleting it) cancels, with their owner notices — the number the «Marcar como vendido» confirm shows. `rules` is null when none were saved; they are kept while the car is on the lot and apply again when it goes back to its owner.
+         * @description For a car that stays with its owner (an active virtual consignment, or «No es de la automotora» + «con su dueño»: `with_owner`), the hours its owner allows visits (`rules`, `summary`), the notice the agenda applies (`effective_notice_minutes` = the longer of the dealership notice, the car's while it is with its owner, and the workspace's «Autos sin sucursal: aviso mínimo» for a car with no sucursal), `visit_place` (`branch` | `owner`), the `owner` (from the active contract, else the one set on the car), the responsible member and how many OTHER cars of the same owner are with him (`other_owner_cars`, for «copiar»). `future_visits_count` is every active visit of ANY type from now on for this car (any car, with its owner or not): exactly what marking it sold (or deactivating / deleting it) cancels, with their owner notices — the number the «Marcar como vendido» confirm shows. `rules` is null when none were saved; they are kept while the car is on the lot and apply again when it goes back to its owner.
          */
         get: operations["vehicle_visit_availability_list"];
         /**
@@ -329576,6 +329576,11 @@ export interface operations {
                              * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
+                            /**
+                             * @description With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior».
+                             * @enum {boolean}
+                             */
+                            earlier_release?: true;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -329908,6 +329913,11 @@ export interface operations {
                              * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
+                            /**
+                             * @description With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior».
+                             * @enum {boolean}
+                             */
+                            earlier_release?: true;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -331435,6 +331445,11 @@ export interface operations {
                              * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
+                            /**
+                             * @description With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior».
+                             * @enum {boolean}
+                             */
+                            earlier_release?: true;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -332983,6 +332998,11 @@ export interface operations {
                              * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
+                            /**
+                             * @description With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior».
+                             * @enum {boolean}
+                             */
+                            earlier_release?: true;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -334635,6 +334655,11 @@ export interface operations {
                              * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
+                            /**
+                             * @description With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior».
+                             * @enum {boolean}
+                             */
+                            earlier_release?: true;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -337462,6 +337487,11 @@ export interface operations {
                              * @description When the computation of `data` started (every answer whose time is known; a kept answer keeps its own). Its age is now − `computed_at`. With `stale`, show it («datos de hace X»).
                              */
                             computed_at?: string;
+                            /**
+                             * @description With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior».
+                             * @enum {boolean}
+                             */
+                            earlier_release?: true;
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
