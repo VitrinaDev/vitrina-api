@@ -59387,6 +59387,19 @@
                 "runs": {
                   "type": "integer",
                   "description": "Runs this camino started in the period."
+                },
+                "block": {
+                  "type": "string",
+                  "description": "The Audience block it belongs to (a key of `blocks`); absent = outside blocks."
+                },
+                "moment": {
+                  "type": "string",
+                  "enum": [
+                    "chat",
+                    "stalled",
+                    "never_replied",
+                    "lost"
+                  ]
                 }
               },
               "required": [
@@ -59402,6 +59415,57 @@
               ]
             },
             "description": "Per camino, tab order, on a whole-automation answer (each camino’s tab figures); empty with `?path=`."
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "sent": {
+                  "type": "integer"
+                },
+                "replied": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "reply_rate": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "people_now": {
+                  "type": "integer"
+                },
+                "waiting_approval": {
+                  "type": "integer"
+                },
+                "runs": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "sent",
+                "replied",
+                "reply_rate",
+                "people_now",
+                "waiting_approval",
+                "runs"
+              ]
+            },
+            "description": "Per Audience block («Si no responde»), in order, its caminos’ figures added up; empty for an automation without blocks and with `?path=`. Only with `X-Workflow-Schema: 3`."
           },
           "steps": {
             "type": "array",
@@ -79153,6 +79217,19 @@
                     },
                     "active_runs": {
                       "type": "integer"
+                    },
+                    "block": {
+                      "type": "string",
+                      "description": "The Audience block it belongs to (a key of `blocks`); absent = outside blocks."
+                    },
+                    "moment": {
+                      "type": "string",
+                      "enum": [
+                        "chat",
+                        "stalled",
+                        "never_replied",
+                        "lost"
+                      ]
                     }
                   },
                   "required": [
@@ -79165,6 +79242,33 @@
                   ]
                 },
                 "description": "Each camino of what runs (the published version, else the draft), tab order: one for an automation without caminos."
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "runs_30d": {
+                      "type": "integer"
+                    },
+                    "active_runs": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "runs_30d",
+                    "active_runs"
+                  ]
+                },
+                "description": "Each Audience block («Si no responde»), in order: its caminos’ counts added up. Empty for an automation without blocks. Only with `X-Workflow-Schema: 3`."
               }
             },
             "required": [
@@ -79880,6 +79984,19 @@
                         }
                       },
                       "additionalProperties": false
+                    },
+                    "block": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,17}$"
+                    },
+                    "moment": {
+                      "type": "string",
+                      "enum": [
+                        "chat",
+                        "stalled",
+                        "never_replied",
+                        "lost"
+                      ]
                     }
                   },
                   "required": [
@@ -79892,6 +80009,74 @@
                 },
                 "minItems": 1,
                 "maxItems": 8
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,17}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "audience": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "all"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "saved"
+                              ]
+                            },
+                            "audience_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "audience_id"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "continue_on_whatsapp": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "name",
+                    "audience"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 8,
+                "description": "«Si no responde» only: its Audience blocks, in order. Each path of a block names it in `block` and says which moment of the follow-up it is in `moment` (one path per moment). A «Si no responde» saved without `blocks` reads as one block «Todos» (`todos`, `audience: {kind: 'all'}`). For now a save accepts only that block, unchanged: a renamed or extra one is refused (422 `blocks_locked`), and so is a saved audience (422 `block_audience_unavailable`)."
               },
               "nodes": {
                 "type": "array",
@@ -81097,6 +81282,19 @@
                     }
                   },
                   "additionalProperties": false
+                },
+                "block": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,17}$"
+                },
+                "moment": {
+                  "type": "string",
+                  "enum": [
+                    "chat",
+                    "stalled",
+                    "never_replied",
+                    "lost"
+                  ]
                 }
               },
               "required": [
@@ -81109,6 +81307,74 @@
             },
             "minItems": 1,
             "maxItems": 8
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,17}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "audience": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "all"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "saved"
+                          ]
+                        },
+                        "audience_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "audience_id"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "continue_on_whatsapp": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "audience"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 8,
+            "description": "«Si no responde» only: its Audience blocks, in order. Each path of a block names it in `block` and says which moment of the follow-up it is in `moment` (one path per moment). A «Si no responde» saved without `blocks` reads as one block «Todos» (`todos`, `audience: {kind: 'all'}`). For now a save accepts only that block, unchanged: a renamed or extra one is refused (422 `blocks_locked`), and so is a saved audience (422 `block_audience_unavailable`)."
           },
           "nodes": {
             "type": "array",
@@ -410486,6 +410752,7 @@
                         "runs": 31
                       }
                     ],
+                    "blocks": [],
                     "has_activity": true,
                     "totals": {
                       "figures": [
@@ -480468,7 +480735,8 @@
                           "runs_30d": 0,
                           "active_runs": 0
                         }
-                      ]
+                      ],
+                      "blocks": []
                     },
                     "attention": [],
                     "needs_attention": null,
@@ -480716,7 +480984,8 @@
                             "runs_30d": 42,
                             "active_runs": 5
                           }
-                        ]
+                        ],
+                        "blocks": []
                       },
                       "attention": [],
                       "needs_attention": null,
@@ -480812,7 +481081,8 @@
                             "runs_30d": 0,
                             "active_runs": 0
                           }
-                        ]
+                        ],
+                        "blocks": []
                       },
                       "attention": [],
                       "needs_attention": null,
@@ -481156,7 +481426,8 @@
                           "runs_30d": 0,
                           "active_runs": 0
                         }
-                      ]
+                      ],
+                      "blocks": []
                     },
                     "attention": [],
                     "needs_attention": null,
@@ -481372,7 +481643,8 @@
                           "runs_30d": 42,
                           "active_runs": 5
                         }
-                      ]
+                      ],
+                      "blocks": []
                     },
                     "attention": [],
                     "needs_attention": null,
@@ -481707,7 +481979,8 @@
                           "runs_30d": 42,
                           "active_runs": 5
                         }
-                      ]
+                      ],
+                      "blocks": []
                     },
                     "attention": [],
                     "needs_attention": null,
@@ -481921,7 +482194,8 @@
                           "runs_30d": 0,
                           "active_runs": 0
                         }
-                      ]
+                      ],
+                      "blocks": []
                     },
                     "attention": [],
                     "needs_attention": null,
@@ -484760,7 +485034,8 @@
                           "runs_30d": 0,
                           "active_runs": 0
                         }
-                      ]
+                      ],
+                      "blocks": []
                     },
                     "attention": [],
                     "needs_attention": null,
@@ -485002,7 +485277,8 @@
                           "runs_30d": 42,
                           "active_runs": 5
                         }
-                      ]
+                      ],
+                      "blocks": []
                     },
                     "attention": [],
                     "needs_attention": null,
@@ -485277,7 +485553,8 @@
                           "runs_30d": 42,
                           "active_runs": 5
                         }
-                      ]
+                      ],
+                      "blocks": []
                     },
                     "attention": [],
                     "needs_attention": null,

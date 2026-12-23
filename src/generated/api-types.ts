@@ -60172,6 +60172,21 @@ export interface components {
                 waiting_approval: number;
                 /** @description Runs this camino started in the period. */
                 runs: number;
+                /** @description The Audience block it belongs to (a key of `blocks`); absent = outside blocks. */
+                block?: string;
+                /** @enum {string} */
+                moment?: "chat" | "stalled" | "never_replied" | "lost";
+            }[];
+            /** @description Per Audience block («Si no responde»), in order, its caminos’ figures added up; empty for an automation without blocks and with `?path=`. Only with `X-Workflow-Schema: 3`. */
+            blocks?: {
+                key: string;
+                name: string;
+                sent: number;
+                replied: number | null;
+                reply_rate: number | null;
+                people_now: number;
+                waiting_approval: number;
+                runs: number;
             }[];
             steps: components["schemas"]["WorkflowInsightsStep"][];
             attention: components["schemas"]["WorkflowAttentionItem"][];
@@ -65166,6 +65181,17 @@ export interface components {
                     engine: "flujos" | "legacy";
                     runs_30d: number;
                     active_runs: number;
+                    /** @description The Audience block it belongs to (a key of `blocks`); absent = outside blocks. */
+                    block?: string;
+                    /** @enum {string} */
+                    moment?: "chat" | "stalled" | "never_replied" | "lost";
+                }[];
+                /** @description Each Audience block («Si no responde»), in order: its caminos’ counts added up. Empty for an automation without blocks. Only with `X-Workflow-Schema: 3`. */
+                blocks?: {
+                    key: string;
+                    name: string;
+                    runs_30d: number;
+                    active_runs: number;
                 }[];
             };
             /** @description S71: the automation’s OWN problems (an automatic stop; its failed runs nobody has dealt with, as ONE `past` item «2 ejecuciones fallaron» with `count`, `since` and «Ver»), standing first. Render each with its `label` (+ `detail`), and «Entendido» only when `dismissible`. Empty = nothing to show. */
@@ -65327,6 +65353,24 @@ export interface components {
                         new_per_day?: number;
                     };
                 };
+                block?: string;
+                /** @enum {string} */
+                moment?: "chat" | "stalled" | "never_replied" | "lost";
+            }[];
+            /** @description «Si no responde» only: its Audience blocks, in order. Each path of a block names it in `block` and says which moment of the follow-up it is in `moment` (one path per moment). A «Si no responde» saved without `blocks` reads as one block «Todos» (`todos`, `audience: {kind: 'all'}`). For now a save accepts only that block, unchanged: a renamed or extra one is refused (422 `blocks_locked`), and so is a saved audience (422 `block_audience_unavailable`). */
+            blocks?: {
+                key: string;
+                name: string;
+                audience: {
+                    /** @enum {string} */
+                    kind: "all";
+                } | {
+                    /** @enum {string} */
+                    kind: "saved";
+                    /** Format: uuid */
+                    audience_id: string;
+                };
+                continue_on_whatsapp?: boolean;
             }[];
             nodes: {
                 id: string;
@@ -65595,6 +65639,24 @@ export interface components {
                         new_per_day?: number;
                     };
                 };
+                block?: string;
+                /** @enum {string} */
+                moment?: "chat" | "stalled" | "never_replied" | "lost";
+            }[];
+            /** @description «Si no responde» only: its Audience blocks, in order. Each path of a block names it in `block` and says which moment of the follow-up it is in `moment` (one path per moment). A «Si no responde» saved without `blocks` reads as one block «Todos» (`todos`, `audience: {kind: 'all'}`). For now a save accepts only that block, unchanged: a renamed or extra one is refused (422 `blocks_locked`), and so is a saved audience (422 `block_audience_unavailable`). */
+            blocks?: {
+                key: string;
+                name: string;
+                audience: {
+                    /** @enum {string} */
+                    kind: "all";
+                } | {
+                    /** @enum {string} */
+                    kind: "saved";
+                    /** Format: uuid */
+                    audience_id: string;
+                };
+                continue_on_whatsapp?: boolean;
             }[];
             nodes: {
                 id: string;
@@ -259313,6 +259375,7 @@ export interface operations {
                      *             "runs": 31
                      *           }
                      *         ],
+                     *         "blocks": [],
                      *         "has_activity": true,
                      *         "totals": {
                      *           "figures": [
@@ -309738,7 +309801,8 @@ export interface operations {
                      *               "runs_30d": 0,
                      *               "active_runs": 0
                      *             }
-                     *           ]
+                     *           ],
+                     *           "blocks": []
                      *         },
                      *         "attention": [],
                      *         "needs_attention": null,
@@ -309912,7 +309976,8 @@ export interface operations {
                      *                 "runs_30d": 42,
                      *                 "active_runs": 5
                      *               }
-                     *             ]
+                     *             ],
+                     *             "blocks": []
                      *           },
                      *           "attention": [],
                      *           "needs_attention": null,
@@ -310008,7 +310073,8 @@ export interface operations {
                      *                 "runs_30d": 0,
                      *                 "active_runs": 0
                      *               }
-                     *             ]
+                     *             ],
+                     *             "blocks": []
                      *           },
                      *           "attention": [],
                      *           "needs_attention": null,
@@ -310312,7 +310378,8 @@ export interface operations {
                      *               "runs_30d": 0,
                      *               "active_runs": 0
                      *             }
-                     *           ]
+                     *           ],
+                     *           "blocks": []
                      *         },
                      *         "attention": [],
                      *         "needs_attention": null,
@@ -310482,7 +310549,8 @@ export interface operations {
                      *               "runs_30d": 42,
                      *               "active_runs": 5
                      *             }
-                     *           ]
+                     *           ],
+                     *           "blocks": []
                      *         },
                      *         "attention": [],
                      *         "needs_attention": null,
@@ -310742,7 +310810,8 @@ export interface operations {
                      *               "runs_30d": 42,
                      *               "active_runs": 5
                      *             }
-                     *           ]
+                     *           ],
+                     *           "blocks": []
                      *         },
                      *         "attention": [],
                      *         "needs_attention": null,
@@ -310915,7 +310984,8 @@ export interface operations {
                      *               "runs_30d": 0,
                      *               "active_runs": 0
                      *             }
-                     *           ]
+                     *           ],
+                     *           "blocks": []
                      *         },
                      *         "attention": [],
                      *         "needs_attention": null,
@@ -313402,7 +313472,8 @@ export interface operations {
                      *               "runs_30d": 0,
                      *               "active_runs": 0
                      *             }
-                     *           ]
+                     *           ],
+                     *           "blocks": []
                      *         },
                      *         "attention": [],
                      *         "needs_attention": null,
@@ -313604,7 +313675,8 @@ export interface operations {
                      *               "runs_30d": 42,
                      *               "active_runs": 5
                      *             }
-                     *           ]
+                     *           ],
+                     *           "blocks": []
                      *         },
                      *         "attention": [],
                      *         "needs_attention": null,
@@ -313827,7 +313899,8 @@ export interface operations {
                      *               "runs_30d": 42,
                      *               "active_runs": 5
                      *             }
-                     *           ]
+                     *           ],
+                     *           "blocks": []
                      *         },
                      *         "attention": [],
                      *         "needs_attention": null,
