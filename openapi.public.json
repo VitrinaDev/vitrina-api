@@ -507681,6 +507681,20 @@
                           ],
                           "description": "With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior»."
                         },
+                        "partial": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—»."
+                        },
+                        "missing_parts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`."
+                        },
                         "period": {
                           "type": "object",
                           "properties": {
@@ -508254,6 +508268,20 @@
                             true
                           ],
                           "description": "With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior»."
+                        },
+                        "partial": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—»."
+                        },
+                        "missing_parts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`."
                         },
                         "period": {
                           "type": "object",
@@ -510912,6 +510940,20 @@
                           ],
                           "description": "With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior»."
                         },
+                        "partial": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—»."
+                        },
+                        "missing_parts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`."
+                        },
                         "period": {
                           "type": "object",
                           "properties": {
@@ -513154,6 +513196,20 @@
                             true
                           ],
                           "description": "With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior»."
+                        },
+                        "partial": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—»."
+                        },
+                        "missing_parts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`."
                         },
                         "period": {
                           "type": "object",
@@ -516473,6 +516529,20 @@
                             true
                           ],
                           "description": "With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior»."
+                        },
+                        "partial": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—»."
+                        },
+                        "missing_parts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`."
                         },
                         "period": {
                           "type": "object",
@@ -521229,6 +521299,20 @@
                             true
                           ],
                           "description": "With `stale`: `data` was computed by the PREVIOUS release (the answer did not finish in time just after a deploy). Show, beside its age, «calculado con la versión anterior»."
+                        },
+                        "partial": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—»."
+                        },
+                        "missing_parts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`."
                         },
                         "period": {
                           "type": "object",

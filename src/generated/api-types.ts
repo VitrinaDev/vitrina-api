@@ -330645,6 +330645,13 @@ export interface operations {
                              * @enum {boolean}
                              */
                             earlier_release?: true;
+                            /**
+                             * @description With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—».
+                             * @enum {boolean}
+                             */
+                            partial?: true;
+                            /** @description With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`. */
+                            missing_parts?: string[];
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -330982,6 +330989,13 @@ export interface operations {
                              * @enum {boolean}
                              */
                             earlier_release?: true;
+                            /**
+                             * @description With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—».
+                             * @enum {boolean}
+                             */
+                            partial?: true;
+                            /** @description With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`. */
+                            missing_parts?: string[];
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -332514,6 +332528,13 @@ export interface operations {
                              * @enum {boolean}
                              */
                             earlier_release?: true;
+                            /**
+                             * @description With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—».
+                             * @enum {boolean}
+                             */
+                            partial?: true;
+                            /** @description With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`. */
+                            missing_parts?: string[];
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -334067,6 +334088,13 @@ export interface operations {
                              * @enum {boolean}
                              */
                             earlier_release?: true;
+                            /**
+                             * @description With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—».
+                             * @enum {boolean}
+                             */
+                            partial?: true;
+                            /** @description With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`. */
+                            missing_parts?: string[];
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -335724,6 +335752,13 @@ export interface operations {
                              * @enum {boolean}
                              */
                             earlier_release?: true;
+                            /**
+                             * @description With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—».
+                             * @enum {boolean}
+                             */
+                            partial?: true;
+                            /** @description With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`. */
+                            missing_parts?: string[];
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
@@ -338556,6 +338591,13 @@ export interface operations {
                              * @enum {boolean}
                              */
                             earlier_release?: true;
+                            /**
+                             * @description With `stale`: `data` is the read's last PARTIAL answer (no whole one was kept). Every figure fed by a part in `missing_parts` is `null` (unknown: that part could not be read), and so is every total over it: never `0`, never a sum of the parts that were read. Show those figures as «—».
+                             * @enum {boolean}
+                             */
+                            partial?: true;
+                            /** @description With `partial`: the parts `data` is missing, sorted: its cut parts (also in `read_gaps`, and in `blocks` as `failed`) and the marker parts it carries (in `blocks`, e.g. the engine credit read `stale`). Example: `campaign_people`. */
+                            missing_parts?: string[];
                             /** @description With `periodo`: the window the server resolved it to, on the workspace's clock (`tz`). Print these days. */
                             period?: {
                                 preset: string;
