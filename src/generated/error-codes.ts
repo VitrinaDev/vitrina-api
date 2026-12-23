@@ -319,6 +319,7 @@ export type ErrorCode =
   | 'annual_not_self_serve'
   | 'interval_not_available'
   | 'ANNUAL_NOT_AVAILABLE'
+  | 'TRIAL_NOT_AVAILABLE'
   | 'ANNUAL_PURCHASE_PENDING'
   | 'AGENT_EVALS_NOT_ENABLED'
   | 'AGENT_EVALS_PRICE_CHANGED'
@@ -708,6 +709,7 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'annual_not_self_serve',
   'interval_not_available',
   'ANNUAL_NOT_AVAILABLE',
+  'TRIAL_NOT_AVAILABLE',
   'ANNUAL_PURCHASE_PENDING',
   'AGENT_EVALS_NOT_ENABLED',
   'AGENT_EVALS_PRICE_CHANGED',

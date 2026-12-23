@@ -2429,6 +2429,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entitlements/{feature}/trial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the free trial of an add-on (Vitrina Finanzas, 14 days)
+         * @description Founder 2026-12-16: starts the free trial of `feature` (today only `finanzas`, `catalog[].trialDays` days, America/Santiago calendar days with today as day 1). No payment method is needed. The add-on works fully while it runs, extra banks included and free. ONCE per workspace: 409 `TRIAL_NOT_AVAILABLE` with `details.reason` `already_used`, `already_held` (the workspace holds or held the add-on), `sandbox` (a demonstration workspace already has every add-on free), `not_offered` or `no_trial`. Three days before the end the owners and admins get a bell and the billing recipients an e-mail. Day 15 (`bills_from`): with a payment method on file (or a workspace already invoiced) it continues paid at the catalog price; without one it pauses: data kept, Finanzas locked, and `POST /entitlements/finanzas/activate` reopens it once a payment method exists. Answers the trial (`trials[feature]` of `GET /entitlements`). Requires `billing:write`; when an admin (not an owner) starts it, each owner is e-mailed.
+         *
+         *     **Connected apps:** refused with `403 CONNECTED_APP_EXCLUDED_OPERATION` and absent from the MCP catalogue, whatever write pack was granted — the «Agentes de IA» pack promises not to include this act. An API key or a personal token of the workspace holding the scope reaches it as usual.
+         */
+        post: operations["entitlement_trial_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entitlements/landing/activate": {
         parameters: {
             query?: never;
@@ -45070,7 +45092,7 @@ export interface components {
                  * @description The contract: a stable machine code naming the refusal (ADR 0174 §7). Branch on it, never on `message`.
                  * @enum {string}
                  */
-                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "SETTINGS_SAVE_BUSY" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
+                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "SETTINGS_SAVE_BUSY" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "TRIAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
                 /** @description For a human developer; may change without notice. */
                 message: string;
                 details?: unknown;
@@ -46240,6 +46262,8 @@ export interface components {
                 /** @enum {string|null} */
                 included_reason: "complimentary" | "contract" | "not_billed" | "partner" | "waiver" | null;
                 waiver_until: string | null;
+                /** @description The waiver is a running free trial of the add-on (Vitrina Finanzas, 14 days): the line is $0 until `waiver_until`. */
+                trial?: boolean;
             }[];
             /**
              * @description Where `lines`/`totals` come from. `estimate`: the open month priced at today's UF, or a closed `complimentary` month priced on the rate card at its close day's UF (reference only). `invoice`: the issued cobro, exactly as frozen at the close (never recomputed); a cobro issued by hand for the month reads the same, with its totals. `external`: the month was invoiced by hand outside the system and its amount is not on this month (no cobro on record, or it was billed on a cobro listed on another month — then `invoice` names that cobro). `none`: nothing was billed or prices are hidden — usage only.
@@ -98478,16 +98502,16 @@ export interface operations {
                      *           {
                      *             "key": "finanzas",
                      *             "access": "entitlement",
-                     *             "flatUfMonth": 1.5,
+                     *             "flatUfMonth": 1,
                      *             "includedBanks": 1,
-                     *             "extraBankUfMonth": 0.45,
+                     *             "extraBankUfMonth": 0.35,
                      *             "annual": {
-                     *               "ufGrossYear": 18,
+                     *               "ufGrossYear": 12,
                      *               "discountPct": 20,
-                     *               "ufDiscount": 3.6,
-                     *               "ufYear": 14.4,
-                     *               "ufMonthEquivalent": 1.2,
-                     *               "clpYearEstimate": 566640,
+                     *               "ufDiscount": 2.4,
+                     *               "ufYear": 9.6,
+                     *               "ufMonthEquivalent": 0.8,
+                     *               "clpYearEstimate": 377760,
                      *               "termStart": "2026-11-19",
                      *               "termEnd": "2027-11-18",
                      *               "purchaseInvoiceId": null,
@@ -98573,7 +98597,7 @@ export interface operations {
                                 billedUnit?: string;
                                 /** @description Finanzas: banks the plan includes at no extra charge (1). */
                                 includedBanks?: number;
-                                /** @description Finanzas: UF per connected bank beyond the included ones, per month, billed monthly in arrears even on an annual plan (0.45). */
+                                /** @description Finanzas: UF per connected bank beyond the included ones, per month, billed monthly in arrears even on an annual plan (0.35). */
                                 extraBankUfMonth?: number | null;
                                 /** @description Finanzas: the base paid 12 months in advance at 20 % off. Buy it with `POST /entitlements/{feature}/activate` (`finanzas`) and `{ "billing_interval": "annual" }`. */
                                 annual?: {
@@ -98678,6 +98702,20 @@ export interface operations {
                                 term_start?: string | null;
                                 /** @description End (exclusive, ISO) of the current (or last) paid annual term. A cancelled annual add-on stays active until here, then lapses. */
                                 term_end?: string | null;
+                                /** @description When this add-on started as a free trial (ISO); `null` = it never was one. See `trials` on `GET /entitlements`. */
+                                trial_started_at?: string | null;
+                                /** @description Last free day of the trial (`YYYY-MM-DD`, America/Santiago); it bills or pauses from 00:00 Santiago of the next day. */
+                                trial_ends_on?: string | null;
+                                /**
+                                 * @description Who started the trial: `self_serve` (an owner or admin in the app) or `admin` (Vitrina, from the back office). `null` without a trial.
+                                 * @enum {string|null}
+                                 */
+                                trial_source?: "self_serve" | "admin" | null;
+                                /**
+                                 * @description How the trial ended: `converted` (continues paid), `paused` (no payment method; data kept, activating reopens it) or `canceled`. `null` while it runs or without a trial.
+                                 * @enum {string|null}
+                                 */
+                                trial_outcome?: "converted" | "paused" | "canceled" | null;
                                 created_at: string;
                                 updated_at: string;
                                 /** @description Who invoices this add-on. `vitrina` (default) = Vitrina bills it at the catalog price. Any other value names the partner whose plan covers it; Vitrina charges nothing, so show the add-on as included and never render the partner value or the catalog price. */
@@ -98729,6 +98767,35 @@ export interface operations {
                                      * @enum {string|null}
                                      */
                                     reason: "sandbox" | "vertical" | null;
+                                };
+                            };
+                            /** @description The free trial of every add-on that has one (today `finanzas`), keyed by feature. */
+                            trials?: {
+                                [key: string]: {
+                                    feature: string;
+                                    /** @description Trial length in days (14). */
+                                    days: number;
+                                    /**
+                                     * @description `available`: the workspace can start it (`POST /entitlements/{feature}/trial`, needs `billing:write`). `active`: running. `converted`: ended and continued paid. `paused`: ended without a payment method, data kept, activating reopens it. `canceled`: the workspace cancelled. `unavailable`: never had one and cannot (`refusal`).
+                                     * @enum {string}
+                                     */
+                                    state: "available" | "active" | "converted" | "paused" | "canceled" | "unavailable";
+                                    /**
+                                     * @description Why a new trial cannot start; `null` when it can.
+                                     * @enum {string|null}
+                                     */
+                                    refusal: "no_trial" | "already_used" | "already_held" | "sandbox" | "not_offered" | null;
+                                    started_at: string | null;
+                                    /** @description Last free day (`YYYY-MM-DD`, America/Santiago). */
+                                    ends_on: string | null;
+                                    /** @description Day 15: the first billed (or paused) day, `YYYY-MM-DD`. */
+                                    bills_from: string | null;
+                                    /** @description Trial days left today included (14 on day 1, 1 on the last); 0 once ended. */
+                                    days_left: number | null;
+                                    /** @enum {string|null} */
+                                    source: "self_serve" | "admin" | null;
+                                    /** @description While active: `true` = day 15 continues paid (a payment method on file, or the workspace is invoiced); `false` = it pauses unless a payment method is added. */
+                                    continues_paid: boolean | null;
                                 };
                             };
                             /** @description Active owners and admins with a display name: who a member without `billing:write` should ask to activate an add-on (admins are left out while the owner keeps billing owner-only). Can be empty. */
@@ -98847,6 +98914,128 @@ export interface operations {
                         data?: unknown;
                         meta?: {
                             [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    entitlement_trial_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                feature: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trial, started */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "feature": "finanzas",
+                     *         "days": 14,
+                     *         "state": "active",
+                     *         "refusal": "already_used",
+                     *         "started_at": "2026-12-17T13:00:00.000Z",
+                     *         "ends_on": "2026-12-30",
+                     *         "bills_from": "2026-12-31",
+                     *         "days_left": 14,
+                     *         "source": "self_serve",
+                     *         "continues_paid": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            feature: string;
+                            /** @description Trial length in days (14). */
+                            days: number;
+                            /**
+                             * @description `available`: the workspace can start it (`POST /entitlements/{feature}/trial`, needs `billing:write`). `active`: running. `converted`: ended and continued paid. `paused`: ended without a payment method, data kept, activating reopens it. `canceled`: the workspace cancelled. `unavailable`: never had one and cannot (`refusal`).
+                             * @enum {string}
+                             */
+                            state: "available" | "active" | "converted" | "paused" | "canceled" | "unavailable";
+                            /**
+                             * @description Why a new trial cannot start; `null` when it can.
+                             * @enum {string|null}
+                             */
+                            refusal: "no_trial" | "already_used" | "already_held" | "sandbox" | "not_offered" | null;
+                            started_at: string | null;
+                            /** @description Last free day (`YYYY-MM-DD`, America/Santiago). */
+                            ends_on: string | null;
+                            /** @description Day 15: the first billed (or paused) day, `YYYY-MM-DD`. */
+                            bills_from: string | null;
+                            /** @description Trial days left today included (14 on day 1, 1 on the last); 0 once ended. */
+                            days_left: number | null;
+                            /** @enum {string|null} */
+                            source: "self_serve" | "admin" | null;
+                            /** @description While active: `true` = day 15 continues paid (a payment method on file, or the workspace is invoiced); `false` = it pauses unless a payment method is added. */
+                            continues_paid: boolean | null;
                         };
                     };
                 };
@@ -166100,7 +166289,7 @@ export interface operations {
                      *           "entitled": true,
                      *           "feature": "bank_feed_fintoc",
                      *           "price_clp_per_bank_month": null,
-                     *           "price_uf_per_bank_month": 0.45,
+                     *           "price_uf_per_bank_month": 0.35,
                      *           "connected_banks": 1
                      *         },
                      *         "bci_api_market": {
@@ -168155,7 +168344,7 @@ export interface operations {
                      *           "entitled": true,
                      *           "feature": "bank_feed_fintoc",
                      *           "price_clp_per_bank_month": null,
-                     *           "price_uf_per_bank_month": 0.45,
+                     *           "price_uf_per_bank_month": 0.35,
                      *           "included_banks": 1,
                      *           "widget_public_key": "pk_test_ejemplo"
                      *         },

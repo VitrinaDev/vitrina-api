@@ -360,6 +360,7 @@
                   "annual_not_self_serve",
                   "interval_not_available",
                   "ANNUAL_NOT_AVAILABLE",
+                  "TRIAL_NOT_AVAILABLE",
                   "ANNUAL_PURCHASE_PENDING",
                   "AGENT_EVALS_NOT_ENABLED",
                   "AGENT_EVALS_PRICE_CHANGED",
@@ -4730,6 +4731,10 @@
                     "string",
                     "null"
                   ]
+                },
+                "trial": {
+                  "type": "boolean",
+                  "description": "The waiver is a running free trial of the add-on (Vitrina Finanzas, 14 days): the line is $0 until `waiver_until`."
                 }
               },
               "required": [
@@ -166460,7 +166465,7 @@
                                   "number",
                                   "null"
                                 ],
-                                "description": "Finanzas: UF per connected bank beyond the included ones, per month, billed monthly in arrears even on an annual plan (0.45)."
+                                "description": "Finanzas: UF per connected bank beyond the included ones, per month, billed monthly in arrears even on an annual plan (0.35)."
                               },
                               "annual": {
                                 "type": "object",
@@ -166803,6 +166808,45 @@
                                 ],
                                 "description": "End (exclusive, ISO) of the current (or last) paid annual term. A cancelled annual add-on stays active until here, then lapses."
                               },
+                              "trial_started_at": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "When this add-on started as a free trial (ISO); `null` = it never was one. See `trials` on `GET /entitlements`."
+                              },
+                              "trial_ends_on": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Last free day of the trial (`YYYY-MM-DD`, America/Santiago); it bills or pauses from 00:00 Santiago of the next day."
+                              },
+                              "trial_source": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "self_serve",
+                                  "admin",
+                                  null
+                                ],
+                                "description": "Who started the trial: `self_serve` (an owner or admin in the app) or `admin` (Vitrina, from the back office). `null` without a trial."
+                              },
+                              "trial_outcome": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "converted",
+                                  "paused",
+                                  "canceled",
+                                  null
+                                ],
+                                "description": "How the trial ended: `converted` (continues paid), `paused` (no payment method; data kept, activating reopens it) or `canceled`. `null` while it runs or without a trial."
+                              },
                               "created_at": {
                                 "type": "string"
                               },
@@ -166976,6 +167020,106 @@
                           },
                           "description": "The offer for every add-on in `catalog`, keyed by its `key`."
                         },
+                        "trials": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string"
+                              },
+                              "days": {
+                                "type": "integer",
+                                "description": "Trial length in days (14)."
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "available",
+                                  "active",
+                                  "converted",
+                                  "paused",
+                                  "canceled",
+                                  "unavailable"
+                                ],
+                                "description": "`available`: the workspace can start it (`POST /entitlements/{feature}/trial`, needs `billing:write`). `active`: running. `converted`: ended and continued paid. `paused`: ended without a payment method, data kept, activating reopens it. `canceled`: the workspace cancelled. `unavailable`: never had one and cannot (`refusal`)."
+                              },
+                              "refusal": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "no_trial",
+                                  "already_used",
+                                  "already_held",
+                                  "sandbox",
+                                  "not_offered",
+                                  null
+                                ],
+                                "description": "Why a new trial cannot start; `null` when it can."
+                              },
+                              "started_at": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "ends_on": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Last free day (`YYYY-MM-DD`, America/Santiago)."
+                              },
+                              "bills_from": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Day 15: the first billed (or paused) day, `YYYY-MM-DD`."
+                              },
+                              "days_left": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "description": "Trial days left today included (14 on day 1, 1 on the last); 0 once ended."
+                              },
+                              "source": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "enum": [
+                                  "self_serve",
+                                  "admin",
+                                  null
+                                ]
+                              },
+                              "continues_paid": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "description": "While active: `true` = day 15 continues paid (a payment method on file, or the workspace is invoiced); `false` = it pauses unless a payment method is added."
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "days",
+                              "state",
+                              "refusal",
+                              "started_at",
+                              "ends_on",
+                              "bills_from",
+                              "days_left",
+                              "source",
+                              "continues_paid"
+                            ]
+                          },
+                          "description": "The free trial of every add-on that has one (today `finanzas`), keyed by feature."
+                        },
                         "activators": {
                           "type": "array",
                           "items": {
@@ -167029,16 +167173,16 @@
                       {
                         "key": "finanzas",
                         "access": "entitlement",
-                        "flatUfMonth": 1.5,
+                        "flatUfMonth": 1,
                         "includedBanks": 1,
-                        "extraBankUfMonth": 0.45,
+                        "extraBankUfMonth": 0.35,
                         "annual": {
-                          "ufGrossYear": 18,
+                          "ufGrossYear": 12,
                           "discountPct": 20,
-                          "ufDiscount": 3.6,
-                          "ufYear": 14.4,
-                          "ufMonthEquivalent": 1.2,
-                          "clpYearEstimate": 566640,
+                          "ufDiscount": 2.4,
+                          "ufYear": 9.6,
+                          "ufMonthEquivalent": 0.8,
+                          "clpYearEstimate": 377760,
                           "termStart": "2026-11-19",
                           "termEnd": "2027-11-18",
                           "purchaseInvoiceId": null,
@@ -167331,6 +167475,240 @@
           }
         },
         "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "billing:write"
+          ]
+        ]
+      }
+    },
+    "/entitlements/{feature}/trial": {
+      "post": {
+        "operationId": "entitlement_trial_create",
+        "summary": "Start the free trial of an add-on (Vitrina Finanzas, 14 days)",
+        "description": "Founder 2026-12-16: starts the free trial of `feature` (today only `finanzas`, `catalog[].trialDays` days, America/Santiago calendar days with today as day 1). No payment method is needed. The add-on works fully while it runs, extra banks included and free. ONCE per workspace: 409 `TRIAL_NOT_AVAILABLE` with `details.reason` `already_used`, `already_held` (the workspace holds or held the add-on), `sandbox` (a demonstration workspace already has every add-on free), `not_offered` or `no_trial`. Three days before the end the owners and admins get a bell and the billing recipients an e-mail. Day 15 (`bills_from`): with a payment method on file (or a workspace already invoiced) it continues paid at the catalog price; without one it pauses: data kept, Finanzas locked, and `POST /entitlements/finanzas/activate` reopens it once a payment method exists. Answers the trial (`trials[feature]` of `GET /entitlements`). Requires `billing:write`; when an admin (not an owner) starts it, each owner is e-mailed.\n\n**Connected apps:** refused with `403 CONNECTED_APP_EXCLUDED_OPERATION` and absent from the MCP catalogue, whatever write pack was granted — the «Agentes de IA» pack promises not to include this act. An API key or a personal token of the workspace holding the scope reaches it as usual.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Entitlements"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "feature",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The trial, started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "feature": {
+                          "type": "string"
+                        },
+                        "days": {
+                          "type": "integer",
+                          "description": "Trial length in days (14)."
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "available",
+                            "active",
+                            "converted",
+                            "paused",
+                            "canceled",
+                            "unavailable"
+                          ],
+                          "description": "`available`: the workspace can start it (`POST /entitlements/{feature}/trial`, needs `billing:write`). `active`: running. `converted`: ended and continued paid. `paused`: ended without a payment method, data kept, activating reopens it. `canceled`: the workspace cancelled. `unavailable`: never had one and cannot (`refusal`)."
+                        },
+                        "refusal": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "no_trial",
+                            "already_used",
+                            "already_held",
+                            "sandbox",
+                            "not_offered",
+                            null
+                          ],
+                          "description": "Why a new trial cannot start; `null` when it can."
+                        },
+                        "started_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ends_on": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Last free day (`YYYY-MM-DD`, America/Santiago)."
+                        },
+                        "bills_from": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Day 15: the first billed (or paused) day, `YYYY-MM-DD`."
+                        },
+                        "days_left": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Trial days left today included (14 on day 1, 1 on the last); 0 once ended."
+                        },
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "enum": [
+                            "self_serve",
+                            "admin",
+                            null
+                          ]
+                        },
+                        "continues_paid": {
+                          "type": [
+                            "boolean",
+                            "null"
+                          ],
+                          "description": "While active: `true` = day 15 continues paid (a payment method on file, or the workspace is invoiced); `false` = it pauses unless a payment method is added."
+                        }
+                      },
+                      "required": [
+                        "feature",
+                        "days",
+                        "state",
+                        "refusal",
+                        "started_at",
+                        "ends_on",
+                        "bills_from",
+                        "days_left",
+                        "source",
+                        "continues_paid"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "feature": "finanzas",
+                    "days": 14,
+                    "state": "active",
+                    "refusal": "already_used",
+                    "started_at": "2026-12-17T13:00:00.000Z",
+                    "ends_on": "2026-12-30",
+                    "bills_from": "2026-12-31",
+                    "days_left": 14,
+                    "source": "self_serve",
+                    "continues_paid": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-connector-excluded": true,
+        "x-vitrina-connected-app": "excluded",
         "x-required-scopes": [
           [
             "billing:write"
@@ -269605,7 +269983,7 @@
                       "entitled": true,
                       "feature": "bank_feed_fintoc",
                       "price_clp_per_bank_month": null,
-                      "price_uf_per_bank_month": 0.45,
+                      "price_uf_per_bank_month": 0.35,
                       "connected_banks": 1
                     },
                     "bci_api_market": {
@@ -272406,7 +272784,7 @@
                       "entitled": true,
                       "feature": "bank_feed_fintoc",
                       "price_clp_per_bank_month": null,
-                      "price_uf_per_bank_month": 0.45,
+                      "price_uf_per_bank_month": 0.35,
                       "included_banks": 1,
                       "widget_public_key": "pk_test_ejemplo"
                     },
