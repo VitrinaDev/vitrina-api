@@ -1835,6 +1835,8 @@ export interface paths {
         /**
          * Add a user to the tenant with a role
          * @description Grants an EXISTING Supabase user (`user_id`) a seat directly, with no invitation step — the caller already knows who they are onboarding. `role` and `custom_role_id` are independent, same as on the invitation endpoints, and both are priced against the caller’s own escalation ceiling: a credential can never grant more than the member behind it holds.
+         *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`).
          */
         post: operations["memberships_create"];
         delete?: never;
@@ -1858,6 +1860,8 @@ export interface paths {
          *     `location_ids` is the SUCURSAL DEL MIEMBRO — which branches this person is posted to. It is independent of the role fields (moving branch is not a role change, so it may be sent on its own) and every id must name a `location` in this workspace, inactive ones included; an unknown or foreign id is a **400**. `null` and `[]` both clear the posting. It only takes effect while the member’s role carries `stock_visibility: own_locations`, and a caller who is themselves branch-scoped may only hand out sucursales they can see (**403**).
          *
          *     `instagram_handles` are the member’s OWN Instagram usernames (`@` and an instagram.com URL are accepted; stored lower-case without `@`; anything else is a **400**). It replaces the list; `null` or `[]` clears it. A contact with one of these usernames is the team, not a customer: it is marked (`team_account_*`, see `POST /contacts/{id}/team-account`) — the existing ones right away, a new one as soon as its username is known — so the AI does not answer it and the Ads reports do not count it. Removing a handle does not unmark anybody.
+         *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`) when it changes the role, the custom role, or an inactive member back to active.
          */
         put: operations["membership_replace"];
         post?: never;
@@ -1931,6 +1935,8 @@ export interface paths {
          *     `role` and `custom_role_id` are INDEPENDENT, exactly as on `POST /memberships`: `role` is the escalation rank, the custom role decides effective access on accept. Both are priced against the caller’s own ceiling here rather than at accept — the accept is a token-only request and has no admin to charge.
          *
          *     `location_ids` is the SUCURSAL DEL MIEMBRO the invitee lands posted to, copied onto `workspace_member.location_ids` when they click through, so a «Solo sus sucursales» seat is narrowed from the first login. Same rules as `PUT /memberships/{id}`: every id must name a `location` in this workspace, inactive ones included; an unknown or foreign id is a **400**; `null`/`[]` mean "posted nowhere"; and a caller who is themselves branch-scoped may only hand out branches they can see (**403**).
+         *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`).
          */
         post: operations["memberships_invitations_create"];
         delete?: never;
@@ -1951,6 +1957,8 @@ export interface paths {
         /**
          * Invite many people at once, with one role
          * @description Up to 50 `emails` with ONE grant — the same `role`, `custom_role_id` and `location_ids` as `POST /memberships/invitations`, priced against the caller's own ceiling once, before anything is written (a grant the caller may not give is a **403**\/**400** for the whole request, as for one invitation). The addresses are trimmed, lowercased and de-duplicated; then EVERY address is answered on its own row and the request is a **200** even when some fail: `invited` (written; its e-mail is sent after the answer, and `accept_url` is there to copy), `already_member` (a seat here already; a deactivated one says so in `error`), `already_invited` (a live pending invitation, returned as it is and NOT re-sent — `POST /memberships/invitations/{id}/resend` re-issues it), `invalid` (not an e-mail) or `error` (`error` says why). There is no seat limit on invitations, so none applies here.
+         *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`).
          */
         post: operations["memberships_invitations_bulk_create"];
         delete?: never;
@@ -1971,6 +1979,8 @@ export interface paths {
         /**
          * Re-issue a pending invitation with a fresh token and email
          * @description Revokes the old row and writes a new one carrying the SAME role, custom role, sucursales, name and phone — a resend is the same invitation, not a blank one. Only the fresh row is listed, so the "Invitados" tab still shows one line. An already-accepted invitation is a **400**.
+         *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`).
          */
         post: operations["memberships_invitation_resend_create"];
         delete?: never;
@@ -4012,7 +4022,7 @@ export interface paths {
         put?: never;
         /**
          * Link a conversation to a lead
-         * @description IDEMPOTENT: re-linking an existing pair answers `linked: false` and writes no second timeline entry. `make_primary` moves the primary flag onto this thread, demoting whichever held it. 404 for a lead or a conversation this credential cannot see — BOTH sides are checked, so a member restricted to their own records cannot attach a colleague's thread to a lead they own.
+         * @description IDEMPOTENT: re-linking an existing pair answers `linked: false` and writes no second timeline entry. `make_primary` moves the primary flag onto this thread, demoting whichever held it. 404 for a lead or a conversation this credential cannot see — BOTH sides are checked, so a member restricted to their own records cannot attach a colleague's thread to a lead they own. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`) for a conversation of somebody other than the lead’s contact.
          */
         post: operations["lead_conversations_create"];
         delete?: never;
@@ -4214,6 +4224,8 @@ export interface paths {
          *
          *     A merged contact is read-only; patching one answers 404.
          *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`) on a new phone or e-mail.
+         *
          *     Legal identity is validated properly, not just accepted: `tax_id` is checked digit and all, `tax_id` and `tax_id_kind` always travel together, and a persona jurídica must be complete. A duplicate `tax_id` in the workspace is a 409 — one legal identity, one counterparty — with `code: UNIQUE_CONFLICT`, `details: { reason: "tax_id_taken", field: "tax_id", conflicting_contact_id, conflicting_contact_name }` and `field_errors.tax_id` («Este RUT ya pertenece a …»), so a client can open the contact that holds it. A credential that reads patients as pseudonyms gets the same code and reason without that contact’s name or id. `POST /contacts` refuses the same way. Every other legal-identity or address refusal also carries `field_errors` keyed by the column to fix.
          *
          *     Emits `contact.updated` with the field names that were written. The legal identity (`tax_id`, `tax_id_kind`, `person_kind`, `legal_name`, `giro`, `representative_contact_id`) and the street address (`address_street`, `address_number`, `address_unit`, `comuna_code`) are withheld from a credential that does not hold `contacts:read` — including on this write’s own response, because otherwise a `contacts:write`-only key could read a RUT by writing an unrelated field. Everything else, `region_code` included, is returned unchanged.
@@ -4257,6 +4269,8 @@ export interface paths {
          * @description ⚠ **Irreversible. There is no unmerge, here or in the app.** The contact in the path SURVIVES; every id in `secondary_ids` becomes a tombstone.
          *
          *     What moves onto the survivor: conversations, channel identities, leads, tickets, notas de venta, credit applications, and any contact that named a secondary as its legal representative. What is FILLED, only where the survivor was empty: name, email, phone, language, country, brand, avatar, the per-channel `social` map, and the `tax_id` + `tax_id_kind` pair. A value the survivor already had is never overwritten. `filled_fields` names the columns that gained something — names, not values.
+         *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`) unless they all have the same phone and e-mail.
          *
          *     The tombstones keep answering `GET /contacts/{id}` with `merged_into_contact_id` set, so stored ids can be repointed.
          *
@@ -23295,7 +23309,7 @@ export interface paths {
         put?: never;
         /**
          * Merge a patient into another (tombstone, never a delete)
-         * @description `{id}` is the ficha that STOPS being used; `into_patient_id` is the one that survives. Repoints the links, the waitlist entries and the family bonds, fills the survivor's BLANK fields from the loser (never overwrites), writes a `clinic_patient_merge` tombstone with a snapshot of the losing ficha plus who/when/why, and marks the loser `merged_into` — which keeps its row and its id resolvable (Ley 21.719 + the 15-year retention floor, §H.3). REFUSES 409 `vendor_identity_conflict` when the loser carries a Medilink/Reservo id the survivor does not share: the next poll would re-create it, so that merge belongs in the vendor. Also 409 for an already-merged ficha on either side.
+         * @description `{id}` is the ficha that STOPS being used; `into_patient_id` is the one that survives. Repoints the links, the waitlist entries and the family bonds, fills the survivor's BLANK fields from the loser (never overwrites), writes a `clinic_patient_merge` tombstone with a snapshot of the losing ficha plus who/when/why, and marks the loser `merged_into` — which keeps its row and its id resolvable (Ley 21.719 + the 15-year retention floor, §H.3). REFUSES 409 `vendor_identity_conflict` when the loser carries a Medilink/Reservo id the survivor does not share: the next poll would re-create it, so that merge belongs in the vendor. Also 409 for an already-merged ficha on either side. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`).
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -23323,7 +23337,7 @@ export interface paths {
         put?: never;
         /**
          * Add somebody to a patient’s family
-         * @description Creates one bond between this ficha and a contact. 409 `relationship_exists` when the pair is already recorded (edit it instead — quietly resetting a PHI flag is not what the caller asked for). Granting `can_read_record: true` additionally requires the `clinic_record:write` scope; everything else about a family is clinic administration and needs only `clinic:write`.
+         * @description Creates one bond between this ficha and a contact. 409 `relationship_exists` when the pair is already recorded (edit it instead — quietly resetting a PHI flag is not what the caller asked for). Granting `can_read_record: true` additionally requires the `clinic_record:write` scope; everything else about a family is clinic administration and needs only `clinic:write`. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`), here and on editing or removing one.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -23695,7 +23709,7 @@ export interface paths {
         head?: never;
         /**
          * Change a connection
-         * @description Name, base URL, how the secret is sent, or a new secret (write-only, like on create). Changing the address, the auth or the secret clears `last_test`. Not available to connected AI apps. Requires `workflows:write`.
+         * @description Name, base URL, how the secret is sent, or a new secret (write-only, like on create). Changing the address, the auth or the secret clears `last_test`. Not available to connected AI apps. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: automation_sends_data_out`) on a new address, auth or secret. Requires `workflows:write`.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_EXCLUDED_OPERATION` and absent from the MCP catalogue, whatever write pack was granted — the «Agentes de IA» pack promises not to include this act. An API key or a personal token of the workspace holding the scope reaches it as usual.
          */
@@ -23837,7 +23851,7 @@ export interface paths {
         put?: never;
         /**
          * Create a Destino de avisos
-         * @description One call creates the saved connection (the agent's URL, https and public; the key, encrypted and never returned) and one switched-on automation per event («Avisos a Grok Bot: derivaciones»), visible in Automatizaciones. Each Aviso is a JSON POST with the key where the preset says (Grok Bot: `Authorization: Bearer <key>`). The Destino belongs to its creator: it sends nothing about a conversation they may not see and stops when they are no longer an owner or admin. Not available to connected AI apps (an outbound address plus a secret). Only an owner or admin, signed in or with a personal token acting as them (never a workspace API key: a Destino belongs to a person). Requires `workflows:write`.
+         * @description One call creates the saved connection (the agent's URL, https and public; the key, encrypted and never returned) and one switched-on automation per event («Avisos a Grok Bot: derivaciones»), visible in Automatizaciones. Each Aviso is a JSON POST with the key where the preset says (Grok Bot: `Authorization: Bearer <key>`). The Destino belongs to its creator: it sends nothing about a conversation they may not see and stops when they are no longer an owner or admin. Not available to connected AI apps (an outbound address plus a secret). In a clinic, only for who may read patients' names. Only an owner or admin, signed in or with a personal token acting as them (never a workspace API key: a Destino belongs to a person). Requires `workflows:write`.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_EXCLUDED_OPERATION` and absent from the MCP catalogue, whatever write pack was granted — the «Agentes de IA» pack promises not to include this act. An API key or a personal token of the workspace holding the scope reaches it as usual.
          */
@@ -23871,7 +23885,7 @@ export interface paths {
         head?: never;
         /**
          * Change a Destino de avisos
-         * @description Its name or the events it hears about. A removed event's automation is deleted (one edited by hand in Automatizaciones is paused and kept); a new event gets its automation; changed categories are published as a new version of the automation, effective on the next event. Changing the categories of an automation edited by hand is a 409. The URL and the key change through `PATCH /connections/{id}` (same id). Only an owner or admin, signed in or with a personal token acting as them (never a workspace API key: a Destino belongs to a person). Requires `workflows:write`.
+         * @description Its name or the events it hears about. A removed event's automation is deleted (one edited by hand in Automatizaciones is paused and kept); a new event gets its automation; changed categories are published as a new version of the automation, effective on the next event. Changing the categories of an automation edited by hand is a 409. The URL and the key change through `PATCH /connections/{id}` (same id). In a clinic, only for who may read patients' names. Only an owner or admin, signed in or with a personal token acting as them (never a workspace API key: a Destino belongs to a person). Requires `workflows:write`.
          */
         patch: operations["agent_notice_destination_update"];
         trace?: never;
@@ -23927,7 +23941,7 @@ export interface paths {
         put?: never;
         /**
          * Resume a Destino de avisos
-         * @description Its automations take events again; a failing state starts over. A Destino pauses itself after 30 failed attempts in a row or 24 hours without a delivery, and when its creator is no longer an owner or admin. Only an owner or admin, signed in or with a personal token acting as them (never a workspace API key: a Destino belongs to a person). Requires `workflows:write`.
+         * @description Its automations take events again; a failing state starts over. A Destino pauses itself after 30 failed attempts in a row or 24 hours without a delivery, and when its creator is no longer an owner or admin. In a clinic, only for who may read patients' names. Only an owner or admin, signed in or with a personal token acting as them (never a workspace API key: a Destino belongs to a person). Requires `workflows:write`.
          */
         post: operations["agent_notice_destination_resume_create"];
         delete?: never;
@@ -25301,7 +25315,7 @@ export interface paths {
         put?: never;
         /**
          * Record what somebody owes
-         * @description `payments:write`. The variable-amount case staff type by hand — "Tratamiento conducto, $80.000, vence en 7 días". `label` is FROZEN at creation: renaming a servicio next month must not rewrite what this patient was quoted. The three document-anchored kinds require their document, and writing one twice for the same document yields ONE expectation — a partial unique index, not a convention.
+         * @description `payments:write`. The variable-amount case staff type by hand — "Tratamiento conducto, $80.000, vence en 7 días". `label` is FROZEN at creation: renaming a servicio next month must not rewrite what this patient was quoted. The three document-anchored kinds require their document, and writing one twice for the same document yields ONE expectation — a partial unique index, not a convention. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`) when the charge is on a cita or in a group and `contact_id` is not who already answers or pays for that patient.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -26293,6 +26307,8 @@ export interface paths {
          *
          *     `cc`, `bcc` and `html` are EMAIL ONLY and a 400 anywhere else; `html` is sanitised server-side and sent as the `text/html` part, with `content` kept as the plain-text fallback. `signature_id` picks one of the sending member's saved signatures — omit it for their default, send `null` for none.
          *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: automation_sends_data_out`) when `cc` or `bcc` has an address the thread does not already have.
+         *
          *     `send_at` (email only, ≥1 min ahead, ≤30 days) schedules the reply instead of sending it: the answer is `{ scheduled: true, id, send_at, status }`, not a message. The política de envíos judges it **twice** — now, and again when it fires, because a contact can opt out or a hold can land in between; a Bloqueo at fire time stops it and the scheduled row ends `failed` with the reason. Cancel with `DELETE /conversations/{id}/scheduled-messages/{scheduledId}`.
          *
          *     **Instagram and Messenger reply window.** Meta delivers a reply only within 24 hours of the customer's last message, until it grants Vitrina the Human Agent permission. A reply from a signed-in member between 24 hours and 7 days is still tried, with Meta's `HUMAN_AGENT` tag, and Meta refuses it: the message is not delivered. Past 7 days — or when the customer never wrote — it is refused with 422 `MESSAGING_WINDOW_CLOSED` and nothing is stored. Every other caller (API key, personal token, connected app) keeps the 24-hour window.
@@ -26388,6 +26404,8 @@ export interface paths {
         /**
          * A person starts an email — «Escribir por correo» / «Nuevo correo»
          * @description Creates AND sends a new email thread in one operation: a Contact id (must already carry an email) or a bare address (an unknown one becomes a Contact — the same de-duplication an inbound sender goes through), subject, body, optional cc, and the signature the reply composer already resolves. It originates through the tenant's connected mailbox (`messaging-accounts/email-sender`), keys the new conversation on the provider's thread, and the conversation is born under HUMAN control, assigned to the caller — never the AI. Unlike every automated rail, this send never consumes or waits on the mailbox budget and carries no unsubscribe footer: it is correspondence, not a rail. Refused 422 `EMAIL_SENDER_UNRESOLVED` when no sending mailbox resolves — none enabled, several with none designated, or the one that would send being disconnected.
+         *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: automation_sends_data_out`) when it sends `cc`.
          */
         post: operations["conversations_email_create"];
         delete?: never;
@@ -29853,7 +29871,7 @@ export interface paths {
         put?: never;
         /**
          * Publish the draft
-         * @description Snapshots the draft as the next version and answers the automation (`published_version` is the new one). People already inside a run finish on the version they entered. 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. When the automation is active the new version reaches customers at once, so publishing then also needs `workflows:activate` (403 otherwise). A ready-made built-in has nothing to publish: its edits apply when saved. Requires `workflows:write`.
+         * @description Snapshots the draft as the next version and answers the automation (`published_version` is the new one). People already inside a run finish on the version they entered. 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. When the automation is active the new version reaches customers at once, so publishing then also needs `workflows:activate` (403 otherwise). A ready-made built-in has nothing to publish: its edits apply when saved. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: automation_sends_data_out`) when the draft or the published version has a step that sends data to another system: somebody of the clinic’s team publishes it. Requires `workflows:write`.
          */
         post: operations["workflow_publish_create"];
         delete?: never;
@@ -29873,7 +29891,7 @@ export interface paths {
         put?: never;
         /**
          * Activate an automation
-         * @description Turns it on: from now on its entry starts runs. The draft is published first when it has unpublished changes, so what you tested is what runs. Read `GET /workflows/{id}/activation-preview` first: it says whether it writes to customers, how many would enter today and what is missing. Every message still passes the workspace’s sending limits (contact hours, daily cap, «no contactar», the 24 h WhatsApp window). 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. Requires `workflows:activate` (owners and admins by default); an included automation whose switch is the follow-up rails’ («Al llegar», «Si no responde», «Avisos») also takes `followups:write`, as its old switch (`POST /followups/resume`) did. A connected AI app holds `workflows:activate` only with the area «Encender y pausar automatizaciones», and over MCP (`call_operation`) it runs only with the person’s `confirm: true`, as do a path’s switch-on and a publish over an active automation.
+         * @description Turns it on: from now on its entry starts runs. The draft is published first when it has unpublished changes, so what you tested is what runs. Read `GET /workflows/{id}/activation-preview` first: it says whether it writes to customers, how many would enter today and what is missing. Every message still passes the workspace’s sending limits (contact hours, daily cap, «no contactar», the 24 h WhatsApp window). 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: automation_sends_data_out`) when it has a step that sends data to another system. Requires `workflows:activate` (owners and admins by default); an included automation whose switch is the follow-up rails’ («Al llegar», «Si no responde», «Avisos») also takes `followups:write`, as its old switch (`POST /followups/resume`) did. A connected AI app holds `workflows:activate` only with the area «Encender y pausar automatizaciones», and over MCP (`call_operation`) it runs only with the person’s `confirm: true`, as do a path’s switch-on and a publish over an active automation.
          */
         post: operations["workflow_activate_create"];
         delete?: never;
@@ -35268,7 +35286,7 @@ export interface paths {
         head?: never;
         /**
          * Update or rotate a tool credential
-         * @description Every field optional; at least one is required (an empty body is a 400). Sending `value` ROTATES the secret: the new value is encrypted, `value_preview` updates, and the OLD value stays decryptable for a 24-hour grace window (`rotation_grace_until`) so a tool call already in flight with the old secret does not fail mid-request. `name` and `metadata` can be sent alongside `value` in the same call, or on their own to rename/annotate without rotating.
+         * @description Every field optional; at least one is required (an empty body is a 400). Sending `value` ROTATES the secret: the new value is encrypted, `value_preview` updates, and the OLD value stays decryptable for a 24-hour grace window (`rotation_grace_until`) so a tool call already in flight with the old secret does not fail mid-request. `name` and `metadata` can be sent alongside `value` in the same call, or on their own to rename/annotate without rotating. Where a saved connection or a Destino de avisos sends stays as it is (changing it here is a 400): those have their own operations.
          */
         patch: operations["tool_credential_update"];
         trace?: never;
@@ -37157,7 +37175,7 @@ export interface paths {
         get: operations["clinic_form_source_list"];
         /**
          * Turn the clinic form first contact on or off, or edit its form map
-         * @description Every field is optional. `forms` replaces the whole map (a repeated `form_id` is refused); a form sent without `qualifying` keeps its stored qualifying questions, `qualifying: null` removes them. Turning it on needs a healthcare workspace and an issued intake URL; it still sends nothing until the templates of the `clinic_form` pack are approved on the number. Requires `tenant:write`. Healthcare workspaces only (any other answers 403 `VERTICAL_NOT_ENABLED`). Creating or rotating the intake URL is withheld from connected apps. A GoHighLevel workflow («form submitted», any form) posts its standard Webhook body to the intake URL; Vitrina answers the patient at once, at any hour, with two approved WhatsApp templates 30 s apart; outside the workspace’s opening hours (`business_hours`, none = always open) the second message is the out-of-hours copy, unless a live AI agent answers the number. A form the map does not know gets the generic second message. A person who got a first contact in the last 24 h, or has an open conversation, gets a private note instead of a new message. Status: `GET /lead-outreach/status?source=clinic_form`.
+         * @description Every field is optional. `forms` replaces the whole map (a repeated `form_id` is refused); a form sent without `qualifying` keeps its stored qualifying questions, `qualifying: null` removes them. Turning it on needs a healthcare workspace and an issued intake URL; it still sends nothing until the templates of the `clinic_form` pack are approved on the number. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: automation_sends_data_out`) when `notification_emails` differs from the stored list, whose addresses it reads hidden; sending back what it read is accepted. Requires `tenant:write`. Healthcare workspaces only (any other answers 403 `VERTICAL_NOT_ENABLED`). Creating or rotating the intake URL is withheld from connected apps. A GoHighLevel workflow («form submitted», any form) posts its standard Webhook body to the intake URL; Vitrina answers the patient at once, at any hour, with two approved WhatsApp templates 30 s apart; outside the workspace’s opening hours (`business_hours`, none = always open) the second message is the out-of-hours copy, unless a live AI agent answers the number. A form the map does not know gets the generic second message. A person who got a first contact in the last 24 h, or has an open conversation, gets a private note instead of a new message. Status: `GET /lead-outreach/status?source=clinic_form`.
          */
         put: operations["clinic_form_source_replace"];
         post?: never;
@@ -41959,6 +41977,8 @@ export interface paths {
          *
          *     The change takes effect on the next request of every member already on the role, including the caller.
          *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`) when it adds a scope or changes a visibility.
+         *
          *     `leads_team:write` («Trabajar los leads del equipo») requires `leads_team:read` («Ver los leads del equipo»): a role saved with the first and without the second is a **400** with `details.reason = scope_requires` (`details.scope`, `details.requires`).
          *
          *     `record_visibility` is `all` | `assigned_unassigned` | `assigned` and narrows conversations, tickets and leads by assignee. `stock_visibility` is `all` | `own_locations` and narrows VEHICLE reads to the sucursales on the member’s own `workspace_member.location_ids` — a member on an `own_locations` role with no sucursales sees no stock at all, and a vehicle with no `location_id` is invisible to such a member by definition. `project_visibility` (Módulo Proyectos) is `all` | `sales_office` | `assigned` and narrows LEADS (and the proyectos list) to the proyectos the member works: `assigned` = the proyectos they are assigned to (ejecutivo de ventas), `sales_office` = those plus every proyecto served by a sala de ventas on their `location_ids` (jefe de sala). A lead the member owns stays visible. All three default to `all`. `max_discount_percent` (Módulo Proyectos) is the role’s límite de descuento: the largest effective discount, in percent over the list total, a member on the role may send on a cotización without approval. `null` (the default) is no limit; above the limit a member holding `cotizacion_discount:approve` must approve first. `clinic_record_visibility` (clinics) is `all` | `own_patients`: with `own_patients` a `clinic_record:read` holder opens only the clinical records of patients their linked professional attended or is assigned to (lifted by the clinic setting `clinic_records_shared_across_professionals`, which is ON unless the clinic turned it off while the platform privacy mode is `standard`).
@@ -41972,6 +41992,8 @@ export interface paths {
          * @description A role that still has members is a **409**: unlinking them would resolve each one to their BUILT-IN tier with `record_visibility: all` and `stock_visibility: all`, i.e. silently promote them. Empty the role first, or pass `?reassign_to=<role id>` to move every member onto a named replacement in one step — the replacement is a grant and is priced on all three axes exactly as the body of a PUT is. `reassign_to` may not name the role being deleted (**400**), and reassignment to a built-in tier is not supported.
          *
          *     The delete also REVOKES every still-`pending` invitation that named the role, in the same transaction: that foreign key is `ON DELETE SET NULL`, so such an invitation would otherwise accept on its plain built-in tier. Accepted, expired and already-revoked invitations are untouched.
+         *
+         *     On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`) with `reassign_to`.
          */
         delete: operations["role_delete"];
         options?: never;
@@ -44180,7 +44202,7 @@ export interface paths {
         put?: never;
         /**
          * Create a native professional
-         * @description Create one of the clinic's OWN (native) professionals — `source` is 'native', `active` is true. 409 `not_native_source` when the tenant's clinic source is not 'native' (activate native booking first). `schedule` is the weekly-hours editor payload (mon..sun → [{inicio,fin}], HH:MM).
+         * @description Create one of the clinic's OWN (native) professionals — `source` is 'native', `active` is true. 409 `not_native_source` when the tenant's clinic source is not 'native' (activate native booking first). `schedule` is the weekly-hours editor payload (mon..sun → [{inicio,fin}], HH:MM). On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`) when it sends a phone or an e-mail.
          */
         post: operations["clinic_professionals_create"];
         delete?: never;
@@ -44212,7 +44234,7 @@ export interface paths {
         head?: never;
         /**
          * Update a professional
-         * @description Edit a professional (covers activar/desactivar via `active`). `description` is Vitrina-owned and editable on ANY source (native or synced mirror); every OTHER field returns 400 `not_editable` on a synced (non-native) row — those are managed in the clinic system, not Vitrina.
+         * @description Edit a professional (covers activar/desactivar via `active`). `description` is Vitrina-owned and editable on ANY source (native or synced mirror); every OTHER field returns 400 `not_editable` on a synced (non-native) row — those are managed in the clinic system, not Vitrina. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: patient_contact_withheld`) on a new `phone`, `email` or `user_id`.
          */
         patch: operations["clinic_professional_update"];
         trace?: never;
