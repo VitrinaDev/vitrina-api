@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.126.1",
+    "version": "24.129.4",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -364087,7 +364087,7 @@
                   "resource_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "The box/sillón a person chose (`clinic_resource.id`); it wins over the box the slot carries. Omitted = the agenda's pick («Cualquiera»). Refused with `box_taken` when the box holds another cita at that hour."
+                    "description": "With neither a box nor a `slot_ref`, the cita takes the box the professional’s horario assigns at that hour, if any. The box/sillón a person chose (`clinic_resource.id`); it wins over the box the slot carries. Omitted = the agenda's pick («Cualquiera»). Refused with `box_taken` when the box holds another cita at that hour."
                   },
                   "location_id": {
                     "type": "string",
@@ -365375,7 +365375,7 @@
                       "null"
                     ],
                     "format": "uuid",
-                    "description": "The box/sillón (`clinic_resource.id`) the cita moves to. Omitted = it keeps its box; null = «Sin box». The same times with another box is a move between boxes. Refused with `box_taken` when that box holds another cita at that hour, `unknown_box` / `box_other_sucursal` when it is not an active room of the cita's sucursal."
+                    "description": "With neither a box nor a `slot_ref`, a move to a new hour or professional takes the box the horario assigns there; when it assigns none, the rule for «omitted» below holds. The box/sillón (`clinic_resource.id`) the cita moves to. Omitted = it keeps its box; null = «Sin box». The same times with another box is a move between boxes. Refused with `box_taken` when that box holds another cita at that hour, `unknown_box` / `box_other_sucursal` when it is not an active room of the cita's sucursal."
                   },
                   "starts_at": {
                     "type": "string"

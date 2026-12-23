@@ -226509,7 +226509,7 @@ export interface operations {
                     professional_id?: string;
                     /**
                      * Format: uuid
-                     * @description The box/sillón a person chose (`clinic_resource.id`); it wins over the box the slot carries. Omitted = the agenda's pick («Cualquiera»). Refused with `box_taken` when the box holds another cita at that hour.
+                     * @description With neither a box nor a `slot_ref`, the cita takes the box the professional’s horario assigns at that hour, if any. The box/sillón a person chose (`clinic_resource.id`); it wins over the box the slot carries. Omitted = the agenda's pick («Cualquiera»). Refused with `box_taken` when the box holds another cita at that hour.
                      */
                     resource_id?: string;
                     /** Format: uuid */
@@ -227461,7 +227461,7 @@ export interface operations {
                     professional_id?: string;
                     /**
                      * Format: uuid
-                     * @description The box/sillón (`clinic_resource.id`) the cita moves to. Omitted = it keeps its box; null = «Sin box». The same times with another box is a move between boxes. Refused with `box_taken` when that box holds another cita at that hour, `unknown_box` / `box_other_sucursal` when it is not an active room of the cita's sucursal.
+                     * @description With neither a box nor a `slot_ref`, a move to a new hour or professional takes the box the horario assigns there; when it assigns none, the rule for «omitted» below holds. The box/sillón (`clinic_resource.id`) the cita moves to. Omitted = it keeps its box; null = «Sin box». The same times with another box is a move between boxes. Refused with `box_taken` when that box holds another cita at that hour, `unknown_box` / `box_other_sucursal` when it is not an active room of the cita's sucursal.
                      */
                     resource_id?: string | null;
                     starts_at: string;
