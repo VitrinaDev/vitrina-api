@@ -22083,7 +22083,7 @@ export interface paths {
         put?: never;
         /**
          * Record the reply to a privacy request
-         * @description Records where the reply went, when, and its whole text, which is what art. 11 asks to be able to prove. Vitrina sends nothing here. A refusal adds the 30 business days to complain to the Agency to the text and fixes `complaint_until`. An export, an erasure or a copy is answered by carrying it out, not by writing: `409` `carry_out_instead`. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description Records where the reply went, when, and its whole text, which is what art. 11 asks to be able to prove. Vitrina sends nothing here. A refusal adds the 30 business days to complain to the Agency to the text and fixes `complaint_until`. An export, an erasure or a copy is answered by carrying it out, not by writing: `409` `carry_out_instead`. Refusing an erasure needs `refusal_ground` (validation error `refusal_ground_required`); only `retention` also deletes the person's form answers, any other ground deletes nothing. `409` `answer_in_progress`: another answer holds the request, nothing was saved. Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -243087,6 +243087,8 @@ export interface operations {
                     sent_to?: string | null;
                     /** Format: uuid */
                     proof_document_id?: string | null;
+                    /** @enum {string} */
+                    refusal_ground?: "retention" | "identity_not_verified" | "not_authorised" | "unfounded_or_repeated" | "other";
                 };
             };
         };
