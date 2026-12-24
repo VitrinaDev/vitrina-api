@@ -2018,7 +2018,7 @@ export interface paths {
         };
         /**
          * Live channel identity & health
-         * @description Dials the provider (or the partner connection provider, for a partner-connected account) right now — the connected phone/IG account/mailbox identity, webhook delivery state, and WhatsApp account health (quality rating, messaging limit) where applicable. `stored` rides along: the last health snapshot the periodic checker wrote, for comparing a live read against what was already known. `stored.reasonCode: send_refused` with `stored.aiRepliesPaused: true` means Meta refuses every send from the number (replies included), so its AI is paused until one send gets through or the channel is reconnected. With `send_blocked_billing` the AI is paused only once Meta refuses the free replies too. `?refresh=true` forces a fresh probe instead of the provider’s own cache. A live check that itself fails (provider down, expired token) still answers 200, with a fallback `identity`/`webhook` reporting the failure — this call never breaks a health dashboard by 500ing.
+         * @description Dials the provider (or the partner connection provider, for a partner-connected account) right now — the connected phone/IG account/mailbox identity, webhook delivery state, and WhatsApp account health (quality rating, messaging limit) where applicable. `stored` rides along: the last health snapshot the periodic checker wrote, for comparing a live read against what was already known. `stored.reasonCode: send_refused` with `stored.aiRepliesPaused: true` means Meta refuses every send from the number (replies included), so its AI is paused until one send gets through or the channel is reconnected. With `send_blocked_billing` the AI is paused only once Meta refuses the free replies too, except in chats that arrive from an ad. `stored.answerFromPhone` says whether the number is also in the WhatsApp Business app (`null`: not known). `?refresh=true` forces a fresh probe instead of the provider’s own cache. A live check that itself fails (provider down, expired token) still answers 200, with a fallback `identity`/`webhook` reporting the failure — this call never breaks a health dashboard by 500ing.
          */
         get: operations["messaging_account_health_list"];
         put?: never;
@@ -26243,7 +26243,7 @@ export interface paths {
         };
         /**
          * Why the AI is silent on this conversation
-         * @description A machine-readable `silence_reason` (plus a human `explanation`), or `null` when the AI *would* answer the next inbound message. Separate from `GET /conversations/{id}` on purpose: resolving the reason walks the agent precedence chain and can cost four queries, which the inbox's hottest path must not pay on every thread open — least of all to learn that there is nothing to report.
+         * @description A machine-readable `silence_reason` (plus a human `explanation`), or `null` when the AI *would* answer the next inbound message. Separate from `GET /conversations/{id}` on purpose: resolving the reason walks the agent precedence chain and can cost four queries, which the inbox's hottest path must not pay on every thread open — least of all to learn that there is nothing to report. `?include=status_line` adds `status_line`, the one line that says how the conversation is; with `kind: channel_down`, `params.reason_code` is why the number is down, as in `GET /me/alerts` (`send_blocked_billing` and `meta_payment_method`: Meta refuses the messages that cost money and the customers’ messages still arrive).
          */
         get: operations["conversation_ai_status_list"];
         put?: never;
@@ -48765,7 +48765,7 @@ export interface components {
             } | null;
         };
         /**
-         * @description `whatsapp_disconnected`: a WhatsApp number of the clinic is disconnected (critical; `detail`: `messaging_account_id`, `account_name`, `reason_code`, `is_first_contact_sender`). `whatsapp_attention`: a number needs attention (warning; same detail). `first_contact_templates_not_approved`: the clinic form first contact is on but its ladder cannot send (critical when step 1 or the in-hours step 2 has no approved template, warning when only the out-of-hours step 2 is missing; `detail`: `messaging_account_id`, `ready_in_hours`, `ready_out_of_hours`, `templates` [{name, language, status, pack, template_key, register, out_of_hours}]; `pack` is the template pack id (e.g. `clinic_form`), `template_key` the pack entry key, `register` `tu`/`usted`/`vos` when the name is a register variant, `out_of_hours` whether it is the out-of-hours copy; all four are null for a template no pack made, such as one the clinic wrote itself). `unmapped_forms`: submissions of the last 7 days came from a form that is not in the clinic’s current form map (warning; `detail`: `submissions_7d`, `forms` [{form_id, submissions}], `forms_total`, `without_form_id`). `first_contact_missed`: in the last 24 hours submissions ended without a first contact for a reason someone can fix, or a lead raised the first-contact-missing alarm (warning; `detail`: `outcomes` {outcome: count}, `missing_alarms`, `needs_form_setup`). `first_contact_off`: the clinic has a WhatsApp number and its clinic form first contact is switched off (low; `detail`: `submissions_7d` = forms that arrived while off). A value added later is a changelog entry.
+         * @description `whatsapp_disconnected`: a WhatsApp number of the clinic is disconnected (critical; `detail`: `messaging_account_id`, `account_name`, `reason_code`, `is_first_contact_sender`); with `reason_code` `send_blocked_billing` or `meta_payment_method` patients’ messages still arrive and Meta refuses the messages that cost money. `whatsapp_attention`: a number needs attention (warning; same detail). `first_contact_templates_not_approved`: the clinic form first contact is on but its ladder cannot send (critical when step 1 or the in-hours step 2 has no approved template, warning when only the out-of-hours step 2 is missing; `detail`: `messaging_account_id`, `ready_in_hours`, `ready_out_of_hours`, `templates` [{name, language, status, pack, template_key, register, out_of_hours}]; `pack` is the template pack id (e.g. `clinic_form`), `template_key` the pack entry key, `register` `tu`/`usted`/`vos` when the name is a register variant, `out_of_hours` whether it is the out-of-hours copy; all four are null for a template no pack made, such as one the clinic wrote itself). `unmapped_forms`: submissions of the last 7 days came from a form that is not in the clinic’s current form map (warning; `detail`: `submissions_7d`, `forms` [{form_id, submissions}], `forms_total`, `without_form_id`). `first_contact_missed`: in the last 24 hours submissions ended without a first contact for a reason someone can fix, or a lead raised the first-contact-missing alarm (warning; `detail`: `outcomes` {outcome: count}, `missing_alarms`, `needs_form_setup`). `first_contact_off`: the clinic has a WhatsApp number and its clinic form first contact is switched off (low; `detail`: `submissions_7d` = forms that arrived while off). A value added later is a changelog entry.
          * @enum {string}
          */
         ClinicSignalKind: "whatsapp_disconnected" | "whatsapp_attention" | "first_contact_templates_not_approved" | "unmapped_forms" | "first_contact_missed" | "first_contact_off";
@@ -69036,6 +69036,8 @@ export interface components {
             /** @description The member who fixed it. `null` when it recovered on its own, or when the caller lacks `memberships:read`. */
             resolved_by_name: string | null;
             metrics: ("spend" | "conversations" | "outcomes")[];
+            /** @description `whatsapp_disconnected` only: why the number is down, as in `GET /me/alerts`. With `send_blocked_billing` or `meta_payment_method` Meta refuses the messages that cost money and the customers’ messages still arrive: `metrics` is empty and the incident is in no overview’s `gaps`. `null` for any other cause, or when the reason was not stored. */
+            reason_code?: string | null;
         };
         AdsMeasurement: {
             /** @description Open incidents, oldest first — the banner. */
@@ -95656,7 +95658,8 @@ export interface operations {
                      *           "unhealthySince": null,
                      *           "consecutiveFailures": 0,
                      *           "updatedAt": "2026-09-15T18:00:00.000Z",
-                     *           "aiRepliesPaused": false
+                     *           "aiRepliesPaused": false,
+                     *           "answerFromPhone": true
                      *         }
                      *       }
                      *     }
