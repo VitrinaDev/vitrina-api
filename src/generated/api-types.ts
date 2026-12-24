@@ -24205,7 +24205,7 @@ export interface paths {
         };
         /**
          * What a start that carries a person left out, and why
-         * @description The start's «Omitidos»: events a start that carries a person (HighLevel «Llenaron un formulario», «Contacto nuevo») received but did not turn into a run, per reason over the last `days` (default 7, at most 30), and the 20 newest. Reasons: `no_contact_data` (no phone and no e-mail), `open_conversation`, `upcoming_appointment`, `repeat_24h` (a first contact sent or scheduled in the last 24 hours). Kept 30 days. Never the person's phone or e-mail. Requires `workflows:read`.
+         * @description The start's «Omitidos»: events a start (HighLevel «Llenaron un formulario», «Contacto nuevo», «Una cita cambia») received but did not turn into a run, per reason over the last `days` (default 7, at most 30), and the 20 newest. Reasons: `no_contact_data` (no phone and no e-mail), `open_conversation`, `upcoming_appointment`, `repeat_24h` (a first contact sent or scheduled in the last 24 hours), `appointment_already_past` (the cita's hour had passed when it was booked), `visit_too_old` (marked attended more than 30 days after the visit). Kept 30 days. Never the person's phone or e-mail. Requires `workflows:read`.
          */
         get: operations["workflow_start_skips_list"];
         put?: never;
@@ -60012,7 +60012,7 @@ export interface components {
             days: number;
             total: number;
             by_reason: {
-                /** @description `no_contact_data` (no phone and no e-mail) · `open_conversation` · `upcoming_appointment` · `repeat_24h`. */
+                /** @description `no_contact_data` (no phone and no e-mail) · `open_conversation` · `upcoming_appointment` · `repeat_24h` · `appointment_already_past` (booked when its hour had passed) · `visit_too_old` (marked attended more than 30 days after it). */
                 reason: string;
                 label: string;
                 count: number;
