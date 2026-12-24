@@ -24469,7 +24469,7 @@ export interface paths {
         };
         /**
          * How an automation is doing
-         * @description One automation's figures in one read, custom or included, from the automations engine's own runs only: every figure counts from the later of the period start and the automation's first engine run (`period.counted_since`; `period.since_label` says «desde el 2 dic» when the period starts before it). `steps`: in the order each camino draws them, its start first (`node_id` `entry:<path>`), each with its `kind` (declared by the catalogue for its step type: start, send, notify, task, action, call, wait, decide, approval, end, none) and `figures` (stable keys, a served Spanish `label`, a `unit`: count, ratio, duration_ms, datetime), plus `series` (per workspace day), `breakdown` (not-sent reasons, channels, exits per output) and the last `errors` where the kind has them. A start: started, inside now, and for a start on a clock its «próximos» (`upcoming`, `upcoming_next_at`). A sending step: sent, not sent and why, waiting for an OK, held for its send window, replied within 72 hours (any message of the customer in any of their conversations) and the reply rate (not for a call). A team notice, a task, a record change: done and failed. A call to another system: done, failed, typical time. A wait / decision: how many took each output. An approval: waiting, approved, rejected, expired, typical time to decide. An end: how many ended there. `totals`: started, inside now, finished, reached the goal, failed, sent today, sent, reply rate, waiting for an OK, how runs ended (`ended_by`), who did not receive a message today and why, `in_queue`. `attention`: what a person must do, each a full sentence with an action and a workspace-relative `href`. `recent_sends`: the latest messages; `hidden_reason` is set when the caller's role may not see them. `reasons`: one plain sentence for each empty block. Test runs are left out. Requires `workflows:read`.
+         * @description One automation's figures in one read, custom or included, from the automations engine's own runs only: every figure counts from the later of the period start and the automation's first engine run (`period.counted_since`; `period.since_label` says «desde el 2 dic» when the period starts before it). `steps`: in the order each camino draws them, its start first (`node_id` `entry:<path>`), each with its `kind` (declared by the catalogue for its step type: start, send, notify, task, action, call, wait, decide, approval, end, none) and `figures` (stable keys, a served Spanish `label`, a `unit`: count, ratio, duration_ms, datetime), plus `series` (per workspace day), `breakdown` (not-sent reasons, channels, exits per output) and the last `errors` where the kind has them. A start: started, inside now, and for a start on a clock its «próximos» (`upcoming`, `upcoming_next_at`). A sending step: sent, not sent and why, waiting for an OK, held for its send window, replied within 72 hours (any message of the customer in any of their conversations) and the reply rate (not for a call). A team notice, a task, a record change: done and failed. A call to another system: done, failed, typical time. A wait / decision: how many took each output. An approval: waiting, approved, rejected, expired, typical time to decide. An end: how many ended there. `totals`: started, inside now, finished, reached the goal, failed, sent today, sent, reply rate, waiting for an OK, how runs ended (`ended_by`), who did not receive a message today and why, `in_queue`. `attention`: what a person must do, each a full sentence with an action and a workspace-relative `href`. `recent_sends`: the latest messages; `hidden_reason` is set when the caller's role may not see them. `reasons`: one plain sentence for each empty block. `receipts` (totals and each sending step, not a call): of the messages sent, how many did not arrive, are still unconfirmed or on the way, and which channels confirm; `sent` keeps meaning «it left». Test runs are left out. Requires `workflows:read`.
          */
         get: operations["workflow_insights_list"];
         put?: never;
@@ -24489,7 +24489,7 @@ export interface paths {
         };
         /**
          * More of an automation’s latest messages
-         * @description The next page of `recent_sends` (pass the previous page's `next_cursor`), newest first, with the same rows and the same role rules. Requires `workflows:read`.
+         * @description The next page of `recent_sends` (pass the previous page's `next_cursor`), newest first, with the same rows and the same role rules. `receipt=not_delivered`: only the ones that left and did not arrive, each with its `receipt_reason`. Requires `workflows:read`.
          */
         get: operations["workflow_insights_sends_list"];
         put?: never;
@@ -60200,6 +60200,34 @@ export interface components {
              */
             run_id?: string;
         };
+        /** @description How the messages sent ended. One message counts once, by its last receipt: a rejected WhatsApp replaced by an e-mail counts as the e-mail. On a `send` step that is not a call, and on the totals when a step has it; absent otherwise. Not a breakdown of `sent`: the figures here do not add up to it, so do not show them as its parts. */
+        WorkflowInsightReceipts: {
+            /**
+             * @description `counting`: a long count is under way, ask again in a few seconds (no partial figure is served). `failed`: it could not be read.
+             * @enum {string}
+             */
+            state: "known" | "counting" | "failed";
+            /** @description «No llegaron»: the provider rejected it, or the e-mail bounced. A part of `sent`, which stays «it left». Null = unknown (`reason`), never 0. */
+            not_delivered: number | null;
+            /** @description «Sin confirmar»: 24 hours without a receipt, on a channel that confirms. Null = unknown (`reason`), or no channel here confirms (`note`). */
+            unconfirmed: number | null;
+            /** @description «En camino»: the same, still within the 24 hours. */
+            on_the_way: number | null;
+            /** @description Whether every channel here says a message arrived (WhatsApp does). Null = nothing sent yet and the channel varies. */
+            confirms_delivery: boolean | null;
+            /** @description The channels the messages really went by, most used first. */
+            channels: {
+                key: string;
+                label: string;
+                sent: number;
+                not_delivered: number;
+                confirms_delivery: boolean;
+            }[];
+            /** @description What the channels that do not confirm can say, one sentence: print it. Null when all confirm. */
+            note: string | null;
+            /** @description Why the figures are null, one sentence; null when known. */
+            reason: string | null;
+        };
         WorkflowInsightFigure: {
             /**
              * @description Stable key; which keys a step has depends on its `kind`.
@@ -60279,6 +60307,7 @@ export interface components {
                 failed: number;
                 stopped: number;
             };
+            receipts?: components["schemas"]["WorkflowInsightReceipts"];
             figures: components["schemas"]["WorkflowInsightFigure"][];
             series?: components["schemas"]["WorkflowInsightSeries"][];
             breakdown?: components["schemas"]["WorkflowInsightBreakdown"][];
@@ -60305,6 +60334,13 @@ export interface components {
             /** @description First line of the text. */
             preview: string | null;
             channel: string | null;
+            /**
+             * @description How a message that left ended. `no_receipt` = its channel does not confirm, or the message is no longer stored. Null = it did not leave, or unknown.
+             * @enum {string|null}
+             */
+            receipt: "not_delivered" | "delivered" | "on_the_way" | "unconfirmed" | "no_receipt" | null;
+            /** @description Why it did not arrive (`receipt: not_delivered`). */
+            receipt_reason: string | null;
         };
         WorkflowSendsPage: {
             data: components["schemas"]["WorkflowRecentSend"][];
@@ -60338,6 +60374,7 @@ export interface components {
             };
             has_activity: boolean;
             totals: {
+                receipts?: components["schemas"]["WorkflowInsightReceipts"];
                 figures: components["schemas"]["WorkflowInsightFigure"][];
                 series: components["schemas"]["WorkflowInsightSeries"][];
                 breakdown: components["schemas"]["WorkflowInsightBreakdown"][];
@@ -260751,6 +260788,24 @@ export interface operations {
                      *         "blocks": [],
                      *         "has_activity": true,
                      *         "totals": {
+                     *           "receipts": {
+                     *             "state": "known",
+                     *             "not_delivered": 1,
+                     *             "unconfirmed": 0,
+                     *             "on_the_way": 2,
+                     *             "confirms_delivery": true,
+                     *             "channels": [
+                     *               {
+                     *                 "key": "whatsapp",
+                     *                 "label": "WhatsApp",
+                     *                 "sent": 20,
+                     *                 "not_delivered": 1,
+                     *                 "confirms_delivery": true
+                     *               }
+                     *             ],
+                     *             "note": null,
+                     *             "reason": null
+                     *           },
                      *           "figures": [
                      *             {
                      *               "key": "started",
@@ -260985,6 +261040,24 @@ export interface operations {
                      *               "inside": 1,
                      *               "failed": 1,
                      *               "stopped": 9
+                     *             },
+                     *             "receipts": {
+                     *               "state": "known",
+                     *               "not_delivered": 1,
+                     *               "unconfirmed": 0,
+                     *               "on_the_way": 2,
+                     *               "confirms_delivery": true,
+                     *               "channels": [
+                     *                 {
+                     *                   "key": "whatsapp",
+                     *                   "label": "WhatsApp",
+                     *                   "sent": 20,
+                     *                   "not_delivered": 1,
+                     *                   "confirms_delivery": true
+                     *                 }
+                     *               ],
+                     *               "note": null,
+                     *               "reason": null
                      *             },
                      *             "figures": [
                      *               {
@@ -261310,7 +261383,9 @@ export interface operations {
                      *               "status": "sent",
                      *               "reason": null,
                      *               "preview": "¡Hola! Vi tu consulta en el sitio, ¿qué estás buscando?",
-                     *               "channel": "whatsapp"
+                     *               "channel": "whatsapp",
+                     *               "receipt": "delivered",
+                     *               "receipt_reason": null
                      *             }
                      *           ],
                      *           "next_cursor": null,
@@ -261384,6 +261459,8 @@ export interface operations {
                 limit?: number;
                 /** @description Only this camino (path key, `paths[].key`); absent = the whole automation. */
                 path?: string;
+                /** @description `not_delivered`: only the messages that left and did not arrive (WhatsApp rejected them, the e-mail bounced). 503 when it could not be read in time. */
+                receipt?: "not_delivered";
             };
             header?: never;
             path: {
@@ -261414,7 +261491,9 @@ export interface operations {
                      *             "status": "sent",
                      *             "reason": null,
                      *             "preview": "¡Hola! Vi tu consulta en el sitio, ¿qué estás buscando?",
-                     *             "channel": "whatsapp"
+                     *             "channel": "whatsapp",
+                     *             "receipt": "delivered",
+                     *             "receipt_reason": null
                      *           }
                      *         ],
                      *         "next_cursor": null,

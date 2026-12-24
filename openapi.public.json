@@ -58965,6 +58965,104 @@
           }
         }
       },
+      "WorkflowInsightReceipts": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "known",
+              "counting",
+              "failed"
+            ],
+            "description": "`counting`: a long count is under way, ask again in a few seconds (no partial figure is served). `failed`: it could not be read."
+          },
+          "not_delivered": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "«No llegaron»: the provider rejected it, or the e-mail bounced. A part of `sent`, which stays «it left». Null = unknown (`reason`), never 0."
+          },
+          "unconfirmed": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "«Sin confirmar»: 24 hours without a receipt, on a channel that confirms. Null = unknown (`reason`), or no channel here confirms (`note`)."
+          },
+          "on_the_way": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "«En camino»: the same, still within the 24 hours."
+          },
+          "confirms_delivery": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether every channel here says a message arrived (WhatsApp does). Null = nothing sent yet and the channel varies."
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "sent": {
+                  "type": "integer"
+                },
+                "not_delivered": {
+                  "type": "integer"
+                },
+                "confirms_delivery": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "sent",
+                "not_delivered",
+                "confirms_delivery"
+              ]
+            },
+            "description": "The channels the messages really went by, most used first."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the channels that do not confirm can say, one sentence: print it. Null when all confirm."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the figures are null, one sentence; null when known."
+          }
+        },
+        "required": [
+          "state",
+          "not_delivered",
+          "unconfirmed",
+          "on_the_way",
+          "confirms_delivery",
+          "channels",
+          "note",
+          "reason"
+        ],
+        "description": "How the messages sent ended. One message counts once, by its last receipt: a rejected WhatsApp replaced by an e-mail counts as the e-mail. On a `send` step that is not a call, and on the totals when a step has it; absent otherwise. Not a breakdown of `sent`: the figures here do not add up to it, so do not show them as its parts."
+      },
       "WorkflowInsightFigure": {
         "type": "object",
         "properties": {
@@ -59269,6 +59367,9 @@
             ],
             "description": "The camino’s flow through this step (every kind), for the runs that started in the counted span: `arrived` = Σ `exits[].count` + `inside` + `failed` + `stopped` = `continued` + `ended_here` + `inside`, and what arrives at a step is what left the steps before it by the exits that lead to it. Passes, not people (a loop counts each pass). The start: `arrived` = runs started, `exits` to its first steps."
           },
+          "receipts": {
+            "$ref": "#/components/schemas/WorkflowInsightReceipts"
+          },
           "figures": {
             "type": "array",
             "items": {
@@ -59391,6 +59492,28 @@
               "string",
               "null"
             ]
+          },
+          "receipt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "not_delivered",
+              "delivered",
+              "on_the_way",
+              "unconfirmed",
+              "no_receipt",
+              null
+            ],
+            "description": "How a message that left ended. `no_receipt` = its channel does not confirm, or the message is no longer stored. Null = it did not leave, or unknown."
+          },
+          "receipt_reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it did not arrive (`receipt: not_delivered`)."
           }
         },
         "required": [
@@ -59404,7 +59527,9 @@
           "status",
           "reason",
           "preview",
-          "channel"
+          "channel",
+          "receipt",
+          "receipt_reason"
         ]
       },
       "WorkflowSendsPage": {
@@ -59524,6 +59649,9 @@
           "totals": {
             "type": "object",
             "properties": {
+              "receipts": {
+                "$ref": "#/components/schemas/WorkflowInsightReceipts"
+              },
               "figures": {
                 "type": "array",
                 "items": {
@@ -412836,7 +412964,7 @@
       "get": {
         "operationId": "workflow_insights_list",
         "summary": "How an automation is doing",
-        "description": "One automation's figures in one read, custom or included, from the automations engine's own runs only: every figure counts from the later of the period start and the automation's first engine run (`period.counted_since`; `period.since_label` says «desde el 2 dic» when the period starts before it). `steps`: in the order each camino draws them, its start first (`node_id` `entry:<path>`), each with its `kind` (declared by the catalogue for its step type: start, send, notify, task, action, call, wait, decide, approval, end, none) and `figures` (stable keys, a served Spanish `label`, a `unit`: count, ratio, duration_ms, datetime), plus `series` (per workspace day), `breakdown` (not-sent reasons, channels, exits per output) and the last `errors` where the kind has them. A start: started, inside now, and for a start on a clock its «próximos» (`upcoming`, `upcoming_next_at`). A sending step: sent, not sent and why, waiting for an OK, held for its send window, replied within 72 hours (any message of the customer in any of their conversations) and the reply rate (not for a call). A team notice, a task, a record change: done and failed. A call to another system: done, failed, typical time. A wait / decision: how many took each output. An approval: waiting, approved, rejected, expired, typical time to decide. An end: how many ended there. `totals`: started, inside now, finished, reached the goal, failed, sent today, sent, reply rate, waiting for an OK, how runs ended (`ended_by`), who did not receive a message today and why, `in_queue`. `attention`: what a person must do, each a full sentence with an action and a workspace-relative `href`. `recent_sends`: the latest messages; `hidden_reason` is set when the caller's role may not see them. `reasons`: one plain sentence for each empty block. Test runs are left out. Requires `workflows:read`.",
+        "description": "One automation's figures in one read, custom or included, from the automations engine's own runs only: every figure counts from the later of the period start and the automation's first engine run (`period.counted_since`; `period.since_label` says «desde el 2 dic» when the period starts before it). `steps`: in the order each camino draws them, its start first (`node_id` `entry:<path>`), each with its `kind` (declared by the catalogue for its step type: start, send, notify, task, action, call, wait, decide, approval, end, none) and `figures` (stable keys, a served Spanish `label`, a `unit`: count, ratio, duration_ms, datetime), plus `series` (per workspace day), `breakdown` (not-sent reasons, channels, exits per output) and the last `errors` where the kind has them. A start: started, inside now, and for a start on a clock its «próximos» (`upcoming`, `upcoming_next_at`). A sending step: sent, not sent and why, waiting for an OK, held for its send window, replied within 72 hours (any message of the customer in any of their conversations) and the reply rate (not for a call). A team notice, a task, a record change: done and failed. A call to another system: done, failed, typical time. A wait / decision: how many took each output. An approval: waiting, approved, rejected, expired, typical time to decide. An end: how many ended there. `totals`: started, inside now, finished, reached the goal, failed, sent today, sent, reply rate, waiting for an OK, how runs ended (`ended_by`), who did not receive a message today and why, `in_queue`. `attention`: what a person must do, each a full sentence with an action and a workspace-relative `href`. `recent_sends`: the latest messages; `hidden_reason` is set when the caller's role may not see them. `reasons`: one plain sentence for each empty block. `receipts` (totals and each sending step, not a call): of the messages sent, how many did not arrive, are still unconfirmed or on the way, and which channels confirm; `sent` keeps meaning «it left». Test runs are left out. Requires `workflows:read`.",
         "security": [
           {
             "BearerAuth": []
@@ -412943,6 +413071,24 @@
                     "blocks": [],
                     "has_activity": true,
                     "totals": {
+                      "receipts": {
+                        "state": "known",
+                        "not_delivered": 1,
+                        "unconfirmed": 0,
+                        "on_the_way": 2,
+                        "confirms_delivery": true,
+                        "channels": [
+                          {
+                            "key": "whatsapp",
+                            "label": "WhatsApp",
+                            "sent": 20,
+                            "not_delivered": 1,
+                            "confirms_delivery": true
+                          }
+                        ],
+                        "note": null,
+                        "reason": null
+                      },
                       "figures": [
                         {
                           "key": "started",
@@ -413177,6 +413323,24 @@
                           "inside": 1,
                           "failed": 1,
                           "stopped": 9
+                        },
+                        "receipts": {
+                          "state": "known",
+                          "not_delivered": 1,
+                          "unconfirmed": 0,
+                          "on_the_way": 2,
+                          "confirms_delivery": true,
+                          "channels": [
+                            {
+                              "key": "whatsapp",
+                              "label": "WhatsApp",
+                              "sent": 20,
+                              "not_delivered": 1,
+                              "confirms_delivery": true
+                            }
+                          ],
+                          "note": null,
+                          "reason": null
                         },
                         "figures": [
                           {
@@ -413502,7 +413666,9 @@
                           "status": "sent",
                           "reason": null,
                           "preview": "¡Hola! Vi tu consulta en el sitio, ¿qué estás buscando?",
-                          "channel": "whatsapp"
+                          "channel": "whatsapp",
+                          "receipt": "delivered",
+                          "receipt_reason": null
                         }
                       ],
                       "next_cursor": null,
@@ -413581,7 +413747,7 @@
       "get": {
         "operationId": "workflow_insights_sends_list",
         "summary": "More of an automation’s latest messages",
-        "description": "The next page of `recent_sends` (pass the previous page's `next_cursor`), newest first, with the same rows and the same role rules. Requires `workflows:read`.",
+        "description": "The next page of `recent_sends` (pass the previous page's `next_cursor`), newest first, with the same rows and the same role rules. `receipt=not_delivered`: only the ones that left and did not arrive, each with its `receipt_reason`. Requires `workflows:read`.",
         "security": [
           {
             "BearerAuth": []
@@ -413643,6 +413809,19 @@
             "description": "Only this camino (path key, `paths[].key`); absent = the whole automation.",
             "name": "path",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "not_delivered"
+              ],
+              "description": "`not_delivered`: only the messages that left and did not arrive (WhatsApp rejected them, the e-mail bounced). 503 when it could not be read in time."
+            },
+            "required": false,
+            "description": "`not_delivered`: only the messages that left and did not arrive (WhatsApp rejected them, the e-mail bounced). 503 when it could not be read in time.",
+            "name": "receipt",
+            "in": "query"
           }
         ],
         "responses": {
@@ -413675,7 +413854,9 @@
                         "status": "sent",
                         "reason": null,
                         "preview": "¡Hola! Vi tu consulta en el sitio, ¿qué estás buscando?",
-                        "channel": "whatsapp"
+                        "channel": "whatsapp",
+                        "receipt": "delivered",
+                        "receipt_reason": null
                       }
                     ],
                     "next_cursor": null,
