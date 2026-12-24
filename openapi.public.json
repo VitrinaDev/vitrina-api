@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "25.2.1",
+    "version": "25.4.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -125,6 +125,7 @@
                   "meta_pixel_not_allowed",
                   "SLOT_TAKEN",
                   "PAST_SLOT",
+                  "OUTSIDE_HOURS",
                   "PROFESSIONAL_TAKEN",
                   "SLOT_BLOCKED",
                   "UNKNOWN_PROFESSIONAL",
@@ -51172,6 +51173,32 @@
           },
           "inherited": {
             "type": "boolean"
+          },
+          "pausa_after": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "starts_time": {
+                "type": "string",
+                "description": "`HH:MM`, the clinic’s wall clock."
+              },
+              "ends_time": {
+                "type": "string",
+                "description": "`HH:MM`, the clinic’s wall clock."
+              },
+              "next_pattern_id": {
+                "type": "string",
+                "description": "The window that resumes after it."
+              }
+            },
+            "required": [
+              "starts_time",
+              "ends_time",
+              "next_pattern_id"
+            ],
+            "description": "The professional’s pausa right after this window: the gap until their next window of the same day, sucursal and validity. Null = none follows. Always present when patterns are read, and in the answer of a write that adds or removes a pausa; absent in the answer of any other write."
           },
           "created_at": {
             "type": "string"
@@ -365473,7 +365500,7 @@
       "post": {
         "operationId": "clinic_agenda_appointments_create",
         "summary": "Book a cita in the diary Vitrina owns",
-        "description": "Routes through the tenant's booking engine, so a vendor clinic gets its own engine's honest refusal rather than a local row the vendor never hears about. Pass either the `slot_ref` from `GET /clinic/agenda/availability` or a `professional_id` outright (a drag-to-create on the grid has no ref). One transaction: the cita, its prestación line with the duration and price FROZEN, and — when a deposit policy applies — the `customer_obligation` the ledger settles against. A collision is refused with `slot_taken` and fresh alternatives unless `allow_overbook` is set, which also requires a reason: a sobrecupo nobody can explain is indistinguishable from a double booking. On a native clinic a cita is not forced into a plan de tratamiento: it joins the patient's newest open plan with the same professional that still holds its prestación, else none (`treatment_plan_id` on the row); pass `treatment_plan_id` to book into a plan of your choice (the patient's own, not closed — else `invalid_treatment_plan`), `new_treatment_plan: true` to open a new plan named after the visit type, or `no_treatment_plan: true` to keep it out of every plan. `duration_minutes` (staff) books a length other than the visit type's: the cita ends `starts_at` + it. A prestación with eligible professionals set refuses anyone else (`professional_not_eligible`). THE PATIENT IS TOLD: a booking from the product or an API key confirms the cita to the patient (WhatsApp, else e-mail; native diary, a cita still ahead, with a ficha). A CONNECTED APP books silently unless it sets `notify_patient: true` and holds `messages:send`; then the answer carries `patient_notice` saying it was withheld. Answers the cita as `GET /clinic/appointments/{id}` draws it, with `modality` and, when the call named `plan_item_id`, `plan_item_linked`. Requires `clinic:write`, which no connected app holds by default.",
+        "description": "Routes through the tenant's booking engine, so a vendor clinic gets its own engine's honest refusal rather than a local row the vendor never hears about. Pass either the `slot_ref` from `GET /clinic/agenda/availability` or a `professional_id` outright (a drag-to-create on the grid has no ref). One transaction: the cita, its prestación line with the duration and price FROZEN, and — when a deposit policy applies — the `customer_obligation` the ledger settles against. A collision is refused with `slot_taken` and fresh alternatives unless `allow_overbook` is set, which also requires a reason: a sobrecupo nobody can explain is indistinguishable from a double booking. On a native clinic a cita is not forced into a plan de tratamiento: it joins the patient's newest open plan with the same professional that still holds its prestación, else none (`treatment_plan_id` on the row); pass `treatment_plan_id` to book into a plan of your choice (the patient's own, not closed — else `invalid_treatment_plan`), `new_treatment_plan: true` to open a new plan named after the visit type, or `no_treatment_plan: true` to keep it out of every plan. Outside the professional's hours (their pausa, before or after them, a closed holiday, a date's special hours) it answers 409 `outside_hours`, which only a person in Vitrina can confirm (`confirm_outside_hours`). `duration_minutes` (staff) books a length other than the visit type's: the cita ends `starts_at` + it. A prestación with eligible professionals set refuses anyone else (`professional_not_eligible`). THE PATIENT IS TOLD: a booking from the product or an API key confirms the cita to the patient (WhatsApp, else e-mail; native diary, a cita still ahead, with a ficha). A CONNECTED APP books silently unless it sets `notify_patient: true` and holds `messages:send`; then the answer carries `patient_notice` saying it was withheld. Answers the cita as `GET /clinic/appointments/{id}` draws it, with `modality` and, when the call named `plan_item_id`, `plan_item_linked`. Requires `clinic:write`, which no connected app holds by default.",
         "security": [
           {
             "BearerAuth": []
@@ -365568,6 +365595,10 @@
                   },
                   "confirm_past": {
                     "type": "boolean"
+                  },
+                  "confirm_outside_hours": {
+                    "type": "boolean",
+                    "description": "A person in Vitrina confirmed a cita outside the professional's hours («¿agendar igual?»). Without it, an hour in their pausa, before or after their hours, on a closed holiday or outside a date's special hours answers 409 `outside_hours`, with `details.outside_hours` = `{reason, professional_name, starts_time, ends_time, label}` (`reason`: `pausa`, `outside_horario`, `special_date` or `holiday`; the times are the pausa's). Ignored from an API key, a personal token or a connected app: only a person can confirm. Native diary only."
                   },
                   "modality": {
                     "type": "string",
@@ -365812,7 +365843,7 @@
       "post": {
         "operationId": "clinic_agenda_walk_in_create",
         "summary": "«Llegó sin cita»: a cita now, already arrived",
-        "description": "The patient is at the counter with no booking: books a cita now (or at `starts_at`) on the native diary with the motivo she comes for, within the professional's sobrecupo allowance (a full hour answers `slot_taken`), and marks it «Llegó». No confirmation is sent and no abono is opened. A patient who already holds a cita today is refused with `has_cita_today` (and that cita's `appointment_id`): mark that one arrived instead. Answers the cita as `GET /clinic/appointments/{id}` draws it, with `modality`. Requires `clinic:write`.",
+        "description": "The patient is at the counter with no booking: books a cita now (or at `starts_at`) on the native diary with the motivo she comes for, within the professional's sobrecupo allowance (a full hour answers `slot_taken`), and marks it «Llegó». No confirmation is sent and no abono is opened. A patient who already holds a cita today is refused with `has_cita_today` (and that cita's `appointment_id`): mark that one arrived instead. Outside the professional's hours, or on a day the clinic is closed, a person signed in to Vitrina records it for today without being asked; an API key, a personal token or a connected app is refused with 409 `OUTSIDE_HOURS` (`details.code` `outside_hours`), with no way to confirm. For a later day outside those hours everybody is refused with 409 `OUTSIDE_HOURS` and `details.code` `walk_in_later_day`: book it with `POST /clinic/agenda/appointments` instead. Answers the cita as `GET /clinic/appointments/{id}` draws it, with `modality`. Requires `clinic:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -366756,7 +366787,7 @@
       "patch": {
         "operationId": "clinic_agenda_appointment_update",
         "summary": "Move a cita",
-        "description": "Reschedule through the owning engine — a native cita moves inside one transaction under the same per-professional lock a booking takes, and a mirrored one moves the way its vendor moves citas. The deposit's deadline travels with it: a cita moved a week out with a deadline that stayed put is a \"vencido\" nobody can date. `professional_id` / `resource_id` move the cita to another agenda or room in the same stroke; omitted, it keeps the ones it has. The patient is told only with `notify_patient: true` (a connected app also needs `messages:send`). Answers the cita as `GET /clinic/appointments/{id}` draws it, with `modality` and `patient_notice` when a notice was asked for. Requires `clinic:write`.",
+        "description": "Reschedule through the owning engine — a native cita moves inside one transaction under the same per-professional lock a booking takes, and a mirrored one moves the way its vendor moves citas. The deposit's deadline travels with it: a cita moved a week out with a deadline that stayed put is a \"vencido\" nobody can date. `professional_id` / `resource_id` move the cita to another agenda or room in the same stroke; omitted, it keeps the ones it has. A move to an hour outside the hours of the professional answers 409 `outside_hours`, which only a person in Vitrina can confirm (`confirm_outside_hours`). The patient is told only with `notify_patient: true` (a connected app also needs `messages:send`). Answers the cita as `GET /clinic/appointments/{id}` draws it, with `modality` and `patient_notice` when a notice was asked for. Requires `clinic:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -366814,6 +366845,10 @@
                   },
                   "confirm_past": {
                     "type": "boolean"
+                  },
+                  "confirm_outside_hours": {
+                    "type": "boolean",
+                    "description": "A person in Vitrina confirmed a cita outside the professional's hours («¿agendar igual?»). Without it, an hour in their pausa, before or after their hours, on a closed holiday or outside a date's special hours answers 409 `outside_hours`, with `details.outside_hours` = `{reason, professional_name, starts_time, ends_time, label}` (`reason`: `pausa`, `outside_horario`, `special_date` or `holiday`; the times are the pausa's). Ignored from an API key, a personal token or a connected app: only a person can confirm. Native diary only."
                   },
                   "modality": {
                     "type": "string",
@@ -402618,6 +402653,33 @@
                       "valid_to": null,
                       "is_editable": true,
                       "inherited": false,
+                      "pausa_after": {
+                        "starts_time": "13:00",
+                        "ends_time": "14:00",
+                        "next_pattern_id": "b3b3b3b3-0000-4000-8000-000000000002"
+                      },
+                      "created_at": "2026-11-02T13:00:00.000Z",
+                      "updated_at": "2026-11-02T13:00:00.000Z"
+                    },
+                    {
+                      "id": "b3b3b3b3-0000-4000-8000-000000000002",
+                      "source": "native",
+                      "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                      "professional_name": "Ana Pérez",
+                      "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                      "location_name": "Sucursal Centro",
+                      "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                      "resource_name": "Sillón 1",
+                      "weekday": 1,
+                      "starts_time": "14:00",
+                      "ends_time": "18:00",
+                      "slot_step_minutes": 30,
+                      "overbook_limit": 0,
+                      "valid_from": "2026-11-01",
+                      "valid_to": null,
+                      "is_editable": true,
+                      "inherited": false,
+                      "pausa_after": null,
                       "created_at": "2026-11-02T13:00:00.000Z",
                       "updated_at": "2026-11-02T13:00:00.000Z"
                     }
@@ -402682,6 +402744,697 @@
         "x-required-scopes": [
           [
             "clinic:read"
+          ]
+        ]
+      },
+      "post": {
+        "operationId": "clinic_professional_patterns_create",
+        "summary": "Add a work pattern on one or more days",
+        "description": "The same window on every day in `weekdays` (1 = Monday … 7 = Sunday), one row per day, written together; answers the rows created. ⚠ A DAY NOT WORKED HAS NO ROW: `starts_time === ends_time` is how a vendor spells \"does not work\" and is refused here (400), because a zero-width window would have to be special-cased by every consumer. `resource_id` pins the pattern to a room and must be in the same sucursal.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Clinic Agenda"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "location_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "resource_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "starts_time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  },
+                  "ends_time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  },
+                  "slot_step_minutes": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 5,
+                    "maximum": 480
+                  },
+                  "overbook_limit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20
+                  },
+                  "valid_from": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "valid_to": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "weekdays": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    },
+                    "minItems": 1,
+                    "maxItems": 7
+                  },
+                  "pausa": {
+                    "type": "object",
+                    "properties": {
+                      "starts_time": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                      },
+                      "ends_time": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                      }
+                    },
+                    "required": [
+                      "starts_time",
+                      "ends_time"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The professional's pausa, strictly inside the window (else 400): each day is written as TWO windows around it, with the same room, overbooking, validity and slot step."
+                  }
+                },
+                "required": [
+                  "location_id",
+                  "starts_time",
+                  "ends_time",
+                  "weekdays"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                "weekdays": [
+                  1
+                ],
+                "starts_time": "09:00",
+                "ends_time": "18:00",
+                "slot_step_minutes": 30,
+                "pausa": {
+                  "starts_time": "13:00",
+                  "ends_time": "14:00"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Work patterns, one per day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ClinicWorkPattern"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$",
+                      "description": "The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.",
+                      "example": "CLP"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "b3b3b3b3-0000-4000-8000-000000000001",
+                      "source": "native",
+                      "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                      "professional_name": "Ana Pérez",
+                      "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                      "location_name": "Sucursal Centro",
+                      "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                      "resource_name": "Sillón 1",
+                      "weekday": 1,
+                      "starts_time": "09:00",
+                      "ends_time": "13:00",
+                      "slot_step_minutes": 30,
+                      "overbook_limit": 0,
+                      "valid_from": "2026-11-01",
+                      "valid_to": null,
+                      "is_editable": true,
+                      "inherited": false,
+                      "pausa_after": {
+                        "starts_time": "13:00",
+                        "ends_time": "14:00",
+                        "next_pattern_id": "b3b3b3b3-0000-4000-8000-000000000002"
+                      },
+                      "created_at": "2026-11-02T13:00:00.000Z",
+                      "updated_at": "2026-11-02T13:00:00.000Z"
+                    },
+                    {
+                      "id": "b3b3b3b3-0000-4000-8000-000000000002",
+                      "source": "native",
+                      "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                      "professional_name": "Ana Pérez",
+                      "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                      "location_name": "Sucursal Centro",
+                      "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                      "resource_name": "Sillón 1",
+                      "weekday": 1,
+                      "starts_time": "14:00",
+                      "ends_time": "18:00",
+                      "slot_step_minutes": 30,
+                      "overbook_limit": 0,
+                      "valid_from": "2026-11-01",
+                      "valid_to": null,
+                      "is_editable": true,
+                      "inherited": false,
+                      "pausa_after": null,
+                      "created_at": "2026-11-02T13:00:00.000Z",
+                      "updated_at": "2026-11-02T13:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-connected-app": "pseudonym",
+        "x-required-scopes": [
+          [
+            "clinic_admin:write"
+          ]
+        ]
+      }
+    },
+    "/clinic/patterns/{id}/pausa": {
+      "post": {
+        "operationId": "clinic_pattern_pausa_create",
+        "summary": "Add a pausa to a work pattern",
+        "description": "Splits the window in two around the pausa: nobody is offered an hour in it, and both windows keep the room, overbooking, validity and slot step. The pausa must be strictly inside the window (400). `weekdays` puts it on those days too, in the window of the same sucursal and `valid_to` that contains it; days with none come back in `skipped_weekdays`. All the days are written, or none. A pausa is read back as `pausa_after` on the window before it. A professional who follows the sucursal hours (`inherited`) needs their own horario first. Requires `clinic_admin:write`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Clinic Agenda"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "starts_time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  },
+                  "ends_time": {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):([0-5]\\d)$"
+                  },
+                  "weekdays": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    },
+                    "minItems": 1,
+                    "maxItems": 7,
+                    "description": "Put the same pausa on these days too (1 = Monday … 7 = Sunday). The window's own day is always included."
+                  }
+                },
+                "required": [
+                  "starts_time",
+                  "ends_time"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "starts_time": "13:00",
+                "ends_time": "14:00",
+                "weekdays": [
+                  1,
+                  6
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The windows around the pausa, two per day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "patterns": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ClinicWorkPattern"
+                          }
+                        },
+                        "skipped_weekdays": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          },
+                          "description": "Days asked for with no window that contains it."
+                        }
+                      },
+                      "required": [
+                        "patterns",
+                        "skipped_weekdays"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$",
+                      "description": "The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.",
+                      "example": "CLP"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "patterns": [
+                      {
+                        "id": "b3b3b3b3-0000-4000-8000-000000000001",
+                        "source": "native",
+                        "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                        "professional_name": "Ana Pérez",
+                        "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                        "location_name": "Sucursal Centro",
+                        "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                        "resource_name": "Sillón 1",
+                        "weekday": 1,
+                        "starts_time": "09:00",
+                        "ends_time": "13:00",
+                        "slot_step_minutes": 30,
+                        "overbook_limit": 0,
+                        "valid_from": "2026-11-01",
+                        "valid_to": null,
+                        "is_editable": true,
+                        "inherited": false,
+                        "pausa_after": {
+                          "starts_time": "13:00",
+                          "ends_time": "14:00",
+                          "next_pattern_id": "b3b3b3b3-0000-4000-8000-000000000002"
+                        },
+                        "created_at": "2026-11-02T13:00:00.000Z",
+                        "updated_at": "2026-11-02T13:00:00.000Z"
+                      },
+                      {
+                        "id": "b3b3b3b3-0000-4000-8000-000000000002",
+                        "source": "native",
+                        "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                        "professional_name": "Ana Pérez",
+                        "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                        "location_name": "Sucursal Centro",
+                        "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                        "resource_name": "Sillón 1",
+                        "weekday": 1,
+                        "starts_time": "14:00",
+                        "ends_time": "18:00",
+                        "slot_step_minutes": 30,
+                        "overbook_limit": 0,
+                        "valid_from": "2026-11-01",
+                        "valid_to": null,
+                        "is_editable": true,
+                        "inherited": false,
+                        "pausa_after": null,
+                        "created_at": "2026-11-02T13:00:00.000Z",
+                        "updated_at": "2026-11-02T13:00:00.000Z"
+                      }
+                    ],
+                    "skipped_weekdays": [
+                      6
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-connected-app": "pseudonym",
+        "x-required-scopes": [
+          [
+            "clinic_admin:write"
+          ]
+        ]
+      },
+      "delete": {
+        "operationId": "clinic_pattern_pausa_delete",
+        "summary": "Remove the pausa after a work pattern",
+        "description": "`id` is the window BEFORE the pausa (the one with `pausa_after`); it and the next become one window. 409 `no_pausa` when none follows, `pausa_sides_differ` when the two differ in room, overbooking or slot step (`details.fields` names which): make them equal first. Requires `clinic_admin:write`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Clinic Agenda"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The joined window",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicWorkPattern"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$",
+                      "description": "The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.",
+                      "example": "CLP"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "id": "b3b3b3b3-0000-4000-8000-000000000001",
+                    "source": "native",
+                    "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                    "professional_name": "Ana Pérez",
+                    "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                    "location_name": "Sucursal Centro",
+                    "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                    "resource_name": "Sillón 1",
+                    "weekday": 1,
+                    "starts_time": "09:00",
+                    "ends_time": "18:00",
+                    "slot_step_minutes": 30,
+                    "overbook_limit": 0,
+                    "valid_from": "2026-11-01",
+                    "valid_to": null,
+                    "is_editable": true,
+                    "inherited": false,
+                    "pausa_after": null,
+                    "created_at": "2026-11-02T13:00:00.000Z",
+                    "updated_at": "2026-11-02T13:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-connected-app": "pseudonym",
+        "x-required-scopes": [
+          [
+            "clinic_admin:write"
           ]
         ]
       }

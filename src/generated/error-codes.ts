@@ -84,6 +84,7 @@ export type ErrorCode =
   | 'meta_pixel_not_allowed'
   | 'SLOT_TAKEN'
   | 'PAST_SLOT'
+  | 'OUTSIDE_HOURS'
   | 'PROFESSIONAL_TAKEN'
   | 'SLOT_BLOCKED'
   | 'UNKNOWN_PROFESSIONAL'
@@ -475,6 +476,7 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'meta_pixel_not_allowed',
   'SLOT_TAKEN',
   'PAST_SLOT',
+  'OUTSIDE_HOURS',
   'PROFESSIONAL_TAKEN',
   'SLOT_BLOCKED',
   'UNKNOWN_PROFESSIONAL',
