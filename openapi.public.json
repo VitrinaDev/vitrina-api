@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "25.6.1",
+    "version": "25.7.3",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -9516,6 +9516,8 @@
               "appointment.imported",
               "campaign.sent",
               "campaign.paused",
+              "campaign.replied",
+              "campaign.booked",
               "sending_domain.verified",
               "coach.proposals_ready",
               "coach.finding_ready",
@@ -9904,6 +9906,8 @@
                 "appointment.imported",
                 "campaign.sent",
                 "campaign.paused",
+                "campaign.replied",
+                "campaign.booked",
                 "sending_domain.verified",
                 "coach.proposals_ready",
                 "coach.finding_ready",
@@ -46853,6 +46857,153 @@
           "updated_at"
         ]
       },
+      "CampaignReplyAutomations": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Replies to this campaign can start automations: the workspace sends campaigns, and the channel is one whose replies are read (WhatsApp, email)."
+          },
+          "count": {
+            "type": "integer",
+            "description": "Automations its replies start, whether on or off."
+          },
+          "active_count": {
+            "type": "integer",
+            "description": "Of them, the ones a reply starts right now."
+          },
+          "automations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "workflow_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "icon": {
+                  "type": "string",
+                  "description": "lucide icon name of the start."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "draft",
+                    "active",
+                    "paused",
+                    "archived"
+                  ],
+                  "description": "The status the automations list shows."
+                },
+                "never_switched_on": {
+                  "type": "boolean",
+                  "description": "Off since it was created: show it as off, not paused."
+                },
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "campaign",
+                    "any"
+                  ],
+                  "description": "`campaign`: it names this campaign; `any`: it takes every campaign’s replies."
+                },
+                "summary": {
+                  "type": "string",
+                  "description": "When it starts and its first step, in Spanish."
+                }
+              },
+              "required": [
+                "workflow_id",
+                "name",
+                "icon",
+                "status",
+                "never_switched_on",
+                "scope",
+                "summary"
+              ]
+            },
+            "description": "Most recently changed first; empty without `workflows:read`."
+          },
+          "form": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "template_key": {
+                "type": "string",
+                "description": "For `POST /workflows/from-template`, with `params`."
+              },
+              "buttons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "suggested": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "suggested"
+                  ]
+                },
+                "description": "The quick-reply buttons of the campaign’s template; `suggested` false for one that declines."
+              },
+              "has_template": {
+                "type": "boolean",
+                "description": "False while a WhatsApp campaign has no template, or the campaign is not saved."
+              },
+              "due_options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "default": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label",
+                    "default"
+                  ]
+                }
+              },
+              "default_name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "template_key",
+              "buttons",
+              "has_template",
+              "due_options",
+              "default_name"
+            ],
+            "description": "What the create form offers; null without `workflows:write`."
+          }
+        },
+        "required": [
+          "available",
+          "count",
+          "active_count",
+          "automations",
+          "form"
+        ]
+      },
       "MessagingBudget": {
         "type": "object",
         "properties": {
@@ -47790,6 +47941,35 @@
             ],
             "description": "The template quick-reply button the person's first reply tapped; null when they wrote free text or did not reply."
           },
+          "outcome": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "booked",
+                  "attended",
+                  "paid",
+                  "visit",
+                  "sale",
+                  "lead",
+                  "won"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "description": "The step in the workspace’s words, in Spanish."
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ],
+            "description": "The furthest thing the person did after receiving it (same steps and rules as `outcomes` in the campaign’s results); null = none, not measurable, or not the caller’s to read (`outcomes.per_person`)."
+          },
           "sent_at": {
             "type": [
               "string",
@@ -47852,6 +48032,7 @@
           "error",
           "error_reason",
           "replied_button",
+          "outcome",
           "sent_at",
           "delivered_at",
           "read_at",
@@ -48088,6 +48269,115 @@
               "timezone",
               "points"
             ]
+          },
+          "outcomes": {
+            "type": "object",
+            "properties": {
+              "window_days": {
+                "type": "integer",
+                "description": "Days after each person’s own send in which the first thing they do counts."
+              },
+              "settled": {
+                "type": "boolean",
+                "description": "Every recipient’s window has passed. Until then new people can still appear; later steps (attended, paid, sale, won) can grow after it too."
+              },
+              "window_closes_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The latest send plus the window; null while nothing was sent."
+              },
+              "received_recipients": {
+                "type": "integer",
+                "description": "Recipients the campaign was sent to and did not fail for."
+              },
+              "measurable_recipients": {
+                "type": "integer",
+                "description": "Of `received_recipients`, those whose outcome can be told: linked to a contact."
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "booked",
+                        "attended",
+                        "paid",
+                        "visit",
+                        "sale",
+                        "lead",
+                        "won"
+                      ]
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "The step in the workspace’s words, in Spanish."
+                    },
+                    "count": {
+                      "type": "integer",
+                      "description": "People who reached it, among everyone who received it."
+                    },
+                    "rate": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "count / delivered; null when none was delivered."
+                    },
+                    "replied_count": {
+                      "type": "integer",
+                      "description": "Of `count`, those who had replied to the campaign."
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "count",
+                    "rate",
+                    "replied_count"
+                  ]
+                },
+                "description": "The steps this workspace has, in order: `booked`, `attended` with an agenda, and `paid` when some payment is recorded; `visit`, `sale` when its leads get visits; otherwise `lead`, `won`. Empty when it has none of them."
+              },
+              "tasks": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "created": {
+                    "type": "integer"
+                  },
+                  "done": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "created",
+                  "done"
+                ],
+                "description": "Tasks automations left because of this campaign’s replies, and how many are done."
+              },
+              "per_person": {
+                "type": "boolean",
+                "description": "Whether the caller reads each person’s outcome: the `outcome` of a recipient, its filter and the CSV’s «Resultado». It takes the scope that already reads the fact, over the whole team’s records: `appointments:read` for booked and attended, `clinic_money:read` for paid, `leads:read` for visit, sale, lead and won. False too when `steps` is empty. The counts do not depend on it."
+              }
+            },
+            "required": [
+              "window_days",
+              "settled",
+              "window_closes_at",
+              "received_recipients",
+              "measurable_recipients",
+              "steps",
+              "tasks",
+              "per_person"
+            ],
+            "description": "What the people who received the campaign did afterwards. It follows the message in time; it does not prove the message caused it."
           }
         },
         "required": [
@@ -48099,7 +48389,8 @@
           "free_text",
           "failures",
           "opt_outs",
-          "timeline"
+          "timeline",
+          "outcomes"
         ]
       },
       "CampaignMetaInsights": {
@@ -76894,6 +77185,10 @@
                         "type": "string",
                         "description": "The longer explanation, shown behind the field’s «?» (a tooltip), never in the flow of the form."
                       },
+                      "placeholder": {
+                        "type": "string",
+                        "description": "What the picker says while nothing is chosen («Cualquier campaña»). Absent = your own words."
+                      },
                       "required": {
                         "type": "boolean"
                       },
@@ -77757,6 +78052,10 @@
                       "help_more": {
                         "type": "string",
                         "description": "The longer explanation, shown behind the field’s «?» (a tooltip), never in the flow of the form."
+                      },
+                      "placeholder": {
+                        "type": "string",
+                        "description": "What the picker says while nothing is chosen («Cualquier campaña»). Absent = your own words."
                       },
                       "required": {
                         "type": "boolean"
@@ -78905,6 +79204,10 @@
                 "help_more": {
                   "type": "string",
                   "description": "The longer explanation, shown behind the field’s «?» (a tooltip), never in the flow of the form."
+                },
+                "placeholder": {
+                  "type": "string",
+                  "description": "What the picker says while nothing is chosen («Cualquier campaña»). Absent = your own words."
                 },
                 "required": {
                   "type": "boolean"
@@ -159814,6 +160117,8 @@
                         "appointment.imported",
                         "campaign.sent",
                         "campaign.paused",
+                        "campaign.replied",
+                        "campaign.booked",
                         "sending_domain.verified",
                         "coach.proposals_ready",
                         "coach.finding_ready",
@@ -360069,7 +360374,7 @@
       "get": {
         "operationId": "campaigns_list",
         "summary": "List campaigns",
-        "description": "Filter by `status`, `channel` and/or `audience_id` (the campaigns that used or will use one audience). Paginated with `limit` (default 50, max 100) and `offset`; the count comes back as `meta.pagination.total`, NOT `meta.total`.",
+        "description": "Filter by `status`, `channel` and/or `audience_id` (the campaigns that used or will use one audience). Paginated with `limit` (default 50, max 100) and `offset`; the count comes back as `meta.pagination.total`, NOT `meta.total`. Each carries `reply_automations: { count, active_count }`, the automations its replies start (`GET /campaigns/{id}/reply-automations`).",
         "security": [
           {
             "BearerAuth": []
@@ -360196,6 +360501,10 @@
                       "read_count": 64,
                       "failed_count": 0,
                       "replied_count": 0,
+                      "reply_automations": {
+                        "count": 0,
+                        "active_count": 0
+                      },
                       "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                       "created_at": "2026-10-01T14:00:00.000Z",
                       "updated_at": "2026-10-01T14:00:00.000Z"
@@ -360237,6 +360546,10 @@
                       "read_count": 0,
                       "failed_count": 0,
                       "replied_count": 0,
+                      "reply_automations": {
+                        "count": 0,
+                        "active_count": 0
+                      },
                       "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                       "created_at": "2026-10-01T14:00:00.000Z",
                       "updated_at": "2026-10-01T14:00:00.000Z"
@@ -360557,6 +360870,10 @@
                     "read_count": 0,
                     "failed_count": 0,
                     "replied_count": 0,
+                    "reply_automations": {
+                      "count": 0,
+                      "active_count": 0
+                    },
                     "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                     "created_at": "2026-10-01T14:00:00.000Z",
                     "updated_at": "2026-10-01T14:00:00.000Z"
@@ -360644,6 +360961,305 @@
         "x-required-scopes": [
           [
             "campaigns:write"
+          ]
+        ]
+      }
+    },
+    "/campaigns/reply-automations": {
+      "get": {
+        "operationId": "campaigns_reply_automations_list",
+        "summary": "The automations every campaign’s replies start",
+        "description": "For a campaign not saved yet: the automations with the start «Responde a una campaña» that name no campaign, so they will take its replies too. `channel` is what the campaign will be sent by. Same answer as `GET /campaigns/{id}/reply-automations`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Campaigns"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "email",
+                "whatsapp",
+                "voice"
+              ],
+              "description": "What the campaign will be sent by; `available` depends on it."
+            },
+            "required": false,
+            "description": "What the campaign will be sent by; `available` depends on it.",
+            "name": "channel",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The automations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CampaignReplyAutomations"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "available": true,
+                    "count": 0,
+                    "active_count": 0,
+                    "automations": [],
+                    "form": {
+                      "template_key": "call_interested_reply",
+                      "buttons": [],
+                      "has_template": false,
+                      "due_options": [
+                        {
+                          "value": "in_2_hours",
+                          "label": "En 2 horas",
+                          "default": true
+                        },
+                        {
+                          "value": "same_day",
+                          "label": "El mismo día",
+                          "default": false
+                        },
+                        {
+                          "value": "next_day",
+                          "label": "Al día siguiente",
+                          "default": false
+                        }
+                      ],
+                      "default_name": "Llamar a quien respondió interesado"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "campaigns:read"
+          ]
+        ]
+      }
+    },
+    "/campaigns/{id}/reply-automations": {
+      "get": {
+        "operationId": "campaign_reply_automations_list",
+        "summary": "The automations this campaign’s replies start",
+        "description": "The automations whose start is «Responde a una campaña» and that name this campaign (`scope: campaign`) or none (`scope: any`), as they run: an unpublished change does not show. `count` and `active_count` are always served; `automations` needs `workflows:read` and `form` — what to offer when creating one with `POST /workflows/from-template` — needs `workflows:write`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Campaigns"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The automations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/CampaignReplyAutomations"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "available": true,
+                    "count": 1,
+                    "active_count": 1,
+                    "automations": [
+                      {
+                        "workflow_id": "7a7a7a7a-0000-4000-8000-0000000000f7",
+                        "name": "Llamar a quien respondió: Recordatorio de control",
+                        "icon": "reply",
+                        "status": "active",
+                        "never_switched_on": false,
+                        "scope": "campaign",
+                        "summary": "Cuando alguien responde a la campaña «Recordatorio de control» con «Me interesa». Llamada: «Llamar: respondió a la campaña» (para dentro de 2 horas, para Ana Ejemplo)"
+                      }
+                    ],
+                    "form": {
+                      "template_key": "call_interested_reply",
+                      "buttons": [
+                        {
+                          "label": "Me interesa",
+                          "suggested": true
+                        },
+                        {
+                          "label": "No me interesa",
+                          "suggested": false
+                        }
+                      ],
+                      "has_template": true,
+                      "due_options": [
+                        {
+                          "value": "in_2_hours",
+                          "label": "En 2 horas",
+                          "default": true
+                        },
+                        {
+                          "value": "same_day",
+                          "label": "El mismo día",
+                          "default": false
+                        },
+                        {
+                          "value": "next_day",
+                          "label": "Al día siguiente",
+                          "default": false
+                        }
+                      ],
+                      "default_name": "Llamar a quien respondió: Recordatorio de control"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "campaigns:read"
           ]
         ]
       }
@@ -360853,7 +361469,7 @@
       "get": {
         "operationId": "campaign_get",
         "summary": "Fetch one campaign with its stats",
-        "description": "The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause.",
+        "description": "The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause. `reply_automations: { count, active_count }` is how many automations its replies start.",
         "security": [
           {
             "BearerAuth": []
@@ -360926,6 +361542,10 @@
                     "read_count": 64,
                     "failed_count": 0,
                     "replied_count": 0,
+                    "reply_automations": {
+                      "count": 0,
+                      "active_count": 0
+                    },
                     "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                     "created_at": "2026-10-01T14:00:00.000Z",
                     "updated_at": "2026-10-01T14:00:00.000Z",
@@ -361339,6 +361959,10 @@
                     "read_count": 0,
                     "failed_count": 0,
                     "replied_count": 0,
+                    "reply_automations": {
+                      "count": 0,
+                      "active_count": 0
+                    },
                     "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                     "created_at": "2026-10-01T14:00:00.000Z",
                     "updated_at": "2026-10-01T14:30:00.000Z"
@@ -361511,6 +362135,10 @@
                     "read_count": 64,
                     "failed_count": 0,
                     "replied_count": 0,
+                    "reply_automations": {
+                      "count": 0,
+                      "active_count": 0
+                    },
                     "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                     "created_at": "2026-10-01T14:00:00.000Z",
                     "updated_at": "2026-10-01T15:10:00.000Z",
@@ -361724,6 +362352,10 @@
                     "read_count": 0,
                     "failed_count": 0,
                     "replied_count": 0,
+                    "reply_automations": {
+                      "count": 0,
+                      "active_count": 0
+                    },
                     "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                     "created_at": "2026-10-01T14:00:00.000Z",
                     "updated_at": "2026-10-01T14:40:00.000Z"
@@ -361922,6 +362554,10 @@
                     "read_count": 0,
                     "failed_count": 0,
                     "replied_count": 0,
+                    "reply_automations": {
+                      "count": 0,
+                      "active_count": 0
+                    },
                     "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                     "created_at": "2026-10-01T14:00:00.000Z",
                     "updated_at": "2026-10-01T15:00:00.000Z"
@@ -362263,6 +362899,10 @@
                     "read_count": 64,
                     "failed_count": 0,
                     "replied_count": 0,
+                    "reply_automations": {
+                      "count": 0,
+                      "active_count": 0
+                    },
                     "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                     "created_at": "2026-10-01T14:00:00.000Z",
                     "updated_at": "2026-10-01T15:20:00.000Z"
@@ -362441,6 +363081,10 @@
                     "read_count": 64,
                     "failed_count": 0,
                     "replied_count": 0,
+                    "reply_automations": {
+                      "count": 0,
+                      "active_count": 0
+                    },
                     "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                     "created_at": "2026-10-01T14:00:00.000Z",
                     "updated_at": "2026-10-01T15:45:00.000Z"
@@ -362620,6 +363264,10 @@
                     "read_count": 64,
                     "failed_count": 0,
                     "replied_count": 0,
+                    "reply_automations": {
+                      "count": 0,
+                      "active_count": 0
+                    },
                     "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                     "created_at": "2026-10-01T14:00:00.000Z",
                     "updated_at": "2026-10-01T15:50:00.000Z"
@@ -362701,7 +363349,7 @@
       "get": {
         "operationId": "campaign_recipients_list",
         "summary": "List the campaign’s recipients",
-        "description": "One row per recipient with its delivery state — `pending`, `sent`, `delivered`, `read`, `failed` or `suppressed`. `suppressed` means the contact was in the audience but the suppression list stopped the send, which is a successful outcome rather than a failure.\n\nThe list only exists once the run materialises it, so a draft or not-yet-started campaign answers empty rather than previewing who WOULD receive it. `limit` defaults to 50 and caps at 500; the count is `meta.pagination.total`.\n\nFilters: `state`, `error_code` (Meta's code, failed rows of one reason) and `replied`. Each row carries Meta's raw `error`, the same failure in plain language with a suggested action (`error_reason`), and `replied_button` — the template quick-reply button the person's first reply tapped (null for free text or no reply).",
+        "description": "One row per recipient with its delivery state — `pending`, `sent`, `delivered`, `read`, `failed` or `suppressed`. `suppressed` means the contact was in the audience but the suppression list stopped the send, which is a successful outcome rather than a failure.\n\nThe list only exists once the run materialises it, so a draft or not-yet-started campaign answers empty rather than previewing who WOULD receive it. `limit` defaults to 50 and caps at 500; the count is `meta.pagination.total`.\n\nFilters: `state`, `error_code` (Meta's code, failed rows of one reason), `replied` and `outcome`. Each row carries Meta's raw `error`, the same failure in plain language with a suggested action (`error_reason`), `replied_button` — the template quick-reply button the person's first reply tapped (null for free text or no reply) — and `outcome`, the furthest thing the person did after receiving it (the steps of `outcomes` in `GET /campaigns/{id}/results`). A caller who may not read each person’s outcome (`outcomes.per_person` false) gets `outcome: null` in every row and a 403 on the `outcome` filter.",
         "security": [
           {
             "BearerAuth": []
@@ -362760,6 +363408,26 @@
             "required": false,
             "description": "`true`: only recipients who replied; `false`: only those who did not.",
             "name": "replied",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "booked",
+                "attended",
+                "paid",
+                "visit",
+                "sale",
+                "lead",
+                "won",
+                "none"
+              ],
+              "description": "Only the recipients whose furthest outcome is this one (the `outcome.key` of the row); `none`: those with no outcome. 403 when `outcomes.per_person` is false for the caller in a workspace with steps."
+            },
+            "required": false,
+            "description": "Only the recipients whose furthest outcome is this one (the `outcome.key` of the row); `none`: those with no outcome. 403 when `outcomes.per_person` is false for the caller in a workspace with steps.",
+            "name": "outcome",
             "in": "query"
           },
           {
@@ -362972,7 +363640,7 @@
       "get": {
         "operationId": "campaign_recipients_export_csv_list",
         "summary": "Export the campaign’s recipients as CSV",
-        "description": "The whole recipients list (same filters as the list: `state`, `error_code`, `replied`) as a UTF-8 CSV with a BOM and Spanish headers: `Nombre, Identificador, Estado, Enviado, Entregado, Leído, Respondió, Botón, Código de error, Motivo, Acción sugerida`. Times are in the workspace time zone. Requires `campaigns:read` AND `contacts:read` (it carries names and phone numbers).",
+        "description": "The whole recipients list (same filters as the list: `state`, `error_code`, `replied`, `outcome`) as a UTF-8 CSV with a BOM and Spanish headers: `Nombre, Identificador, Estado, Enviado, Entregado, Leído, Respondió, Botón, Código de error, Motivo, Acción sugerida, Resultado` (the last one only when `outcomes.per_person` is true). Times are in the workspace time zone. Requires `campaigns:read` AND `contacts:read` (it carries names and phone numbers).",
         "security": [
           {
             "BearerAuth": []
@@ -363031,6 +363699,26 @@
             "required": false,
             "description": "`true`: only recipients who replied; `false`: only those who did not.",
             "name": "replied",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "booked",
+                "attended",
+                "paid",
+                "visit",
+                "sale",
+                "lead",
+                "won",
+                "none"
+              ],
+              "description": "Only the recipients whose furthest outcome is this one (the `outcome.key` of the row); `none`: those with no outcome. 403 when `outcomes.per_person` is false for the caller in a workspace with steps."
+            },
+            "required": false,
+            "description": "Only the recipients whose furthest outcome is this one (the `outcome.key` of the row); `none`: those with no outcome. 403 when `outcomes.per_person` is false for the caller in a workspace with steps.",
+            "name": "outcome",
             "in": "query"
           }
         ],
@@ -363111,7 +363799,7 @@
       "get": {
         "operationId": "campaign_results_list",
         "summary": "The campaign’s results",
-        "description": "What happened to the campaign, from its own recipients: the funnel (`recipients → sent → delivered → read → replied`, plus `failed`, `opted_out`, `suppressed`, `pending`) and its rates (delivered/sent, read/delivered, replied/delivered); replies per template quick-reply button (a reply whose first message is a button label) and the `free_text` rest; failures grouped by Meta error code, each with a plain-language reason (es/en) and a suggested `action`; opt-outs attributable to the campaign (recorded by it, or on a recipient’s number within the reply-attribution window after the send) by reason; and a timeline of sends, deliveries, reads and replies per hour (per day past a week), bucketed in the workspace time zone. Delivery/read times are recorded from 2026-10-14 on; older sends show in the funnel but not in the timeline.",
+        "description": "What happened to the campaign, from its own recipients: the funnel (`recipients → sent → delivered → read → replied`, plus `failed`, `opted_out`, `suppressed`, `pending`) and its rates (delivered/sent, read/delivered, replied/delivered); replies per template quick-reply button (a reply whose first message is a button label) and the `free_text` rest; failures grouped by Meta error code, each with a plain-language reason (es/en) and a suggested `action`; opt-outs attributable to the campaign (recorded by it, or on a recipient’s number within the reply-attribution window after the send) by reason; and a timeline of sends, deliveries, reads and replies per hour (per day past a week), bucketed in the workspace time zone. Delivery/read times are recorded from 2026-10-14 on; older sends show in the funnel but not in the timeline.\n\n`outcomes` is what the people who received it did afterwards. The first thing (a cita booked, a visit booked, a new lead) counts within `window_days` of each person’s own send; what comes of that same cita or lead (attended, paid, sold, won) counts whenever it happens. `steps` holds only what the workspace has: `booked`, `attended` with an agenda, plus `paid` when some payment is recorded; `visit`, `sale` when its leads get visits; otherwise `lead`, `won`; empty when it has none. People are counted once per step, and `replied_count` says how many of them had replied. `received_recipients` is everybody it was sent to and did not fail for; `measurable_recipients`, those of them linked to a contact. `tasks` counts the tasks left by the automations the campaign started (a reply, a booking after it). `per_person` says whether the caller may read which person did what.",
         "security": [
           {
             "BearerAuth": []
@@ -363226,6 +363914,41 @@
                           "replied": 2
                         }
                       ]
+                    },
+                    "outcomes": {
+                      "window_days": 7,
+                      "settled": true,
+                      "window_closes_at": "2026-09-22T17:00:00.000Z",
+                      "received_recipients": 55,
+                      "measurable_recipients": 53,
+                      "steps": [
+                        {
+                          "key": "booked",
+                          "label": "Cita agendada",
+                          "count": 9,
+                          "rate": 0.1731,
+                          "replied_count": 7
+                        },
+                        {
+                          "key": "attended",
+                          "label": "Cita atendida",
+                          "count": 6,
+                          "rate": 0.1154,
+                          "replied_count": 5
+                        },
+                        {
+                          "key": "paid",
+                          "label": "Pago recibido",
+                          "count": 4,
+                          "rate": 0.0769,
+                          "replied_count": 4
+                        }
+                      ],
+                      "tasks": {
+                        "created": 10,
+                        "done": 8
+                      },
+                      "per_person": true
                     }
                   }
                 }
@@ -483341,7 +484064,7 @@
       "post": {
         "operationId": "workflows_from_template_create",
         "summary": "Create an automation from a ready-made one",
-        "description": "Creates the automation with the template’s steps as its draft, always OFF (`draft`): nothing runs until it is activated. A ready-made built-in (`kind: builtin`, e.g. the reminders the workspace already sends) keeps its steps locked and only its settings editable, and there is one per workspace (409 for a second). A retry with the same `Idempotency-Key` returns the first answer instead of creating twice. Requires `workflows:write`.",
+        "description": "Creates the automation with the template’s steps as its draft, always OFF (`draft`): nothing runs until it is activated. A ready-made built-in (`kind: builtin`, e.g. the reminders the workspace already sends) keeps its steps locked and only its settings editable, and there is one per workspace (409 for a second). `params` fills in the choices the template takes: `call_interested_reply` («Llamar a quien respondió interesado») takes the campaign, the buttons, who calls and by when (`form` of `GET /campaigns/{id}/reply-automations`); 404 for a campaign or a person that is not of this workspace, 400 with `field_errors` for a button the campaign’s template does not have. Without `params` the template is created as the gallery shows it. A retry with the same `Idempotency-Key` returns the first answer instead of creating twice. Requires `workflows:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -483365,6 +484088,63 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "campaign_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Only replies to this campaign; absent = to any campaign."
+                      },
+                      "buttons": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "maxItems": 50,
+                        "default": [],
+                        "description": "The quick-reply buttons that start it, by label. None, and `free_text` false = any reply."
+                      },
+                      "free_text": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "A written reply starts it too."
+                      },
+                      "assignee_user_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "Who gets the call: a member of the workspace."
+                      },
+                      "due": {
+                        "type": "string",
+                        "enum": [
+                          "in_2_hours",
+                          "same_day",
+                          "next_day"
+                        ],
+                        "default": "in_2_hours",
+                        "description": "When the call is due (`form.due_options`)."
+                      },
+                      "first_only": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Once per person and campaign."
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "description": "The automation’s name; the body’s `name` wins."
+                      }
+                    },
+                    "required": [
+                      "assignee_user_id"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The choices a template takes, so the automation is created filled in. `call_interested_reply` takes these; any other template refuses `params` (400)."
                   }
                 },
                 "required": [
@@ -692121,7 +692901,7 @@
       "get": {
         "operationId": "whatsapp_templates_list",
         "summary": "List WhatsApp templates",
-        "description": "Optionally narrowed to one `messaging_account_id` and/or `status`. Every template the workspace has created, mirrored from Meta.",
+        "description": "Optionally narrowed to one `messaging_account_id` and/or `status`. Every template the workspace has created, mirrored from Meta. Each carries `reply_buttons: { quick_replies, labels, has_opt_out }`: its quick-reply buttons, and whether one of them («No me interesa», «Por ahora no»…) stops promotional messages when tapped.",
         "security": [
           {
             "BearerAuth": []
@@ -692224,6 +693004,11 @@
                         }
                       },
                       "components": null,
+                      "reply_buttons": {
+                        "quick_replies": 0,
+                        "labels": [],
+                        "has_opt_out": false
+                      },
                       "status": "APPROVED",
                       "rejection_reason": null,
                       "managed_for": null,
@@ -692613,6 +693398,11 @@
                       }
                     },
                     "components": null,
+                    "reply_buttons": {
+                      "quick_replies": 0,
+                      "labels": [],
+                      "has_opt_out": false
+                    },
                     "status": "PENDING",
                     "rejection_reason": null,
                     "managed_for": null,
@@ -693296,6 +694086,11 @@
                       }
                     },
                     "components": null,
+                    "reply_buttons": {
+                      "quick_replies": 0,
+                      "labels": [],
+                      "has_opt_out": false
+                    },
                     "status": "APPROVED",
                     "rejection_reason": null,
                     "managed_for": null,
@@ -693477,6 +694272,11 @@
                       }
                     },
                     "components": null,
+                    "reply_buttons": {
+                      "quick_replies": 0,
+                      "labels": [],
+                      "has_opt_out": false
+                    },
                     "status": "APPROVED",
                     "rejection_reason": null,
                     "managed_for": null,
@@ -694494,6 +695294,11 @@
                       }
                     },
                     "components": null,
+                    "reply_buttons": {
+                      "quick_replies": 0,
+                      "labels": [],
+                      "has_opt_out": false
+                    },
                     "status": "APPROVED",
                     "rejection_reason": null,
                     "managed_for": null,
@@ -694664,6 +695469,11 @@
                       }
                     },
                     "components": null,
+                    "reply_buttons": {
+                      "quick_replies": 0,
+                      "labels": [],
+                      "has_opt_out": false
+                    },
                     "status": "APPROVED",
                     "rejection_reason": null,
                     "managed_for": null,
@@ -695864,7 +696674,7 @@
       "get": {
         "operationId": "whatsapp_template_get",
         "summary": "Fetch one WhatsApp template",
-        "description": "The local mirror row, including Meta’s `status`, the param labels/examples set on it, and its bindings.",
+        "description": "The local mirror row, including Meta’s `status`, the param labels/examples set on it, its bindings and its `reply_buttons` (as in the list).",
         "security": [
           {
             "BearerAuth": []
@@ -695936,6 +696746,11 @@
                       }
                     },
                     "components": null,
+                    "reply_buttons": {
+                      "quick_replies": 0,
+                      "labels": [],
+                      "has_opt_out": false
+                    },
                     "status": "APPROVED",
                     "rejection_reason": null,
                     "managed_for": null,
@@ -696218,6 +697033,11 @@
                         "text": "Hola {{nombre}}, esta semana tenemos precios especiales. ¿Te cuento?"
                       }
                     ],
+                    "reply_buttons": {
+                      "quick_replies": 0,
+                      "labels": [],
+                      "has_opt_out": false
+                    },
                     "status": "APPROVED",
                     "rejection_reason": null,
                     "managed_for": null,

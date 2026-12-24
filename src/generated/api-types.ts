@@ -19243,7 +19243,7 @@ export interface paths {
         };
         /**
          * List campaigns
-         * @description Filter by `status`, `channel` and/or `audience_id` (the campaigns that used or will use one audience). Paginated with `limit` (default 50, max 100) and `offset`; the count comes back as `meta.pagination.total`, NOT `meta.total`.
+         * @description Filter by `status`, `channel` and/or `audience_id` (the campaigns that used or will use one audience). Paginated with `limit` (default 50, max 100) and `offset`; the count comes back as `meta.pagination.total`, NOT `meta.total`. Each carries `reply_automations: { count, active_count }`, the automations its replies start (`GET /campaigns/{id}/reply-automations`).
          */
         get: operations["campaigns_list"];
         put?: never;
@@ -19256,6 +19256,46 @@ export interface paths {
          *     `send_mode`: `paced` (default) continues across the rolling 24 h windows of the number’s messaging limit by itself; `asap` sends what fits now and pauses (`budget_exhausted`). `pilot_size` (1–1000) sends that many random recipients first and pauses (`pilot`) until resumed. `send_window` (WhatsApp): when paced batches may leave — `{ timezone (IANA), days [1–7], start "HH:MM", end "HH:MM" }`, start < end, same day; null = the workspace default. An invalid one is a 400 with `field_errors`.
          */
         post: operations["campaigns_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/reply-automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automations every campaign’s replies start
+         * @description For a campaign not saved yet: the automations with the start «Responde a una campaña» that name no campaign, so they will take its replies too. `channel` is what the campaign will be sent by. Same answer as `GET /campaigns/{id}/reply-automations`.
+         */
+        get: operations["campaigns_reply_automations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{id}/reply-automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automations this campaign’s replies start
+         * @description The automations whose start is «Responde a una campaña» and that name this campaign (`scope: campaign`) or none (`scope: any`), as they run: an unpublished change does not show. `count` and `active_count` are always served; `automations` needs `workflows:read` and `form` — what to offer when creating one with `POST /workflows/from-template` — needs `workflows:write`.
+         */
+        get: operations["campaign_reply_automations_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19297,7 +19337,7 @@ export interface paths {
         };
         /**
          * Fetch one campaign with its stats
-         * @description The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause.
+         * @description The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause. `reply_automations: { count, active_count }` is how many automations its replies start.
          */
         get: operations["campaign_get"];
         put?: never;
@@ -19497,7 +19537,7 @@ export interface paths {
          *
          *     The list only exists once the run materialises it, so a draft or not-yet-started campaign answers empty rather than previewing who WOULD receive it. `limit` defaults to 50 and caps at 500; the count is `meta.pagination.total`.
          *
-         *     Filters: `state`, `error_code` (Meta's code, failed rows of one reason) and `replied`. Each row carries Meta's raw `error`, the same failure in plain language with a suggested action (`error_reason`), and `replied_button` — the template quick-reply button the person's first reply tapped (null for free text or no reply).
+         *     Filters: `state`, `error_code` (Meta's code, failed rows of one reason), `replied` and `outcome`. Each row carries Meta's raw `error`, the same failure in plain language with a suggested action (`error_reason`), `replied_button` — the template quick-reply button the person's first reply tapped (null for free text or no reply) — and `outcome`, the furthest thing the person did after receiving it (the steps of `outcomes` in `GET /campaigns/{id}/results`). A caller who may not read each person’s outcome (`outcomes.per_person` false) gets `outcome: null` in every row and a 403 on the `outcome` filter.
          */
         get: operations["campaign_recipients_list"];
         put?: never;
@@ -19517,7 +19557,7 @@ export interface paths {
         };
         /**
          * Export the campaign’s recipients as CSV
-         * @description The whole recipients list (same filters as the list: `state`, `error_code`, `replied`) as a UTF-8 CSV with a BOM and Spanish headers: `Nombre, Identificador, Estado, Enviado, Entregado, Leído, Respondió, Botón, Código de error, Motivo, Acción sugerida`. Times are in the workspace time zone. Requires `campaigns:read` AND `contacts:read` (it carries names and phone numbers).
+         * @description The whole recipients list (same filters as the list: `state`, `error_code`, `replied`, `outcome`) as a UTF-8 CSV with a BOM and Spanish headers: `Nombre, Identificador, Estado, Enviado, Entregado, Leído, Respondió, Botón, Código de error, Motivo, Acción sugerida, Resultado` (the last one only when `outcomes.per_person` is true). Times are in the workspace time zone. Requires `campaigns:read` AND `contacts:read` (it carries names and phone numbers).
          */
         get: operations["campaign_recipients_export_csv_list"];
         put?: never;
@@ -19538,6 +19578,8 @@ export interface paths {
         /**
          * The campaign’s results
          * @description What happened to the campaign, from its own recipients: the funnel (`recipients → sent → delivered → read → replied`, plus `failed`, `opted_out`, `suppressed`, `pending`) and its rates (delivered/sent, read/delivered, replied/delivered); replies per template quick-reply button (a reply whose first message is a button label) and the `free_text` rest; failures grouped by Meta error code, each with a plain-language reason (es/en) and a suggested `action`; opt-outs attributable to the campaign (recorded by it, or on a recipient’s number within the reply-attribution window after the send) by reason; and a timeline of sends, deliveries, reads and replies per hour (per day past a week), bucketed in the workspace time zone. Delivery/read times are recorded from 2026-10-14 on; older sends show in the funnel but not in the timeline.
+         *
+         *     `outcomes` is what the people who received it did afterwards. The first thing (a cita booked, a visit booked, a new lead) counts within `window_days` of each person’s own send; what comes of that same cita or lead (attended, paid, sold, won) counts whenever it happens. `steps` holds only what the workspace has: `booked`, `attended` with an agenda, plus `paid` when some payment is recorded; `visit`, `sale` when its leads get visits; otherwise `lead`, `won`; empty when it has none. People are counted once per step, and `replied_count` says how many of them had replied. `received_recipients` is everybody it was sent to and did not fail for; `measurable_recipients`, those of them linked to a contact. `tasks` counts the tasks left by the automations the campaign started (a reply, a booking after it). `per_person` says whether the caller may read which person did what.
          */
         get: operations["campaign_results_list"];
         put?: never;
@@ -29785,7 +29827,7 @@ export interface paths {
         put?: never;
         /**
          * Create an automation from a ready-made one
-         * @description Creates the automation with the template’s steps as its draft, always OFF (`draft`): nothing runs until it is activated. A ready-made built-in (`kind: builtin`, e.g. the reminders the workspace already sends) keeps its steps locked and only its settings editable, and there is one per workspace (409 for a second). A retry with the same `Idempotency-Key` returns the first answer instead of creating twice. Requires `workflows:write`.
+         * @description Creates the automation with the template’s steps as its draft, always OFF (`draft`): nothing runs until it is activated. A ready-made built-in (`kind: builtin`, e.g. the reminders the workspace already sends) keeps its steps locked and only its settings editable, and there is one per workspace (409 for a second). `params` fills in the choices the template takes: `call_interested_reply` («Llamar a quien respondió interesado») takes the campaign, the buttons, who calls and by when (`form` of `GET /campaigns/{id}/reply-automations`); 404 for a campaign or a person that is not of this workspace, 400 with `field_errors` for a button the campaign’s template does not have. Without `params` the template is created as the gallery shows it. A retry with the same `Idempotency-Key` returns the first answer instead of creating twice. Requires `workflows:write`.
          */
         post: operations["workflows_from_template_create"];
         delete?: never;
@@ -43260,7 +43302,7 @@ export interface paths {
         };
         /**
          * List WhatsApp templates
-         * @description Optionally narrowed to one `messaging_account_id` and/or `status`. Every template the workspace has created, mirrored from Meta.
+         * @description Optionally narrowed to one `messaging_account_id` and/or `status`. Every template the workspace has created, mirrored from Meta. Each carries `reply_buttons: { quick_replies, labels, has_opt_out }`: its quick-reply buttons, and whether one of them («No me interesa», «Por ahora no»…) stops promotional messages when tapped.
          */
         get: operations["whatsapp_templates_list"];
         put?: never;
@@ -43560,7 +43602,7 @@ export interface paths {
         };
         /**
          * Fetch one WhatsApp template
-         * @description The local mirror row, including Meta’s `status`, the param labels/examples set on it, and its bindings.
+         * @description The local mirror row, including Meta’s `status`, the param labels/examples set on it, its bindings and its `reply_buttons` (as in the list).
          */
         get: operations["whatsapp_template_get"];
         put?: never;
@@ -47727,7 +47769,7 @@ export interface components {
         };
         WebhookEventDoc: {
             /** @enum {string} */
-            name: "ai_agent.publish" | "ai_agent_graph.publish" | "agent_scenario_run.completed" | "agent_scenario_suite.completed" | "conversation.created" | "conversation.assigned" | "conversation.resolved" | "conversation.handed_off" | "complaint.opened" | "complaint.resolved" | "survey.answered" | "message.received" | "message.sent" | "ticket.opened" | "ticket.reopened" | "ticket.resolved" | "ticket.closed" | "sla.breached" | "kb.source.create" | "kb.source.embed" | "kb.source.update" | "kb.source.delete" | "kb_file.uploaded" | "kb_file.deleted" | "skill.created" | "skill.updated" | "skill.deleted" | "custom_tool.created" | "custom_tool.updated" | "custom_tool.deleted" | "macro.applied" | "cost.budget_alert" | "runtime.budget_exceeded" | "lead.created" | "lead.stage_changed" | "lead.pipeline_changed" | "lead.assigned" | "lead.won" | "lead.lost" | "lead.unqualified" | "order.created" | "order.status_changed" | "stock.synced" | "stock.source_retired" | "vehicle.published" | "vehicle.unpublished" | "vehicle.publish_failed" | "vehicle.created" | "vehicle.attachment.created" | "mercadolibre.order" | "mercadolibre.vis_lead" | "chileautos.lead" | "yapo.lead" | "website.lead" | "demo_lead.created" | "demo_lead.pending_scheduling" | "demo_lead.routed" | "demo_booking.booked" | "demo_booking.rescheduled" | "demo_booking.cancelled" | "demo_booking.held" | "demo_booking.no_show" | "lead_magnet_lead.created" | "consignment.candidate.created" | "quote.issued" | "quote.voided" | "quote.extended" | "quote.archived" | "reservation.created" | "reservation.voided" | "reservation.abono_disposed" | "reservation.converted" | "sale_note.issued" | "sale_note.approved" | "sale_note.voided" | "purchase_note.issued" | "purchase_note.corrected" | "purchase_note.voided" | "payment.recorded" | "consignment.created" | "consignment.returned" | "consignment.return_undone" | "consignment.sold" | "credit_application.recorded" | "credit_application.submitted" | "credit_application.decided" | "credit_application.withdrawn" | "price_approval.requested" | "price_approval.decided" | "contact.created" | "contact.updated" | "contact.merged" | "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.completed" | "appointment.no_show" | "appointment.reminded" | "appointment.imported" | "campaign.sent" | "campaign.paused" | "sending_domain.verified" | "coach.proposals_ready" | "coach.finding_ready" | "voice.autonomous_call" | "safety_hold.placed" | "safety_hold.ack_overdue" | "safety_hold.first_response_overdue" | "team.created" | "team.updated" | "team.deleted" | "custom_role.created" | "custom_role.updated" | "custom_role.deleted" | "macro.created" | "macro.updated" | "macro.deleted" | "assignment_rule.created" | "assignment_rule.updated" | "assignment_rule.deleted" | "sla_policy.created" | "sla_policy.updated" | "sla_policy.deleted" | "automation_trigger.created" | "automation_trigger.updated" | "automation_trigger.deleted" | "sending_domain.created" | "sending_domain.deleted" | "whatsapp_template.created" | "whatsapp_template.status_changed" | "whatsapp_template.deleted" | "whatsapp_flow.created" | "whatsapp_flow.published" | "whatsapp_flow.deprecated" | "whatsapp_flow.deleted" | "whatsapp_flow.completed" | "channel.connected" | "channel.updated" | "channel.disconnected" | "membership.created" | "membership.updated" | "membership.removed" | "clinic_professional.created" | "clinic_professional.updated" | "clinic_professional.deleted" | "clinic_service.created" | "clinic_service.updated" | "clinic_service.deleted" | "clinic_price_list.updated" | "clinic_pack_purchase.created" | "clinic_pack_purchase.session_consumed" | "clinic_pack_purchase.cancelled" | "clinic_budget.created" | "clinic_budget.sent" | "clinic_budget.delivered" | "clinic_budget.discount_changed" | "clinic_budget.accepted" | "clinic_budget.rejected" | "clinic_budget.voided" | "clinic_budget.mirror_changed" | "clinic_cash_session.opened" | "clinic_cash_session.closed" | "clinic_patient.created" | "clinic_patient.updated" | "clinic_patient.deleted" | "clinic_patient.merged" | "clinic_encounter.opened" | "clinic_encounter.closed" | "clinic_note.signed" | "clinic_note.amended" | "clinic_consent.signed" | "clinic_consent.revoked" | "clinic_document.uploaded" | "clinic_document.deleted" | "clinic_privacy_request.completed" | "clinic_prescription.created" | "clinic_prescription.signed" | "clinic_prescription.voided" | "clinic_prescription.discarded" | "clinic_prescription.sent" | "clinic_clinical_document.created" | "clinic_clinical_document.signed" | "clinic_clinical_document.discarded" | "clinic_clinical_document.sent" | "clinic_treatment_plan.created" | "clinic_treatment_plan.completed" | "clinic_treatment_plan.abandoned" | "clinic_treatment_plan.deleted" | "clinic_treatment_plan_item.performed" | "clinic_treatment_plan_item.reverted" | "clinic_antecedente.added" | "clinic_antecedente.corrected" | "clinic_alert.created" | "clinic_alert.dismissed" | "clinic_admin_note.added" | "clinic_admin_note.edited" | "clinic_admin_note.deleted" | "clinic_team_note.added" | "clinic_team_note.edited" | "clinic_team_note.deleted" | "clinic_payment.received" | "clinic_payment.reversed" | "clinic_tax_document.issued" | "clinic_tax_document.voided" | "clinic_form_response.submitted" | "clinic_consent.requested" | "clinic_form_response.requested" | "clinic_form_response.opened" | "clinic_patient.data_declared" | "clinic_patient.declared_change_decided";
+            name: "ai_agent.publish" | "ai_agent_graph.publish" | "agent_scenario_run.completed" | "agent_scenario_suite.completed" | "conversation.created" | "conversation.assigned" | "conversation.resolved" | "conversation.handed_off" | "complaint.opened" | "complaint.resolved" | "survey.answered" | "message.received" | "message.sent" | "ticket.opened" | "ticket.reopened" | "ticket.resolved" | "ticket.closed" | "sla.breached" | "kb.source.create" | "kb.source.embed" | "kb.source.update" | "kb.source.delete" | "kb_file.uploaded" | "kb_file.deleted" | "skill.created" | "skill.updated" | "skill.deleted" | "custom_tool.created" | "custom_tool.updated" | "custom_tool.deleted" | "macro.applied" | "cost.budget_alert" | "runtime.budget_exceeded" | "lead.created" | "lead.stage_changed" | "lead.pipeline_changed" | "lead.assigned" | "lead.won" | "lead.lost" | "lead.unqualified" | "order.created" | "order.status_changed" | "stock.synced" | "stock.source_retired" | "vehicle.published" | "vehicle.unpublished" | "vehicle.publish_failed" | "vehicle.created" | "vehicle.attachment.created" | "mercadolibre.order" | "mercadolibre.vis_lead" | "chileautos.lead" | "yapo.lead" | "website.lead" | "demo_lead.created" | "demo_lead.pending_scheduling" | "demo_lead.routed" | "demo_booking.booked" | "demo_booking.rescheduled" | "demo_booking.cancelled" | "demo_booking.held" | "demo_booking.no_show" | "lead_magnet_lead.created" | "consignment.candidate.created" | "quote.issued" | "quote.voided" | "quote.extended" | "quote.archived" | "reservation.created" | "reservation.voided" | "reservation.abono_disposed" | "reservation.converted" | "sale_note.issued" | "sale_note.approved" | "sale_note.voided" | "purchase_note.issued" | "purchase_note.corrected" | "purchase_note.voided" | "payment.recorded" | "consignment.created" | "consignment.returned" | "consignment.return_undone" | "consignment.sold" | "credit_application.recorded" | "credit_application.submitted" | "credit_application.decided" | "credit_application.withdrawn" | "price_approval.requested" | "price_approval.decided" | "contact.created" | "contact.updated" | "contact.merged" | "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.completed" | "appointment.no_show" | "appointment.reminded" | "appointment.imported" | "campaign.sent" | "campaign.paused" | "campaign.replied" | "campaign.booked" | "sending_domain.verified" | "coach.proposals_ready" | "coach.finding_ready" | "voice.autonomous_call" | "safety_hold.placed" | "safety_hold.ack_overdue" | "safety_hold.first_response_overdue" | "team.created" | "team.updated" | "team.deleted" | "custom_role.created" | "custom_role.updated" | "custom_role.deleted" | "macro.created" | "macro.updated" | "macro.deleted" | "assignment_rule.created" | "assignment_rule.updated" | "assignment_rule.deleted" | "sla_policy.created" | "sla_policy.updated" | "sla_policy.deleted" | "automation_trigger.created" | "automation_trigger.updated" | "automation_trigger.deleted" | "sending_domain.created" | "sending_domain.deleted" | "whatsapp_template.created" | "whatsapp_template.status_changed" | "whatsapp_template.deleted" | "whatsapp_flow.created" | "whatsapp_flow.published" | "whatsapp_flow.deprecated" | "whatsapp_flow.deleted" | "whatsapp_flow.completed" | "channel.connected" | "channel.updated" | "channel.disconnected" | "membership.created" | "membership.updated" | "membership.removed" | "clinic_professional.created" | "clinic_professional.updated" | "clinic_professional.deleted" | "clinic_service.created" | "clinic_service.updated" | "clinic_service.deleted" | "clinic_price_list.updated" | "clinic_pack_purchase.created" | "clinic_pack_purchase.session_consumed" | "clinic_pack_purchase.cancelled" | "clinic_budget.created" | "clinic_budget.sent" | "clinic_budget.delivered" | "clinic_budget.discount_changed" | "clinic_budget.accepted" | "clinic_budget.rejected" | "clinic_budget.voided" | "clinic_budget.mirror_changed" | "clinic_cash_session.opened" | "clinic_cash_session.closed" | "clinic_patient.created" | "clinic_patient.updated" | "clinic_patient.deleted" | "clinic_patient.merged" | "clinic_encounter.opened" | "clinic_encounter.closed" | "clinic_note.signed" | "clinic_note.amended" | "clinic_consent.signed" | "clinic_consent.revoked" | "clinic_document.uploaded" | "clinic_document.deleted" | "clinic_privacy_request.completed" | "clinic_prescription.created" | "clinic_prescription.signed" | "clinic_prescription.voided" | "clinic_prescription.discarded" | "clinic_prescription.sent" | "clinic_clinical_document.created" | "clinic_clinical_document.signed" | "clinic_clinical_document.discarded" | "clinic_clinical_document.sent" | "clinic_treatment_plan.created" | "clinic_treatment_plan.completed" | "clinic_treatment_plan.abandoned" | "clinic_treatment_plan.deleted" | "clinic_treatment_plan_item.performed" | "clinic_treatment_plan_item.reverted" | "clinic_antecedente.added" | "clinic_antecedente.corrected" | "clinic_alert.created" | "clinic_alert.dismissed" | "clinic_admin_note.added" | "clinic_admin_note.edited" | "clinic_admin_note.deleted" | "clinic_team_note.added" | "clinic_team_note.edited" | "clinic_team_note.deleted" | "clinic_payment.received" | "clinic_payment.reversed" | "clinic_tax_document.issued" | "clinic_tax_document.voided" | "clinic_form_response.submitted" | "clinic_consent.requested" | "clinic_form_response.requested" | "clinic_form_response.opened" | "clinic_patient.data_declared" | "clinic_patient.declared_change_decided";
             /** @description The schema version of this event type — every delivery carries it as `version`. Bumped only on a breaking change to `data`. */
             version: number;
             /** @description What the event is about — the `resource.type` of every delivery (`lead`, `vehicle`, `contact`, …). */
@@ -47794,7 +47836,7 @@ export interface components {
         CreateWebhookBody: {
             /** Format: uri */
             url: string;
-            events: ("*" | "ai_agent.publish" | "ai_agent_graph.publish" | "agent_scenario_run.completed" | "agent_scenario_suite.completed" | "conversation.created" | "conversation.assigned" | "conversation.resolved" | "conversation.handed_off" | "complaint.opened" | "complaint.resolved" | "survey.answered" | "message.received" | "message.sent" | "ticket.opened" | "ticket.reopened" | "ticket.resolved" | "ticket.closed" | "sla.breached" | "kb.source.create" | "kb.source.embed" | "kb.source.update" | "kb.source.delete" | "kb_file.uploaded" | "kb_file.deleted" | "skill.created" | "skill.updated" | "skill.deleted" | "custom_tool.created" | "custom_tool.updated" | "custom_tool.deleted" | "macro.applied" | "cost.budget_alert" | "runtime.budget_exceeded" | "lead.created" | "lead.stage_changed" | "lead.pipeline_changed" | "lead.assigned" | "lead.won" | "lead.lost" | "lead.unqualified" | "order.created" | "order.status_changed" | "stock.synced" | "stock.source_retired" | "vehicle.published" | "vehicle.unpublished" | "vehicle.publish_failed" | "vehicle.created" | "vehicle.attachment.created" | "mercadolibre.order" | "mercadolibre.vis_lead" | "chileautos.lead" | "yapo.lead" | "website.lead" | "demo_lead.created" | "demo_lead.pending_scheduling" | "demo_lead.routed" | "demo_booking.booked" | "demo_booking.rescheduled" | "demo_booking.cancelled" | "demo_booking.held" | "demo_booking.no_show" | "lead_magnet_lead.created" | "consignment.candidate.created" | "quote.issued" | "quote.voided" | "quote.extended" | "quote.archived" | "reservation.created" | "reservation.voided" | "reservation.abono_disposed" | "reservation.converted" | "sale_note.issued" | "sale_note.approved" | "sale_note.voided" | "purchase_note.issued" | "purchase_note.corrected" | "purchase_note.voided" | "payment.recorded" | "consignment.created" | "consignment.returned" | "consignment.return_undone" | "consignment.sold" | "credit_application.recorded" | "credit_application.submitted" | "credit_application.decided" | "credit_application.withdrawn" | "price_approval.requested" | "price_approval.decided" | "contact.created" | "contact.updated" | "contact.merged" | "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.completed" | "appointment.no_show" | "appointment.reminded" | "appointment.imported" | "campaign.sent" | "campaign.paused" | "sending_domain.verified" | "coach.proposals_ready" | "coach.finding_ready" | "voice.autonomous_call" | "safety_hold.placed" | "safety_hold.ack_overdue" | "safety_hold.first_response_overdue" | "team.created" | "team.updated" | "team.deleted" | "custom_role.created" | "custom_role.updated" | "custom_role.deleted" | "macro.created" | "macro.updated" | "macro.deleted" | "assignment_rule.created" | "assignment_rule.updated" | "assignment_rule.deleted" | "sla_policy.created" | "sla_policy.updated" | "sla_policy.deleted" | "automation_trigger.created" | "automation_trigger.updated" | "automation_trigger.deleted" | "sending_domain.created" | "sending_domain.deleted" | "whatsapp_template.created" | "whatsapp_template.status_changed" | "whatsapp_template.deleted" | "whatsapp_flow.created" | "whatsapp_flow.published" | "whatsapp_flow.deprecated" | "whatsapp_flow.deleted" | "whatsapp_flow.completed" | "channel.connected" | "channel.updated" | "channel.disconnected" | "membership.created" | "membership.updated" | "membership.removed" | "clinic_professional.created" | "clinic_professional.updated" | "clinic_professional.deleted" | "clinic_service.created" | "clinic_service.updated" | "clinic_service.deleted" | "clinic_price_list.updated" | "clinic_pack_purchase.created" | "clinic_pack_purchase.session_consumed" | "clinic_pack_purchase.cancelled" | "clinic_budget.created" | "clinic_budget.sent" | "clinic_budget.delivered" | "clinic_budget.discount_changed" | "clinic_budget.accepted" | "clinic_budget.rejected" | "clinic_budget.voided" | "clinic_budget.mirror_changed" | "clinic_cash_session.opened" | "clinic_cash_session.closed" | "clinic_patient.created" | "clinic_patient.updated" | "clinic_patient.deleted" | "clinic_patient.merged" | "clinic_encounter.opened" | "clinic_encounter.closed" | "clinic_note.signed" | "clinic_note.amended" | "clinic_consent.signed" | "clinic_consent.revoked" | "clinic_document.uploaded" | "clinic_document.deleted" | "clinic_privacy_request.completed" | "clinic_prescription.created" | "clinic_prescription.signed" | "clinic_prescription.voided" | "clinic_prescription.discarded" | "clinic_prescription.sent" | "clinic_clinical_document.created" | "clinic_clinical_document.signed" | "clinic_clinical_document.discarded" | "clinic_clinical_document.sent" | "clinic_treatment_plan.created" | "clinic_treatment_plan.completed" | "clinic_treatment_plan.abandoned" | "clinic_treatment_plan.deleted" | "clinic_treatment_plan_item.performed" | "clinic_treatment_plan_item.reverted" | "clinic_antecedente.added" | "clinic_antecedente.corrected" | "clinic_alert.created" | "clinic_alert.dismissed" | "clinic_admin_note.added" | "clinic_admin_note.edited" | "clinic_admin_note.deleted" | "clinic_team_note.added" | "clinic_team_note.edited" | "clinic_team_note.deleted" | "clinic_payment.received" | "clinic_payment.reversed" | "clinic_tax_document.issued" | "clinic_tax_document.voided" | "clinic_form_response.submitted" | "clinic_consent.requested" | "clinic_form_response.requested" | "clinic_form_response.opened" | "clinic_patient.data_declared" | "clinic_patient.declared_change_decided")[];
+            events: ("*" | "ai_agent.publish" | "ai_agent_graph.publish" | "agent_scenario_run.completed" | "agent_scenario_suite.completed" | "conversation.created" | "conversation.assigned" | "conversation.resolved" | "conversation.handed_off" | "complaint.opened" | "complaint.resolved" | "survey.answered" | "message.received" | "message.sent" | "ticket.opened" | "ticket.reopened" | "ticket.resolved" | "ticket.closed" | "sla.breached" | "kb.source.create" | "kb.source.embed" | "kb.source.update" | "kb.source.delete" | "kb_file.uploaded" | "kb_file.deleted" | "skill.created" | "skill.updated" | "skill.deleted" | "custom_tool.created" | "custom_tool.updated" | "custom_tool.deleted" | "macro.applied" | "cost.budget_alert" | "runtime.budget_exceeded" | "lead.created" | "lead.stage_changed" | "lead.pipeline_changed" | "lead.assigned" | "lead.won" | "lead.lost" | "lead.unqualified" | "order.created" | "order.status_changed" | "stock.synced" | "stock.source_retired" | "vehicle.published" | "vehicle.unpublished" | "vehicle.publish_failed" | "vehicle.created" | "vehicle.attachment.created" | "mercadolibre.order" | "mercadolibre.vis_lead" | "chileautos.lead" | "yapo.lead" | "website.lead" | "demo_lead.created" | "demo_lead.pending_scheduling" | "demo_lead.routed" | "demo_booking.booked" | "demo_booking.rescheduled" | "demo_booking.cancelled" | "demo_booking.held" | "demo_booking.no_show" | "lead_magnet_lead.created" | "consignment.candidate.created" | "quote.issued" | "quote.voided" | "quote.extended" | "quote.archived" | "reservation.created" | "reservation.voided" | "reservation.abono_disposed" | "reservation.converted" | "sale_note.issued" | "sale_note.approved" | "sale_note.voided" | "purchase_note.issued" | "purchase_note.corrected" | "purchase_note.voided" | "payment.recorded" | "consignment.created" | "consignment.returned" | "consignment.return_undone" | "consignment.sold" | "credit_application.recorded" | "credit_application.submitted" | "credit_application.decided" | "credit_application.withdrawn" | "price_approval.requested" | "price_approval.decided" | "contact.created" | "contact.updated" | "contact.merged" | "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.completed" | "appointment.no_show" | "appointment.reminded" | "appointment.imported" | "campaign.sent" | "campaign.paused" | "campaign.replied" | "campaign.booked" | "sending_domain.verified" | "coach.proposals_ready" | "coach.finding_ready" | "voice.autonomous_call" | "safety_hold.placed" | "safety_hold.ack_overdue" | "safety_hold.first_response_overdue" | "team.created" | "team.updated" | "team.deleted" | "custom_role.created" | "custom_role.updated" | "custom_role.deleted" | "macro.created" | "macro.updated" | "macro.deleted" | "assignment_rule.created" | "assignment_rule.updated" | "assignment_rule.deleted" | "sla_policy.created" | "sla_policy.updated" | "sla_policy.deleted" | "automation_trigger.created" | "automation_trigger.updated" | "automation_trigger.deleted" | "sending_domain.created" | "sending_domain.deleted" | "whatsapp_template.created" | "whatsapp_template.status_changed" | "whatsapp_template.deleted" | "whatsapp_flow.created" | "whatsapp_flow.published" | "whatsapp_flow.deprecated" | "whatsapp_flow.deleted" | "whatsapp_flow.completed" | "channel.connected" | "channel.updated" | "channel.disconnected" | "membership.created" | "membership.updated" | "membership.removed" | "clinic_professional.created" | "clinic_professional.updated" | "clinic_professional.deleted" | "clinic_service.created" | "clinic_service.updated" | "clinic_service.deleted" | "clinic_price_list.updated" | "clinic_pack_purchase.created" | "clinic_pack_purchase.session_consumed" | "clinic_pack_purchase.cancelled" | "clinic_budget.created" | "clinic_budget.sent" | "clinic_budget.delivered" | "clinic_budget.discount_changed" | "clinic_budget.accepted" | "clinic_budget.rejected" | "clinic_budget.voided" | "clinic_budget.mirror_changed" | "clinic_cash_session.opened" | "clinic_cash_session.closed" | "clinic_patient.created" | "clinic_patient.updated" | "clinic_patient.deleted" | "clinic_patient.merged" | "clinic_encounter.opened" | "clinic_encounter.closed" | "clinic_note.signed" | "clinic_note.amended" | "clinic_consent.signed" | "clinic_consent.revoked" | "clinic_document.uploaded" | "clinic_document.deleted" | "clinic_privacy_request.completed" | "clinic_prescription.created" | "clinic_prescription.signed" | "clinic_prescription.voided" | "clinic_prescription.discarded" | "clinic_prescription.sent" | "clinic_clinical_document.created" | "clinic_clinical_document.signed" | "clinic_clinical_document.discarded" | "clinic_clinical_document.sent" | "clinic_treatment_plan.created" | "clinic_treatment_plan.completed" | "clinic_treatment_plan.abandoned" | "clinic_treatment_plan.deleted" | "clinic_treatment_plan_item.performed" | "clinic_treatment_plan_item.reverted" | "clinic_antecedente.added" | "clinic_antecedente.corrected" | "clinic_alert.created" | "clinic_alert.dismissed" | "clinic_admin_note.added" | "clinic_admin_note.edited" | "clinic_admin_note.deleted" | "clinic_team_note.added" | "clinic_team_note.edited" | "clinic_team_note.deleted" | "clinic_payment.received" | "clinic_payment.reversed" | "clinic_tax_document.issued" | "clinic_tax_document.voided" | "clinic_form_response.submitted" | "clinic_consent.requested" | "clinic_form_response.requested" | "clinic_form_response.opened" | "clinic_patient.data_declared" | "clinic_patient.declared_change_decided")[];
             description?: string | null;
             /** @description «Incluir datos del recurso». `false` (the default) = every delivery is the notice: resource, changes, author, time and `url`, with `data_omitted: "not_requested"`. `true` = each delivery also carries `data` when, at dispatch time, this subscription's OWNER — whoever created it or last changed its url, events or this flag — holds the resource read scope (`read_scope` in the catalogue) and sees every record; otherwise `data_omitted` says why. An event about a dato sensible is always the notice. */
             include_data?: boolean;
@@ -57111,6 +57153,54 @@ export interface components {
             exclude_count: number;
             updated_at: string;
         };
+        CampaignReplyAutomations: {
+            /** @description Replies to this campaign can start automations: the workspace sends campaigns, and the channel is one whose replies are read (WhatsApp, email). */
+            available: boolean;
+            /** @description Automations its replies start, whether on or off. */
+            count: number;
+            /** @description Of them, the ones a reply starts right now. */
+            active_count: number;
+            /** @description Most recently changed first; empty without `workflows:read`. */
+            automations: {
+                /** Format: uuid */
+                workflow_id: string;
+                name: string;
+                /** @description lucide icon name of the start. */
+                icon: string;
+                /**
+                 * @description The status the automations list shows.
+                 * @enum {string}
+                 */
+                status: "draft" | "active" | "paused" | "archived";
+                /** @description Off since it was created: show it as off, not paused. */
+                never_switched_on: boolean;
+                /**
+                 * @description `campaign`: it names this campaign; `any`: it takes every campaign’s replies.
+                 * @enum {string}
+                 */
+                scope: "campaign" | "any";
+                /** @description When it starts and its first step, in Spanish. */
+                summary: string;
+            }[];
+            /** @description What the create form offers; null without `workflows:write`. */
+            form: {
+                /** @description For `POST /workflows/from-template`, with `params`. */
+                template_key: string;
+                /** @description The quick-reply buttons of the campaign’s template; `suggested` false for one that declines. */
+                buttons: {
+                    label: string;
+                    suggested: boolean;
+                }[];
+                /** @description False while a WhatsApp campaign has no template, or the campaign is not saved. */
+                has_template: boolean;
+                due_options: {
+                    value: string;
+                    label: string;
+                    default: boolean;
+                }[];
+                default_name: string;
+            } | null;
+        };
         MessagingBudget: {
             /** Format: uuid */
             messaging_account_id: string;
@@ -57365,6 +57455,13 @@ export interface components {
             } | null;
             /** @description The template quick-reply button the person's first reply tapped; null when they wrote free text or did not reply. */
             replied_button: string | null;
+            /** @description The furthest thing the person did after receiving it (same steps and rules as `outcomes` in the campaign’s results); null = none, not measurable, or not the caller’s to read (`outcomes.per_person`). */
+            outcome: {
+                /** @enum {string} */
+                key: "booked" | "attended" | "paid" | "visit" | "sale" | "lead" | "won";
+                /** @description The step in the workspace’s words, in Spanish. */
+                label: string;
+            } | null;
             sent_at: string | null;
             delivered_at: string | null;
             read_at: string | null;
@@ -57443,6 +57540,39 @@ export interface components {
                     read: number;
                     replied: number;
                 }[];
+            };
+            /** @description What the people who received the campaign did afterwards. It follows the message in time; it does not prove the message caused it. */
+            outcomes: {
+                /** @description Days after each person’s own send in which the first thing they do counts. */
+                window_days: number;
+                /** @description Every recipient’s window has passed. Until then new people can still appear; later steps (attended, paid, sale, won) can grow after it too. */
+                settled: boolean;
+                /** @description The latest send plus the window; null while nothing was sent. */
+                window_closes_at: string | null;
+                /** @description Recipients the campaign was sent to and did not fail for. */
+                received_recipients: number;
+                /** @description Of `received_recipients`, those whose outcome can be told: linked to a contact. */
+                measurable_recipients: number;
+                /** @description The steps this workspace has, in order: `booked`, `attended` with an agenda, and `paid` when some payment is recorded; `visit`, `sale` when its leads get visits; otherwise `lead`, `won`. Empty when it has none of them. */
+                steps: {
+                    /** @enum {string} */
+                    key: "booked" | "attended" | "paid" | "visit" | "sale" | "lead" | "won";
+                    /** @description The step in the workspace’s words, in Spanish. */
+                    label: string;
+                    /** @description People who reached it, among everyone who received it. */
+                    count: number;
+                    /** @description count / delivered; null when none was delivered. */
+                    rate: number | null;
+                    /** @description Of `count`, those who had replied to the campaign. */
+                    replied_count: number;
+                }[];
+                /** @description Tasks automations left because of this campaign’s replies, and how many are done. */
+                tasks: {
+                    created: number;
+                    done: number;
+                } | null;
+                /** @description Whether the caller reads each person’s outcome: the `outcome` of a recipient, its filter and the CSV’s «Resultado». It takes the scope that already reads the fact, over the whole team’s records: `appointments:read` for booked and attended, `clinic_money:read` for paid, `leads:read` for visit, sale, lead and won. False too when `steps` is empty. The counts do not depend on it. */
+                per_person: boolean;
             };
         };
         CampaignMetaInsights: {
@@ -64590,6 +64720,8 @@ export interface components {
                     help?: string;
                     /** @description The longer explanation, shown behind the field’s «?» (a tooltip), never in the flow of the form. */
                     help_more?: string;
+                    /** @description What the picker says while nothing is chosen («Cualquier campaña»). Absent = your own words. */
+                    placeholder?: string;
                     required?: boolean;
                     default?: unknown;
                     /** @enum {string} */
@@ -64867,6 +64999,8 @@ export interface components {
                     help?: string;
                     /** @description The longer explanation, shown behind the field’s «?» (a tooltip), never in the flow of the form. */
                     help_more?: string;
+                    /** @description What the picker says while nothing is chosen («Cualquier campaña»). Absent = your own words. */
+                    placeholder?: string;
                     required?: boolean;
                     default?: unknown;
                     /** @enum {string} */
@@ -65211,6 +65345,8 @@ export interface components {
                 help?: string;
                 /** @description The longer explanation, shown behind the field’s «?» (a tooltip), never in the flow of the form. */
                 help_more?: string;
+                /** @description What the picker says while nothing is chosen («Cualquier campaña»). Absent = your own words. */
+                placeholder?: string;
                 required?: boolean;
                 default?: unknown;
                 /** @enum {string} */
@@ -94145,7 +94281,7 @@ export interface operations {
                 "application/json": {
                     /** Format: uri */
                     url?: string;
-                    events?: ("*" | "ai_agent.publish" | "ai_agent_graph.publish" | "agent_scenario_run.completed" | "agent_scenario_suite.completed" | "conversation.created" | "conversation.assigned" | "conversation.resolved" | "conversation.handed_off" | "complaint.opened" | "complaint.resolved" | "survey.answered" | "message.received" | "message.sent" | "ticket.opened" | "ticket.reopened" | "ticket.resolved" | "ticket.closed" | "sla.breached" | "kb.source.create" | "kb.source.embed" | "kb.source.update" | "kb.source.delete" | "kb_file.uploaded" | "kb_file.deleted" | "skill.created" | "skill.updated" | "skill.deleted" | "custom_tool.created" | "custom_tool.updated" | "custom_tool.deleted" | "macro.applied" | "cost.budget_alert" | "runtime.budget_exceeded" | "lead.created" | "lead.stage_changed" | "lead.pipeline_changed" | "lead.assigned" | "lead.won" | "lead.lost" | "lead.unqualified" | "order.created" | "order.status_changed" | "stock.synced" | "stock.source_retired" | "vehicle.published" | "vehicle.unpublished" | "vehicle.publish_failed" | "vehicle.created" | "vehicle.attachment.created" | "mercadolibre.order" | "mercadolibre.vis_lead" | "chileautos.lead" | "yapo.lead" | "website.lead" | "demo_lead.created" | "demo_lead.pending_scheduling" | "demo_lead.routed" | "demo_booking.booked" | "demo_booking.rescheduled" | "demo_booking.cancelled" | "demo_booking.held" | "demo_booking.no_show" | "lead_magnet_lead.created" | "consignment.candidate.created" | "quote.issued" | "quote.voided" | "quote.extended" | "quote.archived" | "reservation.created" | "reservation.voided" | "reservation.abono_disposed" | "reservation.converted" | "sale_note.issued" | "sale_note.approved" | "sale_note.voided" | "purchase_note.issued" | "purchase_note.corrected" | "purchase_note.voided" | "payment.recorded" | "consignment.created" | "consignment.returned" | "consignment.return_undone" | "consignment.sold" | "credit_application.recorded" | "credit_application.submitted" | "credit_application.decided" | "credit_application.withdrawn" | "price_approval.requested" | "price_approval.decided" | "contact.created" | "contact.updated" | "contact.merged" | "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.completed" | "appointment.no_show" | "appointment.reminded" | "appointment.imported" | "campaign.sent" | "campaign.paused" | "sending_domain.verified" | "coach.proposals_ready" | "coach.finding_ready" | "voice.autonomous_call" | "safety_hold.placed" | "safety_hold.ack_overdue" | "safety_hold.first_response_overdue" | "team.created" | "team.updated" | "team.deleted" | "custom_role.created" | "custom_role.updated" | "custom_role.deleted" | "macro.created" | "macro.updated" | "macro.deleted" | "assignment_rule.created" | "assignment_rule.updated" | "assignment_rule.deleted" | "sla_policy.created" | "sla_policy.updated" | "sla_policy.deleted" | "automation_trigger.created" | "automation_trigger.updated" | "automation_trigger.deleted" | "sending_domain.created" | "sending_domain.deleted" | "whatsapp_template.created" | "whatsapp_template.status_changed" | "whatsapp_template.deleted" | "whatsapp_flow.created" | "whatsapp_flow.published" | "whatsapp_flow.deprecated" | "whatsapp_flow.deleted" | "whatsapp_flow.completed" | "channel.connected" | "channel.updated" | "channel.disconnected" | "membership.created" | "membership.updated" | "membership.removed" | "clinic_professional.created" | "clinic_professional.updated" | "clinic_professional.deleted" | "clinic_service.created" | "clinic_service.updated" | "clinic_service.deleted" | "clinic_price_list.updated" | "clinic_pack_purchase.created" | "clinic_pack_purchase.session_consumed" | "clinic_pack_purchase.cancelled" | "clinic_budget.created" | "clinic_budget.sent" | "clinic_budget.delivered" | "clinic_budget.discount_changed" | "clinic_budget.accepted" | "clinic_budget.rejected" | "clinic_budget.voided" | "clinic_budget.mirror_changed" | "clinic_cash_session.opened" | "clinic_cash_session.closed" | "clinic_patient.created" | "clinic_patient.updated" | "clinic_patient.deleted" | "clinic_patient.merged" | "clinic_encounter.opened" | "clinic_encounter.closed" | "clinic_note.signed" | "clinic_note.amended" | "clinic_consent.signed" | "clinic_consent.revoked" | "clinic_document.uploaded" | "clinic_document.deleted" | "clinic_privacy_request.completed" | "clinic_prescription.created" | "clinic_prescription.signed" | "clinic_prescription.voided" | "clinic_prescription.discarded" | "clinic_prescription.sent" | "clinic_clinical_document.created" | "clinic_clinical_document.signed" | "clinic_clinical_document.discarded" | "clinic_clinical_document.sent" | "clinic_treatment_plan.created" | "clinic_treatment_plan.completed" | "clinic_treatment_plan.abandoned" | "clinic_treatment_plan.deleted" | "clinic_treatment_plan_item.performed" | "clinic_treatment_plan_item.reverted" | "clinic_antecedente.added" | "clinic_antecedente.corrected" | "clinic_alert.created" | "clinic_alert.dismissed" | "clinic_admin_note.added" | "clinic_admin_note.edited" | "clinic_admin_note.deleted" | "clinic_team_note.added" | "clinic_team_note.edited" | "clinic_team_note.deleted" | "clinic_payment.received" | "clinic_payment.reversed" | "clinic_tax_document.issued" | "clinic_tax_document.voided" | "clinic_form_response.submitted" | "clinic_consent.requested" | "clinic_form_response.requested" | "clinic_form_response.opened" | "clinic_patient.data_declared" | "clinic_patient.declared_change_decided")[];
+                    events?: ("*" | "ai_agent.publish" | "ai_agent_graph.publish" | "agent_scenario_run.completed" | "agent_scenario_suite.completed" | "conversation.created" | "conversation.assigned" | "conversation.resolved" | "conversation.handed_off" | "complaint.opened" | "complaint.resolved" | "survey.answered" | "message.received" | "message.sent" | "ticket.opened" | "ticket.reopened" | "ticket.resolved" | "ticket.closed" | "sla.breached" | "kb.source.create" | "kb.source.embed" | "kb.source.update" | "kb.source.delete" | "kb_file.uploaded" | "kb_file.deleted" | "skill.created" | "skill.updated" | "skill.deleted" | "custom_tool.created" | "custom_tool.updated" | "custom_tool.deleted" | "macro.applied" | "cost.budget_alert" | "runtime.budget_exceeded" | "lead.created" | "lead.stage_changed" | "lead.pipeline_changed" | "lead.assigned" | "lead.won" | "lead.lost" | "lead.unqualified" | "order.created" | "order.status_changed" | "stock.synced" | "stock.source_retired" | "vehicle.published" | "vehicle.unpublished" | "vehicle.publish_failed" | "vehicle.created" | "vehicle.attachment.created" | "mercadolibre.order" | "mercadolibre.vis_lead" | "chileautos.lead" | "yapo.lead" | "website.lead" | "demo_lead.created" | "demo_lead.pending_scheduling" | "demo_lead.routed" | "demo_booking.booked" | "demo_booking.rescheduled" | "demo_booking.cancelled" | "demo_booking.held" | "demo_booking.no_show" | "lead_magnet_lead.created" | "consignment.candidate.created" | "quote.issued" | "quote.voided" | "quote.extended" | "quote.archived" | "reservation.created" | "reservation.voided" | "reservation.abono_disposed" | "reservation.converted" | "sale_note.issued" | "sale_note.approved" | "sale_note.voided" | "purchase_note.issued" | "purchase_note.corrected" | "purchase_note.voided" | "payment.recorded" | "consignment.created" | "consignment.returned" | "consignment.return_undone" | "consignment.sold" | "credit_application.recorded" | "credit_application.submitted" | "credit_application.decided" | "credit_application.withdrawn" | "price_approval.requested" | "price_approval.decided" | "contact.created" | "contact.updated" | "contact.merged" | "appointment.booked" | "appointment.rescheduled" | "appointment.cancelled" | "appointment.completed" | "appointment.no_show" | "appointment.reminded" | "appointment.imported" | "campaign.sent" | "campaign.paused" | "campaign.replied" | "campaign.booked" | "sending_domain.verified" | "coach.proposals_ready" | "coach.finding_ready" | "voice.autonomous_call" | "safety_hold.placed" | "safety_hold.ack_overdue" | "safety_hold.first_response_overdue" | "team.created" | "team.updated" | "team.deleted" | "custom_role.created" | "custom_role.updated" | "custom_role.deleted" | "macro.created" | "macro.updated" | "macro.deleted" | "assignment_rule.created" | "assignment_rule.updated" | "assignment_rule.deleted" | "sla_policy.created" | "sla_policy.updated" | "sla_policy.deleted" | "automation_trigger.created" | "automation_trigger.updated" | "automation_trigger.deleted" | "sending_domain.created" | "sending_domain.deleted" | "whatsapp_template.created" | "whatsapp_template.status_changed" | "whatsapp_template.deleted" | "whatsapp_flow.created" | "whatsapp_flow.published" | "whatsapp_flow.deprecated" | "whatsapp_flow.deleted" | "whatsapp_flow.completed" | "channel.connected" | "channel.updated" | "channel.disconnected" | "membership.created" | "membership.updated" | "membership.removed" | "clinic_professional.created" | "clinic_professional.updated" | "clinic_professional.deleted" | "clinic_service.created" | "clinic_service.updated" | "clinic_service.deleted" | "clinic_price_list.updated" | "clinic_pack_purchase.created" | "clinic_pack_purchase.session_consumed" | "clinic_pack_purchase.cancelled" | "clinic_budget.created" | "clinic_budget.sent" | "clinic_budget.delivered" | "clinic_budget.discount_changed" | "clinic_budget.accepted" | "clinic_budget.rejected" | "clinic_budget.voided" | "clinic_budget.mirror_changed" | "clinic_cash_session.opened" | "clinic_cash_session.closed" | "clinic_patient.created" | "clinic_patient.updated" | "clinic_patient.deleted" | "clinic_patient.merged" | "clinic_encounter.opened" | "clinic_encounter.closed" | "clinic_note.signed" | "clinic_note.amended" | "clinic_consent.signed" | "clinic_consent.revoked" | "clinic_document.uploaded" | "clinic_document.deleted" | "clinic_privacy_request.completed" | "clinic_prescription.created" | "clinic_prescription.signed" | "clinic_prescription.voided" | "clinic_prescription.discarded" | "clinic_prescription.sent" | "clinic_clinical_document.created" | "clinic_clinical_document.signed" | "clinic_clinical_document.discarded" | "clinic_clinical_document.sent" | "clinic_treatment_plan.created" | "clinic_treatment_plan.completed" | "clinic_treatment_plan.abandoned" | "clinic_treatment_plan.deleted" | "clinic_treatment_plan_item.performed" | "clinic_treatment_plan_item.reverted" | "clinic_antecedente.added" | "clinic_antecedente.corrected" | "clinic_alert.created" | "clinic_alert.dismissed" | "clinic_admin_note.added" | "clinic_admin_note.edited" | "clinic_admin_note.deleted" | "clinic_team_note.added" | "clinic_team_note.edited" | "clinic_team_note.deleted" | "clinic_payment.received" | "clinic_payment.reversed" | "clinic_tax_document.issued" | "clinic_tax_document.voided" | "clinic_form_response.submitted" | "clinic_consent.requested" | "clinic_form_response.requested" | "clinic_form_response.opened" | "clinic_patient.data_declared" | "clinic_patient.declared_change_decided")[];
                     enabled?: boolean;
                     description?: string | null;
                     /** @description «Incluir datos del recurso». `false` (the default) = every delivery is the notice: resource, changes, author, time and `url`, with `data_omitted: "not_requested"`. `true` = each delivery also carries `data` when, at dispatch time, this subscription's OWNER — whoever created it or last changed its url, events or this flag — holds the resource read scope (`read_scope` in the catalogue) and sees every record; otherwise `data_omitted` says why. An event about a dato sensible is always the notice. */
@@ -223554,6 +223690,10 @@ export interface operations {
                      *           "read_count": 64,
                      *           "failed_count": 0,
                      *           "replied_count": 0,
+                     *           "reply_automations": {
+                     *             "count": 0,
+                     *             "active_count": 0
+                     *           },
                      *           "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *           "created_at": "2026-10-01T14:00:00.000Z",
                      *           "updated_at": "2026-10-01T14:00:00.000Z"
@@ -223595,6 +223735,10 @@ export interface operations {
                      *           "read_count": 0,
                      *           "failed_count": 0,
                      *           "replied_count": 0,
+                     *           "reply_automations": {
+                     *             "count": 0,
+                     *             "active_count": 0
+                     *           },
                      *           "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *           "created_at": "2026-10-01T14:00:00.000Z",
                      *           "updated_at": "2026-10-01T14:00:00.000Z"
@@ -223787,6 +223931,10 @@ export interface operations {
                      *         "read_count": 0,
                      *         "failed_count": 0,
                      *         "replied_count": 0,
+                     *         "reply_automations": {
+                     *           "count": 0,
+                     *           "active_count": 0
+                     *         },
                      *         "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *         "created_at": "2026-10-01T14:00:00.000Z",
                      *         "updated_at": "2026-10-01T14:00:00.000Z"
@@ -223836,6 +223984,236 @@ export interface operations {
             };
             /** @description Conflict (incl. Idempotency-Key reuse with different body) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    campaigns_reply_automations_list: {
+        parameters: {
+            query?: {
+                /** @description What the campaign will be sent by; `available` depends on it. */
+                channel?: "email" | "whatsapp" | "voice";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The automations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "available": true,
+                     *         "count": 0,
+                     *         "active_count": 0,
+                     *         "automations": [],
+                     *         "form": {
+                     *           "template_key": "call_interested_reply",
+                     *           "buttons": [],
+                     *           "has_template": false,
+                     *           "due_options": [
+                     *             {
+                     *               "value": "in_2_hours",
+                     *               "label": "En 2 horas",
+                     *               "default": true
+                     *             },
+                     *             {
+                     *               "value": "same_day",
+                     *               "label": "El mismo día",
+                     *               "default": false
+                     *             },
+                     *             {
+                     *               "value": "next_day",
+                     *               "label": "Al día siguiente",
+                     *               "default": false
+                     *             }
+                     *           ],
+                     *           "default_name": "Llamar a quien respondió interesado"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["CampaignReplyAutomations"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    campaign_reply_automations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The automations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "available": true,
+                     *         "count": 1,
+                     *         "active_count": 1,
+                     *         "automations": [
+                     *           {
+                     *             "workflow_id": "7a7a7a7a-0000-4000-8000-0000000000f7",
+                     *             "name": "Llamar a quien respondió: Recordatorio de control",
+                     *             "icon": "reply",
+                     *             "status": "active",
+                     *             "never_switched_on": false,
+                     *             "scope": "campaign",
+                     *             "summary": "Cuando alguien responde a la campaña «Recordatorio de control» con «Me interesa». Llamada: «Llamar: respondió a la campaña» (para dentro de 2 horas, para Ana Ejemplo)"
+                     *           }
+                     *         ],
+                     *         "form": {
+                     *           "template_key": "call_interested_reply",
+                     *           "buttons": [
+                     *             {
+                     *               "label": "Me interesa",
+                     *               "suggested": true
+                     *             },
+                     *             {
+                     *               "label": "No me interesa",
+                     *               "suggested": false
+                     *             }
+                     *           ],
+                     *           "has_template": true,
+                     *           "due_options": [
+                     *             {
+                     *               "value": "in_2_hours",
+                     *               "label": "En 2 horas",
+                     *               "default": true
+                     *             },
+                     *             {
+                     *               "value": "same_day",
+                     *               "label": "El mismo día",
+                     *               "default": false
+                     *             },
+                     *             {
+                     *               "value": "next_day",
+                     *               "label": "Al día siguiente",
+                     *               "default": false
+                     *             }
+                     *           ],
+                     *           "default_name": "Llamar a quien respondió: Recordatorio de control"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["CampaignReplyAutomations"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -224030,6 +224408,10 @@ export interface operations {
                      *         "read_count": 64,
                      *         "failed_count": 0,
                      *         "replied_count": 0,
+                     *         "reply_automations": {
+                     *           "count": 0,
+                     *           "active_count": 0
+                     *         },
                      *         "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *         "created_at": "2026-10-01T14:00:00.000Z",
                      *         "updated_at": "2026-10-01T14:00:00.000Z",
@@ -224292,6 +224674,10 @@ export interface operations {
                      *         "read_count": 0,
                      *         "failed_count": 0,
                      *         "replied_count": 0,
+                     *         "reply_automations": {
+                     *           "count": 0,
+                     *           "active_count": 0
+                     *         },
                      *         "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *         "created_at": "2026-10-01T14:00:00.000Z",
                      *         "updated_at": "2026-10-01T14:30:00.000Z"
@@ -224431,6 +224817,10 @@ export interface operations {
                      *         "read_count": 64,
                      *         "failed_count": 0,
                      *         "replied_count": 0,
+                     *         "reply_automations": {
+                     *           "count": 0,
+                     *           "active_count": 0
+                     *         },
                      *         "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *         "created_at": "2026-10-01T14:00:00.000Z",
                      *         "updated_at": "2026-10-01T15:10:00.000Z",
@@ -224596,6 +224986,10 @@ export interface operations {
                      *         "read_count": 0,
                      *         "failed_count": 0,
                      *         "replied_count": 0,
+                     *         "reply_automations": {
+                     *           "count": 0,
+                     *           "active_count": 0
+                     *         },
                      *         "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *         "created_at": "2026-10-01T14:00:00.000Z",
                      *         "updated_at": "2026-10-01T14:40:00.000Z"
@@ -224748,6 +225142,10 @@ export interface operations {
                      *         "read_count": 0,
                      *         "failed_count": 0,
                      *         "replied_count": 0,
+                     *         "reply_automations": {
+                     *           "count": 0,
+                     *           "active_count": 0
+                     *         },
                      *         "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *         "created_at": "2026-10-01T14:00:00.000Z",
                      *         "updated_at": "2026-10-01T15:00:00.000Z"
@@ -225014,6 +225412,10 @@ export interface operations {
                      *         "read_count": 64,
                      *         "failed_count": 0,
                      *         "replied_count": 0,
+                     *         "reply_automations": {
+                     *           "count": 0,
+                     *           "active_count": 0
+                     *         },
                      *         "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *         "created_at": "2026-10-01T14:00:00.000Z",
                      *         "updated_at": "2026-10-01T15:20:00.000Z"
@@ -225152,6 +225554,10 @@ export interface operations {
                      *         "read_count": 64,
                      *         "failed_count": 0,
                      *         "replied_count": 0,
+                     *         "reply_automations": {
+                     *           "count": 0,
+                     *           "active_count": 0
+                     *         },
                      *         "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *         "created_at": "2026-10-01T14:00:00.000Z",
                      *         "updated_at": "2026-10-01T15:45:00.000Z"
@@ -225290,6 +225696,10 @@ export interface operations {
                      *         "read_count": 64,
                      *         "failed_count": 0,
                      *         "replied_count": 0,
+                     *         "reply_automations": {
+                     *           "count": 0,
+                     *           "active_count": 0
+                     *         },
                      *         "created_by": "7a7a7a7a-0000-4000-8000-000000000011",
                      *         "created_at": "2026-10-01T14:00:00.000Z",
                      *         "updated_at": "2026-10-01T15:50:00.000Z"
@@ -225368,6 +225778,8 @@ export interface operations {
                 error_code?: string;
                 /** @description `true`: only recipients who replied; `false`: only those who did not. */
                 replied?: "true" | "false";
+                /** @description Only the recipients whose furthest outcome is this one (the `outcome.key` of the row); `none`: those with no outcome. 403 when `outcomes.per_person` is false for the caller in a workspace with steps. */
+                outcome?: "booked" | "attended" | "paid" | "visit" | "sale" | "lead" | "won" | "none";
                 limit?: number;
                 offset?: number | null;
             };
@@ -225526,6 +225938,8 @@ export interface operations {
                 error_code?: string;
                 /** @description `true`: only recipients who replied; `false`: only those who did not. */
                 replied?: "true" | "false";
+                /** @description Only the recipients whose furthest outcome is this one (the `outcome.key` of the row); `none`: those with no outcome. 403 when `outcomes.per_person` is false for the caller in a workspace with steps. */
+                outcome?: "booked" | "attended" | "paid" | "visit" | "sale" | "lead" | "won" | "none";
             };
             header?: never;
             path: {
@@ -225684,6 +226098,41 @@ export interface operations {
                      *               "replied": 2
                      *             }
                      *           ]
+                     *         },
+                     *         "outcomes": {
+                     *           "window_days": 7,
+                     *           "settled": true,
+                     *           "window_closes_at": "2026-09-22T17:00:00.000Z",
+                     *           "received_recipients": 55,
+                     *           "measurable_recipients": 53,
+                     *           "steps": [
+                     *             {
+                     *               "key": "booked",
+                     *               "label": "Cita agendada",
+                     *               "count": 9,
+                     *               "rate": 0.1731,
+                     *               "replied_count": 7
+                     *             },
+                     *             {
+                     *               "key": "attended",
+                     *               "label": "Cita atendida",
+                     *               "count": 6,
+                     *               "rate": 0.1154,
+                     *               "replied_count": 5
+                     *             },
+                     *             {
+                     *               "key": "paid",
+                     *               "label": "Pago recibido",
+                     *               "count": 4,
+                     *               "rate": 0.0769,
+                     *               "replied_count": 4
+                     *             }
+                     *           ],
+                     *           "tasks": {
+                     *             "created": 10,
+                     *             "done": 8
+                     *           },
+                     *           "per_person": true
                      *         }
                      *       }
                      *     }
@@ -311454,6 +311903,42 @@ export interface operations {
                 "application/json": {
                     template_key: string;
                     name?: string;
+                    /** @description The choices a template takes, so the automation is created filled in. `call_interested_reply` takes these; any other template refuses `params` (400). */
+                    params?: {
+                        /**
+                         * Format: uuid
+                         * @description Only replies to this campaign; absent = to any campaign.
+                         */
+                        campaign_id?: string;
+                        /**
+                         * @description The quick-reply buttons that start it, by label. None, and `free_text` false = any reply.
+                         * @default []
+                         */
+                        buttons?: string[];
+                        /**
+                         * @description A written reply starts it too.
+                         * @default false
+                         */
+                        free_text?: boolean;
+                        /**
+                         * Format: uuid
+                         * @description Who gets the call: a member of the workspace.
+                         */
+                        assignee_user_id: string;
+                        /**
+                         * @description When the call is due (`form.due_options`).
+                         * @default in_2_hours
+                         * @enum {string}
+                         */
+                        due?: "in_2_hours" | "same_day" | "next_day";
+                        /**
+                         * @description Once per person and campaign.
+                         * @default true
+                         */
+                        first_only?: boolean;
+                        /** @description The automation’s name; the body’s `name` wins. */
+                        name?: string;
+                    };
                 };
             };
         };
@@ -442777,6 +443262,11 @@ export interface operations {
                      *             }
                      *           },
                      *           "components": null,
+                     *           "reply_buttons": {
+                     *             "quick_replies": 0,
+                     *             "labels": [],
+                     *             "has_opt_out": false
+                     *           },
                      *           "status": "APPROVED",
                      *           "rejection_reason": null,
                      *           "managed_for": null,
@@ -442957,6 +443447,11 @@ export interface operations {
                      *           }
                      *         },
                      *         "components": null,
+                     *         "reply_buttons": {
+                     *           "quick_replies": 0,
+                     *           "labels": [],
+                     *           "has_opt_out": false
+                     *         },
                      *         "status": "PENDING",
                      *         "rejection_reason": null,
                      *         "managed_for": null,
@@ -443361,6 +443856,11 @@ export interface operations {
                      *           }
                      *         },
                      *         "components": null,
+                     *         "reply_buttons": {
+                     *           "quick_replies": 0,
+                     *           "labels": [],
+                     *           "has_opt_out": false
+                     *         },
                      *         "status": "APPROVED",
                      *         "rejection_reason": null,
                      *         "managed_for": null,
@@ -443502,6 +444002,11 @@ export interface operations {
                      *           }
                      *         },
                      *         "components": null,
+                     *         "reply_buttons": {
+                     *           "quick_replies": 0,
+                     *           "labels": [],
+                     *           "has_opt_out": false
+                     *         },
                      *         "status": "APPROVED",
                      *         "rejection_reason": null,
                      *         "managed_for": null,
@@ -444268,6 +444773,11 @@ export interface operations {
                      *           }
                      *         },
                      *         "components": null,
+                     *         "reply_buttons": {
+                     *           "quick_replies": 0,
+                     *           "labels": [],
+                     *           "has_opt_out": false
+                     *         },
                      *         "status": "APPROVED",
                      *         "rejection_reason": null,
                      *         "managed_for": null,
@@ -444401,6 +444911,11 @@ export interface operations {
                      *           }
                      *         },
                      *         "components": null,
+                     *         "reply_buttons": {
+                     *           "quick_replies": 0,
+                     *           "labels": [],
+                     *           "has_opt_out": false
+                     *         },
                      *         "status": "APPROVED",
                      *         "rejection_reason": null,
                      *         "managed_for": null,
@@ -445078,6 +445593,11 @@ export interface operations {
                      *           }
                      *         },
                      *         "components": null,
+                     *         "reply_buttons": {
+                     *           "quick_replies": 0,
+                     *           "labels": [],
+                     *           "has_opt_out": false
+                     *         },
                      *         "status": "APPROVED",
                      *         "rejection_reason": null,
                      *         "managed_for": null,
@@ -445298,6 +445818,11 @@ export interface operations {
                      *             "text": "Hola {{nombre}}, esta semana tenemos precios especiales. ¿Te cuento?"
                      *           }
                      *         ],
+                     *         "reply_buttons": {
+                     *           "quick_replies": 0,
+                     *           "labels": [],
+                     *           "has_opt_out": false
+                     *         },
                      *         "status": "APPROVED",
                      *         "rejection_reason": null,
                      *         "managed_for": null,
