@@ -3515,7 +3515,7 @@ export interface paths {
         get: operations["lead_get"];
         /**
          * Update a lead
-         * @description Only the fields present in the body are written; at least one is required. `source` and `intent` are set at creation and are not editable, and the stage is moved with `PUT /leads/{id}/stage` rather than here. `temperature` is the recorded JUDGEMENT about momentum (`hot` · `warm` · `cold`): omitting it leaves it alone, sending `null` RETRACTS it — which is how a person undoes a wrong verdict. Setting `owner_user_id` reassigns the lead's conversations with it. Money is `value_amount` + `value_currency` and the pair travels together: a workspace may work in more than one currency, so the analytics endpoints break their totals down `by_currency` and flag `is_mixed_currency` rather than summing across them.
+         * @description Only the fields present in the body are written; at least one is required. `source` is set at creation and is not editable, and the stage is moved with `PUT /leads/{id}/stage` rather than here. `intent` is the caller’s word on what the customer wants: it is kept with `intent_source` and `intent_at`, and the AI only suggests otherwise in `intent_suggestion`. `temperature` is the recorded JUDGEMENT about momentum (`hot` · `warm` · `cold`): omitting it leaves it alone, sending `null` RETRACTS it — which is how a person undoes a wrong verdict. Setting `owner_user_id` reassigns the lead's conversations with it. Money is `value_amount` + `value_currency` and the pair travels together: a workspace may work in more than one currency, so the analytics endpoints break their totals down `by_currency` and flag `is_mixed_currency` rather than summing across them.
          */
         put: operations["lead_replace"];
         post?: never;
@@ -3605,6 +3605,26 @@ export interface paths {
          * @description Clears or replaces deal terms that an AI writer (lead reviewer, chat agent, after-turn extraction) stored, WITHOUT making them human-owned: unlike `PUT /leads/{id}/deal-terms`, no person becomes the author and a cleared field stays empty and fillable by a later AI reading. Each correction is compare-and-set and lands only when the stored value still equals `expected`, the field is AI-written, and no person ever set that field on that lead; otherwise it is `skipped` with a `reason` (`lead_not_found` also covers a lead the caller may not see or work). A correction already in place is `unchanged` (idempotent). Up to 200 corrections per call, each lead + field once. `dry_run: true` writes nothing and answers `would_apply` where a real run would apply. Every applied (or would-apply) correction returns its inverse in `undo`: sending those back restores the previous values, still AI-owned. Each lead that changes gets one audit entry and one `deal_terms_changed` timeline row with origin `platform-correction`. Needs `leads:write` and `ai_agents:write` (owners and admins). No model call.
          */
         post: operations["leads_deal_terms_corrections_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads/{id}/intent/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo an edit of a lead’s intent
+         * @description Puts back the `intent` a person or the API replaced with `PUT /leads/{id}`, together with its `intent_source`, `intent_at` and `intent_suggestion`. (Sending the earlier value with another `PUT` would record the caller as its source.) `409` when the lead no longer holds that edit; nothing changes then. `{id}` accepts the lead uuid or its ID visible (`L-89`) — the label is a lookup shortcut on the path only, never a value to store.
+         */
+        post: operations["lead_intent_undo_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17782,6 +17802,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinic/imported-balances/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The clinic reviewed the balances it brought
+         * @description After a change of system the balances wait for the clinic: some were paid and the previous system never knew. Write off what is settled, then call this once: from then on the call lists («Cobranza») ask for what is left. Until then they are listed and collected, and nothing goes after them by itself. Calling it again changes nothing; 409 `nothing_to_review` before the change day, `copy_running` while the copy of that day is still bringing balances. Requires `clinic_money:write`.
+         */
+        post: operations["clinic_imported_balances_review_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinic/imported-balances/{budget_id}/restore": {
         parameters: {
             query?: never;
@@ -19005,7 +19045,7 @@ export interface paths {
         };
         /**
          * Which data-dependent conditions can match anyone
-         * @description What the audience editor needs to decide which conditions to offer: `vehicle` is true when some live contact of the workspace carries its own vehicle (brand, model or year) — without that data the `vehicle_*` clauses can only match nobody. One indexed EXISTS; cheap enough to call when the editor opens.
+         * @description What the audience editor needs to decide which conditions to offer: `vehicle` is true when some live contact of the workspace carries its own vehicle (brand, model or year) — without that data the `vehicle_*` clauses can only match nobody. `intent` is true when some open opportunity has a stated intent other than `buy` (selling, a trade-in, financing), so the workspace’s opportunities can show what the customer wants; it is always false in a clinic. Needs `leads:read` or `campaigns:read`. Indexed lookups; cheap enough to call when a screen opens.
          */
         get: operations["audiences_condition_data_list"];
         put?: never;
@@ -19589,7 +19629,7 @@ export interface paths {
         };
         /**
          * Agenda for a window, any engine, by professional and branch
-         * @description Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason, via, via_channel} or null) is set on a cancelled cita: who called it off, why, and the door it was cancelled through (`via`: ai_agent, patient_link, reminder_reply, staff_phone, staff_whatsapp, staff_in_person, staff, automation, vendor; null when unknown; `via_channel` is the conversation channel when `ai_agent`); `cancelled_via=` (CSV) keeps only citas cancelled through those doors; `cancellation.moved` marks a cita Dentalink moved to another hour, and `legend_key` is then `moved` (otherwise `visit_state.key`). With `include=schedule_exceptions` (opt-in; absent, none are returned), the window's native bloqueos (vacaciones, licencia, congreso, bloqueo) come back as rows with `kind: block` and `schedule_exception` set ({id, kind, reason, applies_to, professional_id, location_id, resource_id, starts_at, ends_at, removable}); `starts_at`/`ends_at` of the row are clipped to the window. `applies_to` `clinic` covers every lane, `location` every lane of that sucursal, `professional` her lane, `resource` that box. `removable` = the caller may remove it with `DELETE /clinic/exceptions/{id}`. They follow the professional, sucursal and box filters, and are left out when `kind` excludes `block`, `status` excludes `confirmed`, or an origin or diagnosis filter is set. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without `clinic_money:read`. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace draws them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, resolved: the clinic's pick, else `clinic` when its estados came from a vendor with their colours, else `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».
+         * @description Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason, via, via_channel} or null) is set on a cancelled cita: who called it off, why, and the door it was cancelled through (`via`: ai_agent, patient_link, reminder_reply, staff_phone, staff_whatsapp, staff_in_person, staff, automation, vendor; null when unknown; `via_channel` is the conversation channel when `ai_agent`); `cancelled_via=` (CSV) keeps only citas cancelled through those doors; `cancellation.moved` marks a cita Dentalink moved to another hour, and `legend_key` is then `moved` (otherwise `visit_state.key`). `reschedules.this_appointment` is how often that cita was moved to another hour, the number its history shows; `reschedules` is null on a row that is not a cita, or when the count could not be read. With `include=schedule_exceptions` (opt-in; absent, none are returned), the window's native bloqueos (vacaciones, licencia, congreso, bloqueo) come back as rows with `kind: block` and `schedule_exception` set ({id, kind, reason, applies_to, professional_id, location_id, resource_id, starts_at, ends_at, removable}); `starts_at`/`ends_at` of the row are clipped to the window. `applies_to` `clinic` covers every lane, `location` every lane of that sucursal, `professional` her lane, `resource` that box. `removable` = the caller may remove it with `DELETE /clinic/exceptions/{id}`. They follow the professional, sucursal and box filters, and are left out when `kind` excludes `block`, `status` excludes `confirmed`, or an origin or diagnosis filter is set. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without `clinic_money:read`. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace draws them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, resolved: the clinic's pick, else `clinic` when its estados came from a vendor with their colours, else `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».
          */
         get: operations["clinic_agenda_feed_list"];
         put?: never;
@@ -21469,7 +21509,7 @@ export interface paths {
         };
         /**
          * «Consentimientos» — firmados, pendientes y revocados
-         * @description Across patients, filterable by template and status, with the consents a migration carried across as documents (`source: imported`, `status: imported`, `signature_evidence: false`). The patient’s consent to record a consultation is one of them: no template, its `title`, `signed` on the screen or `verbal`, or `refused` («No acepta»). A WORKLIST: each row carries a name, a status and its `origin` (vitrina | verbal | paper | external_esign | imported), never the consent TEXT or a signature, plus the `actions` its paper allows this caller (the same shape as the patient’s own list). Every patient on the page gets an access event; viewing or downloading the paper is its own logged read. Requires `clinic_consent:read` or `clinic_record:read`.
+         * @description Across patients, filterable by template and status, with the consents a migration carried across as documents (`source: imported`, `status: imported`, `signature_evidence: false`). The patient’s consent to record a consultation is one of them: no template, its `title`, `signed` on the screen or `verbal`, or `refused` («No acepta»). A WORKLIST: each row carries a name, a status and its `origin` (vitrina | verbal | paper | external_esign | imported, with the previous system by name in `imported_vendor`), never the consent TEXT or a signature, plus the `actions` its paper allows this caller (the same shape as the patient’s own list). Every patient on the page gets an access event; viewing or downloading the paper is its own logged read. Requires `clinic_consent:read` or `clinic_record:read`.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -26987,7 +27027,7 @@ export interface paths {
         put?: never;
         /**
          * Resolve the conversation’s open complaint («Marcar reclamo resuelto»)
-         * @description Closes the open complaint episode of the conversation. A complaint opens when the AI hands off with category `complaint`; a person’s reply marks it answered but only this action closes it. The conversation’s own status does not change (and closing the conversation never resolves its complaint). Idempotent: nothing open → `changed: false` with the newest resolved episode. 404 when the conversation never had a complaint.
+         * @description Closes the open complaint episode of the conversation. A complaint opens when the AI hands off with category `complaint`; a person’s reply marks it answered but only this action closes it. The conversation’s own status does not change (and closing the conversation never resolves its complaint). Idempotent: nothing open → `changed: false` with the newest resolved episode. 404 when the conversation never had a complaint. Send `reason: "not_a_complaint"` («No es un reclamo») when the message never was one: it closes the same way, and what the customer wrote before it does not open another.
          */
         post: operations["conversation_complaint_resolve_create"];
         delete?: never;
@@ -43840,7 +43880,7 @@ export interface paths {
         };
         /**
          * A patient's mirrored citas, newest first
-         * @description Each cita carries `visit_state` — THE cita's one state, the same key the agenda feed and the board carry, on the line of `GET /clinic/cita-statuses` (`scheduled`, `confirmed`, `waiting`, `in_room`, `attended`, `no_show`, `cancelled`; `minutes` and `stale`). Screens render it; `status` is the bucket and `estado_nombre` the clinic's own word, kept for the vendor's record.
+         * @description Each cita carries `visit_state` — THE cita's one state, the same key the agenda feed and the board carry, on the line of `GET /clinic/cita-statuses` (`scheduled`, `confirmed`, `waiting`, `in_room`, `attended`, `no_show`, `cancelled`; `minutes` and `stale`). Screens render it; `status` is the bucket and `estado_nombre` the clinic's own word, kept for the vendor's record. `reschedules.this_appointment` is how often that cita was moved to another hour, as on `GET /clinic/agenda/feed`.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -47430,6 +47470,8 @@ export interface components {
             codigo: string | null;
             categoria: string | null;
             tipo: string | null;
+            /** @description «Descripción para tus pacientes»: the plain text the booking page shows under the treatment. Written in Vitrina on every source; a vendor sync never changes it. */
+            description: string | null;
             /** @description Deprecated: read `price` (the same value). Kept while released apps read it. */
             precio: number | null;
             /** @description List price, integer in the minor unit of the workspace currency (whole pesos for CLP, centavos for MXN; ADR 0160-clinic-money-in-the-workspace-currency). Null = not priced; 0 = free. */
@@ -47458,6 +47500,8 @@ export interface components {
              * @enum {string}
              */
             default_modality: "presencial" | "video";
+            /** @description «Solo por videoconsulta»: the booking page and the AI agent book it by video without asking, never in person. The team still can. */
+            video_only: boolean;
             online_bookable: boolean;
             is_entry: boolean | null;
             agent_bookable: boolean | null;
@@ -56334,6 +56378,8 @@ export interface components {
             mirror?: unknown;
             /** @description The balance carried over at the migration, when there is one. */
             cutover?: unknown;
+            /** @description What the practice system had received for a presupuesto it wrote, when it was copied. Null for one written here, or when the copy does not say. */
+            imported_paid_clp?: number | null;
             created_at: string;
             updated_at: string;
             patient_name: string | null;
@@ -56564,6 +56610,8 @@ export interface components {
             money_state: "debe" | "abonado" | "al_dia" | "sin_cobro" | null;
             read_only: boolean;
             imported: boolean;
+            /** @description False: the practice system wrote this presupuesto and never said which of its lines were done. Print no state on them. */
+            work_known: boolean;
             number: string | null;
             professional_specialty: string | null;
             collaborator_names: string[];
@@ -56604,6 +56652,9 @@ export interface components {
             budget_id: string;
             /** @example E-412 */
             display_id: string;
+            /** @example E-412 */
+            name: string;
+            has_budget: boolean;
             /** @example accepted */
             status: string;
             /** @example 18233 */
@@ -56647,11 +56698,16 @@ export interface components {
                 cutover_balance_clp: number;
                 collected_clp: number;
             };
+            /** @description The clinic changed systems and nobody reviewed these balances yet: no call list asks for them until `POST /clinic/imported-balances/review`. */
+            awaits_review: boolean;
         };
         ClinicImportedBalanceDetail: {
             /** Format: uuid */
             budget_id: string;
             display_id: string;
+            /** @example E-412 */
+            name: string;
+            has_budget: boolean;
             status: string;
             /** Format: uuid */
             clinic_patient_id: string;
@@ -56679,6 +56735,8 @@ export interface components {
             /** Format: uuid */
             budget_id: string;
             display_id: string;
+            /** @example E-412 */
+            name: string;
             /** Format: uuid */
             clinic_patient_id: string;
             applied_clp: number;
@@ -56705,6 +56763,10 @@ export interface components {
             written_off: string[];
             skipped: string[];
             balance_clp: number;
+        };
+        ClinicImportedBalancesReviewed: {
+            /** @enum {boolean} */
+            awaits_review: false;
         };
         ClinicAdminRequestResult: {
             notified: number;
@@ -56863,6 +56925,7 @@ export interface components {
         };
         AudienceConditionData: {
             vehicle: boolean;
+            intent: boolean;
         };
         AudienceStats: {
             id: string;
@@ -57464,6 +57527,10 @@ export interface components {
             /** @description This caller may remove it (`clinic:write`). */
             removable: boolean;
         } | null;
+        /** @description How often THIS cita was moved to another hour, across the rows its moves made: the same number as `reschedules.this_appointment` on `GET /clinic/agenda/appointments/{id}/history`. Null on a row that is not a cita, and when the count could not be read (never 0 then). */
+        ClinicCitaReschedules: {
+            this_appointment: number;
+        } | null;
         ClinicAgendaFeedRow: {
             /** Format: uuid */
             id: string;
@@ -57633,6 +57700,7 @@ export interface components {
              */
             legend_key: "scheduled" | "confirmed" | "waiting" | "in_room" | "attended" | "no_show" | "cancelled" | "moved";
             schedule_exception: components["schemas"]["ClinicAgendaFeedScheduleException"];
+            reschedules: components["schemas"]["ClinicCitaReschedules"];
         };
         ClinicCitaStatusMove: components["schemas"]["ClinicAgendaFeedRow"] & {
             /** @description When the patient's place moved: what the clinic system said (`{ attempted, ok, status_name }`); otherwise the cita’s own `engine` (`native`, `healthatom`, `reservo`…), as on every cita row. */
@@ -57724,7 +57792,7 @@ export interface components {
                     kind: "staff" | "patient" | "ai_agent" | "api_key" | "vendor" | "import" | "system" | "unknown";
                     name: string | null;
                     /** @enum {string|null} */
-                    via: "agenda" | "online" | "link" | "whatsapp" | "email" | "conversation" | "reservo" | "healthatom" | "consultoriome" | "calendar" | null;
+                    via: "agenda" | "online" | "link" | "whatsapp" | "email" | "conversation" | "reservo" | "healthatom" | "consultoriome" | "dentalsoft" | "calendar" | null;
                 };
             }[];
             /** @description Reschedule counts: a change of the hour is one move, however many fields it changed together. */
@@ -57797,7 +57865,7 @@ export interface components {
         };
         MigrationStatus: {
             /** @enum {string} */
-            state: "none" | "counting" | "running" | "paused" | "needs_owner" | "stalled" | "done" | "failed";
+            state: "none" | "counting" | "running" | "resting" | "paused" | "needs_owner" | "stalled" | "done" | "failed";
             /** Format: uuid */
             run_id: string | null;
             vendor_label: string | null;
@@ -57814,7 +57882,7 @@ export interface components {
             can_manage: boolean;
             poll_seconds: number;
             /**
-             * @description How the bar reads the state (the server decides; web and phone render it): `calm` while it moves, `attention` when someone must act (needs_owner, stalled, failed), `done` once finished. Never an alarm.
+             * @description How the bar reads the state (the server decides; web and phone render it): `calm` while it moves or rests, `attention` when someone must act (needs_owner, stalled, failed), `done` once finished. Never an alarm.
              * @enum {string}
              */
             tone: "calm" | "attention" | "done";
@@ -80377,6 +80445,7 @@ export interface components {
                 count: number;
                 line: string | null;
             } | null;
+            reschedules?: components["schemas"]["ClinicCitaReschedules"];
         };
         BookingRosterProfessional: {
             /**
@@ -105119,6 +105188,10 @@ export interface operations {
                      *           "source_label": "Conversación",
                      *           "source_ref": null,
                      *           "intent": "buy",
+                     *           "intent_source": "person",
+                     *           "intent_stated": true,
+                     *           "intent_at": "2026-09-21T15:10:00.000Z",
+                     *           "intent_suggestion": "trade_in",
                      *           "contact_id": "22222222-0000-4000-8000-000000000001",
                      *           "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *           "stage_id": "55555555-0000-4000-8000-000000000001",
@@ -105220,6 +105293,10 @@ export interface operations {
                      *           "source_label": "Conversación",
                      *           "source_ref": null,
                      *           "intent": "financing",
+                     *           "intent_source": "customer",
+                     *           "intent_stated": true,
+                     *           "intent_at": "2026-09-20T18:20:44.000Z",
+                     *           "intent_suggestion": null,
                      *           "contact_id": "22222222-0000-4000-8000-000000000001",
                      *           "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *           "stage_id": "55555555-0000-4000-8000-000000000002",
@@ -105460,6 +105537,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000001",
@@ -105667,6 +105748,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000001",
@@ -106295,6 +106380,10 @@ export interface operations {
                      *                 "source_label": "Conversación",
                      *                 "source_ref": null,
                      *                 "intent": "buy",
+                     *                 "intent_source": "person",
+                     *                 "intent_stated": true,
+                     *                 "intent_at": "2026-09-21T15:10:00.000Z",
+                     *                 "intent_suggestion": "trade_in",
                      *                 "contact_id": "22222222-0000-4000-8000-000000000001",
                      *                 "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *                 "stage_id": "55555555-0000-4000-8000-000000000001",
@@ -106406,6 +106495,10 @@ export interface operations {
                      *                 "source_label": "Conversación",
                      *                 "source_ref": null,
                      *                 "intent": "financing",
+                     *                 "intent_source": "customer",
+                     *                 "intent_stated": true,
+                     *                 "intent_at": "2026-09-20T18:20:44.000Z",
+                     *                 "intent_suggestion": null,
                      *                 "contact_id": "22222222-0000-4000-8000-000000000001",
                      *                 "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *                 "stage_id": "55555555-0000-4000-8000-000000000002",
@@ -106678,6 +106771,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000001",
@@ -106765,6 +106862,7 @@ export interface operations {
                      *           "kind": "sales",
                      *           "name": "Ventas"
                      *         },
+                     *         "intent_set_by_name": "María",
                      *         "owner": null,
                      *         "owner_actions": {
                      *           "take": true,
@@ -106942,6 +107040,11 @@ export interface operations {
                      * @enum {string|null}
                      */
                     acquisition_type?: "compra" | "consignacion" | "unknown" | null;
+                    /**
+                     * @description What the customer wants: `buy`, `sell` (they sell to the business), `financing` or `trade_in`. Setting it records who said it (`intent_source`: `person` for a member, `api` for an API key) and clears `intent_suggestion`; from then on the AI never overwrites it, it only suggests. Sending the current value confirms it.
+                     * @enum {string}
+                     */
+                    intent?: "buy" | "sell" | "financing" | "trade_in";
                 };
             };
         };
@@ -106966,6 +107069,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000001",
@@ -107873,6 +107980,290 @@ export interface operations {
             };
         };
     };
+    lead_intent_undo_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "intent_at": "2026-09-21T15:10:00.000Z"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * Format: date-time
+                     * @description The `intent_at` the edit answered with: names the edit to undo.
+                     */
+                    intent_at: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Lead */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "99999999-0000-4000-8000-000000000001",
+                     *         "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
+                     *         "display_id": "L-89",
+                     *         "display_seq": 89,
+                     *         "title": "María — prueba de manejo Corolla 2022",
+                     *         "notes": null,
+                     *         "status": "open",
+                     *         "source": "conversation",
+                     *         "source_label": "Conversación",
+                     *         "source_ref": null,
+                     *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
+                     *         "contact_id": "22222222-0000-4000-8000-000000000001",
+                     *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
+                     *         "stage_id": "55555555-0000-4000-8000-000000000001",
+                     *         "conversation_id": "bbbbbbbb-0000-4000-8000-000000000001",
+                     *         "origin_conversation_id": "bbbbbbbb-0000-4000-8000-000000000001",
+                     *         "owner_user_id": "11111111-0000-4000-8000-000000000001",
+                     *         "team_id": null,
+                     *         "value_amount": 8990000,
+                     *         "value_currency": "CLP",
+                     *         "value_amount_close_confirmed_at": null,
+                     *         "expected_close_at": "2026-10-15T00:00:00.000Z",
+                     *         "score": 72,
+                     *         "score_reason": "pidió hora para probar el auto y confirmó día",
+                     *         "scored_at": "2026-09-21T14:02:11.000Z",
+                     *         "temperature": "warm",
+                     *         "temperature_reason": "respondió pidiendo confirmar la hora y no ha vuelto a escribir",
+                     *         "temperature_at": "2026-09-21T14:02:11.000Z",
+                     *         "won_lost_reason": null,
+                     *         "lost_reason": null,
+                     *         "lost_reason_source": null,
+                     *         "lost_reason_at": null,
+                     *         "payment_method": "financing",
+                     *         "down_payment_amount": 4000000,
+                     *         "budget_max_amount": 11500000,
+                     *         "has_trade_in": false,
+                     *         "trade_in_description": null,
+                     *         "offer_amount": null,
+                     *         "offer_note": null,
+                     *         "financing_term_months": [
+                     *           24,
+                     *           36
+                     *         ],
+                     *         "installment_amount": null,
+                     *         "max_down_payment_amount": null,
+                     *         "net_income_amount": 1900000,
+                     *         "employer": "CGE",
+                     *         "employment_tenure": "15 años",
+                     *         "budget_currency": null,
+                     *         "down_payment_currency": null,
+                     *         "mortgage_preapproval_status": null,
+                     *         "mortgage_bank": null,
+                     *         "mortgage_preapproved_amount": null,
+                     *         "mortgage_preapproved_currency": null,
+                     *         "meets_rent_income_requirement": null,
+                     *         "has_guarantor": null,
+                     *         "surface_min_m2": null,
+                     *         "surface_max_m2": null,
+                     *         "down_payment_percent": null,
+                     *         "deal_terms_meta": {
+                     *           "payment_method": {
+                     *             "source": "ai",
+                     *             "actor_id": null,
+                     *             "actor_label": null,
+                     *             "at": "2026-09-21T14:02:11.000Z"
+                     *           },
+                     *           "down_payment_amount": {
+                     *             "source": "human",
+                     *             "actor_id": "11111111-0000-4000-8000-000000000001",
+                     *             "actor_label": "Camila Rojas",
+                     *             "at": "2026-09-21T15:10:00.000Z"
+                     *           }
+                     *         },
+                     *         "deal_terms_suggestions": {},
+                     *         "closed_at": null,
+                     *         "created_by": "11111111-0000-4000-8000-000000000001",
+                     *         "created_at": "2026-09-18T13:44:02.115Z",
+                     *         "updated_at": "2026-09-21T14:02:11.000Z",
+                     *         "last_activity_at": "2026-09-21T14:02:11.000Z",
+                     *         "contact": {
+                     *           "id": "22222222-0000-4000-8000-000000000001",
+                     *           "name": "María González",
+                     *           "email": "maria.gonzalez@example.cl",
+                     *           "phone": "+56912345001"
+                     *         },
+                     *         "stage": {
+                     *           "id": "55555555-0000-4000-8000-000000000001",
+                     *           "name": "Nuevo",
+                     *           "slug": "new",
+                     *           "position": 0,
+                     *           "won_state": null,
+                     *           "pipeline_id": "44444444-0000-4000-8000-000000000001"
+                     *         },
+                     *         "pipeline": {
+                     *           "id": "44444444-0000-4000-8000-000000000001",
+                     *           "kind": "sales",
+                     *           "name": "Ventas"
+                     *         },
+                     *         "intent_set_by_name": "María",
+                     *         "owner": null,
+                     *         "owner_actions": {
+                     *           "take": true,
+                     *           "release": false,
+                     *           "reassign": false
+                     *         },
+                     *         "can_delete": true,
+                     *         "can_edit": true,
+                     *         "qualification": {
+                     *           "state": "qualified",
+                     *           "source": "attribution_rules",
+                     *           "decided_at": "2026-09-19T09:14:02.000Z"
+                     *         },
+                     *         "form_submissions": [
+                     *           {
+                     *             "source": "clinic_form",
+                     *             "form_id": "frm_8f2k",
+                     *             "form_name": "Evaluación de ortodoncia",
+                     *             "title": "Evaluación de ortodoncia",
+                     *             "fields": [
+                     *               {
+                     *                 "label": "Presupuesto",
+                     *                 "value": "Entre 500 y 800 mil"
+                     *               },
+                     *               {
+                     *                 "label": "Urgencia",
+                     *                 "value": "Este mes"
+                     *               }
+                     *             ],
+                     *             "received_at": "2026-09-19T09:12:44.000Z"
+                     *           }
+                     *         ],
+                     *         "follow_up_attempts": [
+                     *           {
+                     *             "at": "2026-12-17T15:20:00.000Z",
+                     *             "channel": "call",
+                     *             "by": {
+                     *               "kind": "member",
+                     *               "user_id": "6f1c2b8e-3a4d-4e5f-9a0b-1c2d3e4f5a6b",
+                     *               "name": "Camila"
+                     *             },
+                     *             "outcome": "call_later",
+                     *             "seq": 3
+                     *           },
+                     *           {
+                     *             "at": "2026-12-16T13:05:00.000Z",
+                     *             "channel": "task",
+                     *             "by": {
+                     *               "kind": "member",
+                     *               "user_id": "6f1c2b8e-3a4d-4e5f-9a0b-1c2d3e4f5a6b",
+                     *               "name": "Camila"
+                     *             },
+                     *             "outcome": "busy",
+                     *             "seq": 2
+                     *           },
+                     *           {
+                     *             "at": "2026-12-15T12:00:00.000Z",
+                     *             "channel": "whatsapp",
+                     *             "by": {
+                     *               "kind": "ai_agent",
+                     *               "user_id": null,
+                     *               "name": null
+                     *             },
+                     *             "outcome": "sent",
+                     *             "seq": 1
+                     *           }
+                     *         ],
+                     *         "follow_up_total": 3,
+                     *         "follow_up_last_at": "2026-12-17T15:20:00.000Z",
+                     *         "follow_up_call_back": {
+                     *           "state": "asked",
+                     *           "day": "2026-12-21",
+                     *           "time": "10:00",
+                     *           "asked_at": "2026-12-17T15:20:00.000Z",
+                     *           "task_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data?: unknown;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     lead_deal_terms_suggestion_delete: {
         parameters: {
             query?: never;
@@ -108440,6 +108831,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000002",
@@ -108639,6 +109034,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000002",
                      *         "stage_id": "55555555-0000-4000-8000-000000000003",
@@ -108839,6 +109238,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000001",
@@ -109434,6 +109837,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000006",
@@ -109639,6 +110046,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000007",
@@ -109839,6 +110250,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000003",
@@ -110024,6 +110439,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000001",
@@ -110212,6 +110631,10 @@ export interface operations {
                      *         "source_label": "Conversación",
                      *         "source_ref": null,
                      *         "intent": "buy",
+                     *         "intent_source": "person",
+                     *         "intent_stated": true,
+                     *         "intent_at": "2026-09-21T15:10:00.000Z",
+                     *         "intent_suggestion": "trade_in",
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "pipeline_id": "44444444-0000-4000-8000-000000000001",
                      *         "stage_id": "55555555-0000-4000-8000-000000000007",
@@ -210760,6 +211183,8 @@ export interface operations {
                      *               {
                      *                 "budget_id": "81e4a552-0000-4000-8000-000000000011",
                      *                 "display_id": "E-412",
+                     *                 "name": "E-412",
+                     *                 "has_budget": true,
                      *                 "status": "accepted",
                      *                 "external_id": "18233",
                      *                 "plan_date": "2026-06-01",
@@ -210770,8 +211195,10 @@ export interface operations {
                      *               {
                      *                 "budget_id": "81e4a552-0000-4000-8000-000000000012",
                      *                 "display_id": "E-398",
-                     *                 "status": "expired",
-                     *                 "external_id": "17120",
+                     *                 "name": "Cita del 01-03-2026 · Limpieza dental",
+                     *                 "has_budget": false,
+                     *                 "status": "accepted",
+                     *                 "external_id": "cita:17120",
                      *                 "plan_date": "2026-03-01",
                      *                 "cutover_balance_clp": 50000,
                      *                 "collected_clp": 0,
@@ -210788,7 +211215,8 @@ export interface operations {
                      *           "balance_clp": 110000,
                      *           "cutover_balance_clp": 150000,
                      *           "collected_clp": 40000
-                     *         }
+                     *         },
+                     *         "awaits_review": false
                      *       }
                      *     }
                      */
@@ -210873,6 +211301,8 @@ export interface operations {
                      *       "data": {
                      *         "budget_id": "81e4a552-0000-4000-8000-000000000011",
                      *         "display_id": "E-412",
+                     *         "name": "E-412",
+                     *         "has_budget": true,
                      *         "status": "accepted",
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "cutover_balance_clp": 100000,
@@ -211025,6 +211455,7 @@ export interface operations {
                      *       "data": {
                      *         "budget_id": "81e4a552-0000-4000-8000-000000000011",
                      *         "display_id": "E-412",
+                     *         "name": "E-412",
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "applied_clp": 40000,
                      *         "balance_before_clp": 100000,
@@ -211379,6 +211810,97 @@ export interface operations {
             };
         };
     };
+    clinic_imported_balances_review_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reviewed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "awaits_review": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicImportedBalancesReviewed"];
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     clinic_imported_balance_restore_create: {
         parameters: {
             query?: never;
@@ -211415,6 +211937,8 @@ export interface operations {
                      *       "data": {
                      *         "budget_id": "81e4a552-0000-4000-8000-000000000011",
                      *         "display_id": "E-412",
+                     *         "name": "E-412",
+                     *         "has_budget": true,
                      *         "status": "accepted",
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "cutover_balance_clp": 100000,
@@ -221462,7 +221986,8 @@ export interface operations {
                     /**
                      * @example {
                      *       "data": {
-                     *         "vehicle": true
+                     *         "vehicle": true,
+                     *         "intent": true
                      *       }
                      *     }
                      */
@@ -225281,7 +225806,10 @@ export interface operations {
                      *         },
                      *         "vitrina_only": null,
                      *         "legend_key": "confirmed",
-                     *         "schedule_exception": null
+                     *         "schedule_exception": null,
+                     *         "reschedules": {
+                     *           "this_appointment": 2
+                     *         }
                      *       }
                      *     }
                      */
@@ -225485,6 +226013,9 @@ export interface operations {
                      *         "vitrina_only": null,
                      *         "legend_key": "cancelled",
                      *         "schedule_exception": null,
+                     *         "reschedules": {
+                     *           "this_appointment": 2
+                     *         },
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "cita_status": "cancelled"
                      *       }
@@ -225686,7 +226217,10 @@ export interface operations {
                      *           },
                      *           "vitrina_only": null,
                      *           "legend_key": "confirmed",
-                     *           "schedule_exception": null
+                     *           "schedule_exception": null,
+                     *           "reschedules": {
+                     *             "this_appointment": 2
+                     *           }
                      *         },
                      *         {
                      *           "id": "1e1e1e1e-0000-4000-8000-000000000001",
@@ -225765,7 +226299,8 @@ export interface operations {
                      *             "starts_at": "2026-09-23T18:00:00.000Z",
                      *             "ends_at": "2026-09-23T21:00:00.000Z",
                      *             "removable": true
-                     *           }
+                     *           },
+                     *           "reschedules": null
                      *         }
                      *       ]
                      *     }
@@ -226762,6 +227297,9 @@ export interface operations {
                      *         "vitrina_only": null,
                      *         "legend_key": "confirmed",
                      *         "schedule_exception": null,
+                     *         "reschedules": {
+                     *           "this_appointment": 2
+                     *         },
                      *         "modality": "presencial"
                      *       }
                      *     }
@@ -226974,6 +227512,9 @@ export interface operations {
                      *         "vitrina_only": null,
                      *         "legend_key": "waiting",
                      *         "schedule_exception": null,
+                     *         "reschedules": {
+                     *           "this_appointment": 2
+                     *         },
                      *         "modality": "presencial"
                      *       }
                      *     }
@@ -227172,7 +227713,10 @@ export interface operations {
                      *           }
                      *         },
                      *         "legend_key": "confirmed",
-                     *         "schedule_exception": null
+                     *         "schedule_exception": null,
+                     *         "reschedules": {
+                     *           "this_appointment": 2
+                     *         }
                      *       }
                      *     }
                      */
@@ -227694,6 +228238,9 @@ export interface operations {
                      *         "vitrina_only": null,
                      *         "legend_key": "confirmed",
                      *         "schedule_exception": null,
+                     *         "reschedules": {
+                     *           "this_appointment": 2
+                     *         },
                      *         "modality": "presencial"
                      *       }
                      *     }
@@ -240087,6 +240634,7 @@ export interface operations {
                      *           "allows_photos": true,
                      *           "allows_marketing_use": false,
                      *           "origin": "paper",
+                     *           "imported_vendor": null,
                      *           "actions": {
                      *             "paper": "consentimiento",
                      *             "id": "15b61788-0000-4000-8000-000000000002",
@@ -280861,7 +281409,22 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "not_a_complaint"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @description `not_a_complaint`: the message never was a complaint («No es un reclamo»). It closes the same way and, when Vitrina had detected it by itself, teaches the detector.
+                     * @enum {string}
+                     */
+                    reason?: "not_a_complaint";
+                };
+            };
+        };
         responses: {
             /** @description `{ conversation_id, complaint, changed }` */
             200: {
@@ -446965,6 +447528,9 @@ export interface operations {
                      *               "key": "confirmed",
                      *               "minutes": null,
                      *               "stale": false
+                     *             },
+                     *             "reschedules": {
+                     *               "this_appointment": 0
                      *             }
                      *           }
                      *         ],
@@ -450383,7 +450949,9 @@ export interface operations {
                      *             "reviewed_by": null,
                      *             "video_allowed": false,
                      *             "default_modality": "presencial",
+                     *             "video_only": false,
                      *             "online_bookable": true,
+                     *             "description": null,
                      *             "requires_consent_template_id": null,
                      *             "eligibility_min_age_years": null,
                      *             "eligibility_max_age_years": null,
@@ -450428,7 +450996,9 @@ export interface operations {
                      *             "reviewed_by": null,
                      *             "video_allowed": false,
                      *             "default_modality": "presencial",
+                     *             "video_only": false,
                      *             "online_bookable": false,
+                     *             "description": null,
                      *             "requires_consent_template_id": null,
                      *             "eligibility_min_age_years": null,
                      *             "eligibility_max_age_years": null,
@@ -450556,9 +451126,12 @@ export interface operations {
                     precio?: number | null;
                     duration_minutes?: number | null;
                     active?: boolean;
+                    /** @description What patients read about it on the booking page. Plain text, line breaks kept. `null` or blank clears it. */
+                    description?: string | null;
                     video_allowed?: boolean;
                     /** @enum {string} */
                     default_modality?: "presencial" | "video";
+                    video_only?: boolean;
                     online_bookable?: boolean;
                     is_entry?: boolean | null;
                     agent_bookable?: boolean | null;
@@ -450607,7 +451180,9 @@ export interface operations {
                      *         "reviewed_by": null,
                      *         "video_allowed": false,
                      *         "default_modality": "presencial",
+                     *         "video_only": false,
                      *         "online_bookable": true,
+                     *         "description": null,
                      *         "requires_consent_template_id": null,
                      *         "eligibility_min_age_years": null,
                      *         "eligibility_max_age_years": null,
@@ -453007,9 +453582,12 @@ export interface operations {
                     precio?: number | null;
                     duration_minutes?: number | null;
                     active?: boolean;
+                    /** @description What patients read about it on the booking page. Plain text, line breaks kept. `null` or blank clears it. */
+                    description?: string | null;
                     video_allowed?: boolean;
                     /** @enum {string} */
                     default_modality?: "presencial" | "video";
+                    video_only?: boolean;
                     online_bookable?: boolean;
                     is_entry?: boolean | null;
                     agent_bookable?: boolean | null;
@@ -453058,7 +453636,9 @@ export interface operations {
                      *         "reviewed_by": null,
                      *         "video_allowed": false,
                      *         "default_modality": "presencial",
+                     *         "video_only": false,
                      *         "online_bookable": true,
+                     *         "description": null,
                      *         "requires_consent_template_id": null,
                      *         "eligibility_min_age_years": null,
                      *         "eligibility_max_age_years": null,
@@ -454402,6 +454982,9 @@ export interface operations {
                      *         "vitrina_only": null,
                      *         "legend_key": "confirmed",
                      *         "schedule_exception": null,
+                     *         "reschedules": {
+                     *           "this_appointment": 2
+                     *         },
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "cita_status": "confirmed"
                      *       }
@@ -454730,6 +455313,9 @@ export interface operations {
                      *         "vitrina_only": null,
                      *         "legend_key": "confirmed",
                      *         "schedule_exception": null,
+                     *         "reschedules": {
+                     *           "this_appointment": 2
+                     *         },
                      *         "contact_id": "22222222-0000-4000-8000-000000000001",
                      *         "cita_status": "confirmed",
                      *         "vendor_status": {
