@@ -2265,6 +2265,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tenant/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive the workspace (hide it; nothing is stopped)
+         * @description Hides this workspace for every member: `/me` marks it archived (the app’s switcher hides it), it leaves the «Mis clínicas» list, and it is nobody’s default workspace while they have another. **Visibility only.** It still opens (by `X-Tenant-Id`, an API key or an MCP connection) and keeps its data, and NOTHING IS STOPPED: its agents, automations, reminders and campaigns keep sending, and it keeps being billed. (A demo workspace, `sandbox: true`, never sends or bills.) Undo with `POST /tenant/restore`. Idempotent: an archived workspace keeps its first date and reason. **Who can:** an owner or admin member of this workspace, holding `tenant:write`. A personal token or a connected app (MCP) can when the person it acts for is one. An API key, a custom role and the agency seat get 403 `owner_or_admin_only`, whatever scopes they hold. Audited.
+         */
+        post: operations["tenant_archive_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tenant/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived workspace
+         * @description Puts an archived workspace back in every member’s list. Nothing else changes, because archiving stopped nothing. Idempotent. **Who can:** the same people as `POST /tenant/archive` (an owner or admin member, in person or through a connection that acts for them; never an API key, a custom role or the agency seat). Audited.
+         */
+        post: operations["tenant_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tenant/modules": {
         parameters: {
             query?: never;
@@ -97919,6 +97959,202 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    tenant_archive_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The archive state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "archived_at": "2026-12-23T15:00:00.000Z",
+                     *         "archive_reason": "manual",
+                     *         "sandbox": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @description When the workspace was archived; `null` = not archived. */
+                            archived_at: string | null;
+                            /**
+                             * @description `manual` = an owner or admin; `migration_finished` = the clinic finished its migration and this was its demo; `backfill` = archived by Vitrina.
+                             * @enum {string|null}
+                             */
+                            archive_reason: "manual" | "migration_finished" | "backfill" | null;
+                            /** @description A demo workspace: it never messages anybody and is never billed. `false` = a real workspace, which keeps sending and being billed while archived. */
+                            sandbox: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    tenant_restore_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The archive state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "archived_at": null,
+                     *         "archive_reason": null,
+                     *         "sandbox": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @description When the workspace was archived; `null` = not archived. */
+                            archived_at: string | null;
+                            /**
+                             * @description `manual` = an owner or admin; `migration_finished` = the clinic finished its migration and this was its demo; `backfill` = archived by Vitrina.
+                             * @enum {string|null}
+                             */
+                            archive_reason: "manual" | "migration_finished" | "backfill" | null;
+                            /** @description A demo workspace: it never messages anybody and is never billed. `false` = a real workspace, which keeps sending and being billed while archived. */
+                            sandbox: boolean;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
