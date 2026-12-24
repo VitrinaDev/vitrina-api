@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "25.7.3",
+    "version": "25.7.4",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -79797,6 +79797,17 @@
               "team"
             ]
           },
+          "family": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "owner_alert",
+              null
+            ],
+            "description": "The group the template belongs to: `owner_alert` = the notices for the owners and admins. Null = none."
+          },
           "icon": {
             "type": "string"
           },
@@ -79844,6 +79855,7 @@
           "name",
           "description",
           "purpose",
+          "family",
           "icon",
           "example_prompt",
           "kind",
@@ -483987,6 +483999,7 @@
                       "name": "Sin respuesta en 48 horas",
                       "description": "Si el cliente no responde en 48 horas, la IA le escribe una vez más.",
                       "purpose": "followup",
+                      "family": null,
                       "icon": "clock",
                       "example_prompt": "Si alguien no responde en dos días, vuelve a escribirle una vez.",
                       "kind": "custom",

@@ -65543,6 +65543,11 @@ export interface components {
             description: string;
             /** @enum {string} */
             purpose: "followup" | "appointments" | "marketing" | "team";
+            /**
+             * @description The group the template belongs to: `owner_alert` = the notices for the owners and admins. Null = none.
+             * @enum {string|null}
+             */
+            family: "owner_alert" | null;
             icon: string;
             example_prompt: string | null;
             /** @enum {string} */
@@ -311819,6 +311824,7 @@ export interface operations {
                      *           "name": "Sin respuesta en 48 horas",
                      *           "description": "Si el cliente no responde en 48 horas, la IA le escribe una vez más.",
                      *           "purpose": "followup",
+                     *           "family": null,
                      *           "icon": "clock",
                      *           "example_prompt": "Si alguien no responde en dos días, vuelve a escribirle una vez.",
                      *           "kind": "custom",
