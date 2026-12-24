@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "24.150.1",
+    "version": "25.2.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -48612,6 +48612,55 @@
                   "type": "string",
                   "format": "uuid",
                   "description": "The automation that does it (or would), in Automatizaciones."
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "enum": [
+                          "conversations_without_person",
+                          "citas_booked",
+                          "citas_moved",
+                          "citas_cancelled",
+                          "messages_sent",
+                          "calls_created"
+                        ],
+                        "description": "`conversations_without_person` = the AI agent answered and nobody on the team wrote (the rule of `automated_conversations` in `GET /insights/bots`; it does not mean the case was closed); `citas_booked` / `citas_moved` / `citas_cancelled` = by the AI agent (a cita that replaced another counts as moved, a cancelled booking does not count as booked); `messages_sent` = messages its automation sent (sent, not delivered); `calls_created` = calls its call list created in Tareas."
+                      },
+                      "label": {
+                        "type": "string",
+                        "description": "The words after the number, in Spanish."
+                      },
+                      "today": {
+                        "type": "integer",
+                        "description": "Since midnight in the workspace time zone."
+                      },
+                      "last_7_days": {
+                        "type": "integer",
+                        "description": "Today and the six workspace days before it."
+                      },
+                      "href": {
+                        "type": "string",
+                        "description": "The nearest screen, relative to the workspace (`/conversations?view=conv-ai`). Its list is not cut to these days, so it can show another number."
+                      },
+                      "href_label": {
+                        "type": "string",
+                        "description": "The words of the link, in Spanish («Ver todas las conversaciones con respuesta de la IA»). Show these, never «ver las 12»."
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "label",
+                      "today",
+                      "last_7_days",
+                      "href",
+                      "href_label"
+                    ]
+                  },
+                  "description": "What Vitrina did in this job: counts, never items. 0 = counted, none. Absent = nothing is counted for this job, it could not be counted now, or the caller may not see it. A figure the caller may not see is left out of the list, never 0: `conversations_without_person`, `citas_booked`, `citas_moved` and `citas_cancelled` need `analytics:read` (left out too while the workspace is paused for non-payment); `messages_sent` needs `workflows:read`; `calls_created` needs `tasks:read` and, for a person, `tasks_team:read`. Every figure is the whole workspace’s."
                 }
               },
               "required": [
@@ -48622,13 +48671,72 @@
                 "active"
               ]
             }
+          },
+          "waiting_for_person": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "count": {
+                "type": "integer",
+                "description": "«N esperando a una persona»: both parts added, a lead whose own conversation is already waiting counted once."
+              },
+              "href": {
+                "type": "string",
+                "description": "Conversaciones › Esperando respuesta."
+              },
+              "conversations": {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "count",
+                  "href"
+                ],
+                "description": "Conversations waiting for a person, as the caller sees them in «Esperando respuesta»."
+              },
+              "leads_without_next_step": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "count": {
+                    "type": "integer"
+                  },
+                  "href": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "count",
+                  "href"
+                ],
+                "description": "Open «Lead sin próximo paso» calls, as the caller sees them in Tareas › Llamadas (the team’s with `tasks_team:read`, else their own and their groups’ untaken ones); null without `tasks:read`, or when it could not be counted."
+              }
+            },
+            "required": [
+              "count",
+              "href",
+              "conversations",
+              "leads_without_next_step"
+            ],
+            "description": "Who is waiting for a person right now; null without `conversations:read`, or when it could not be counted."
           }
         },
         "required": [
           "whatsapp_connected",
           "ai_agent_active",
           "ai_agent_tools",
-          "jobs"
+          "jobs",
+          "waiting_for_person"
         ]
       },
       "ClinicAgendaFeedScheduleException": {
@@ -363083,7 +363191,7 @@
       "get": {
         "operationId": "clinic_responsibilities_list",
         "summary": "«Lo hace la IA / te toca a ti»: who does each front-desk job",
-        "description": "For each job of the front desk — answer patients, book, remind, confirm, reschedule, cancel, recover missed citas, follow up presupuestos, treatments without a cita, controles, cobranza, after the visit, notices that did not arrive, people who asked and did not book, lost leads — who does it in this workspace right now (`done_by`: `ai_agent`, `automation`, `reception`, `nobody`), whether its automatic part runs (`active`, else `why_inactive`), and the call list in Tareas › Llamadas it falls into (`falls_to`, with `open_count`). Composed from what Automatizaciones, the WhatsApp line and the AI agent's tools already say; a job whose automation the workspace does not have is left out. Read-only. Requires `clinic:read`.",
+        "description": "For each job of the front desk — answer patients, book, remind, confirm, reschedule, cancel, recover missed citas, follow up presupuestos, treatments without a cita, controles, cobranza, after the visit, notices that did not arrive, people who asked and did not book, lost leads — who does it in this workspace right now (`done_by`: `ai_agent`, `automation`, `reception`, `nobody`), whether its automatic part runs (`active`, else `why_inactive`), and the call list in Tareas › Llamadas it falls into (`falls_to`, with `open_count`). Composed from what Automatizaciones, the WhatsApp line and the AI agent's tools already say; a job whose automation the workspace does not have is left out. Each job also says what Vitrina did today and in the last 7 days (`results`), and `waiting_for_person` how many are waiting for a person: counts with the screen behind each one, never a list of items (to-dos live in Tareas). A count the caller may not see elsewhere is left out, never 0: the AI agent’s conversations and citas need `analytics:read` (and a workspace not paused for non-payment), messages sent `workflows:read`, calls created `tasks:read` with `tasks_team:read`. Read-only. Requires `clinic:read`.",
         "security": [
           {
             "BearerAuth": []
@@ -363133,7 +363241,17 @@
                         "title": "Agendar citas",
                         "description": "La IA busca horas y agenda la cita en la conversación. Lo que no puede resolver pasa al equipo en Conversaciones.",
                         "done_by": "ai_agent",
-                        "active": true
+                        "active": true,
+                        "results": [
+                          {
+                            "key": "citas_booked",
+                            "label": "citas agendadas por la IA",
+                            "today": 2,
+                            "last_7_days": 12,
+                            "href": "/insights/resultados",
+                            "href_label": "Ver los resultados de la agenda"
+                          }
+                        ]
                       },
                       {
                         "key": "confirm",
@@ -363148,7 +363266,17 @@
                           "href_key": "confirm_appointment",
                           "active": true
                         },
-                        "open_count": 4
+                        "open_count": 4,
+                        "results": [
+                          {
+                            "key": "calls_created",
+                            "label": "llamadas creadas",
+                            "today": 1,
+                            "last_7_days": 9,
+                            "href": "/tareas?tab=llamadas&motivo=confirm_appointment&scope=all",
+                            "href_label": "Ver las llamadas pendientes de esta lista"
+                          }
+                        ]
                       },
                       {
                         "key": "reschedule",
@@ -363174,7 +363302,19 @@
                         },
                         "open_count": 0
                       }
-                    ]
+                    ],
+                    "waiting_for_person": {
+                      "count": 7,
+                      "href": "/conversations?view=conv-waiting",
+                      "conversations": {
+                        "count": 5,
+                        "href": "/conversations?view=conv-waiting"
+                      },
+                      "leads_without_next_step": {
+                        "count": 2,
+                        "href": "/tareas?tab=llamadas&motivo=no_next_step&scope=all"
+                      }
+                    }
                   }
                 }
               }

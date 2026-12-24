@@ -19571,7 +19571,7 @@ export interface paths {
         };
         /**
          * «Lo hace la IA / te toca a ti»: who does each front-desk job
-         * @description For each job of the front desk — answer patients, book, remind, confirm, reschedule, cancel, recover missed citas, follow up presupuestos, treatments without a cita, controles, cobranza, after the visit, notices that did not arrive, people who asked and did not book, lost leads — who does it in this workspace right now (`done_by`: `ai_agent`, `automation`, `reception`, `nobody`), whether its automatic part runs (`active`, else `why_inactive`), and the call list in Tareas › Llamadas it falls into (`falls_to`, with `open_count`). Composed from what Automatizaciones, the WhatsApp line and the AI agent's tools already say; a job whose automation the workspace does not have is left out. Read-only. Requires `clinic:read`.
+         * @description For each job of the front desk — answer patients, book, remind, confirm, reschedule, cancel, recover missed citas, follow up presupuestos, treatments without a cita, controles, cobranza, after the visit, notices that did not arrive, people who asked and did not book, lost leads — who does it in this workspace right now (`done_by`: `ai_agent`, `automation`, `reception`, `nobody`), whether its automatic part runs (`active`, else `why_inactive`), and the call list in Tareas › Llamadas it falls into (`falls_to`, with `open_count`). Composed from what Automatizaciones, the WhatsApp line and the AI agent's tools already say; a job whose automation the workspace does not have is left out. Each job also says what Vitrina did today and in the last 7 days (`results`), and `waiting_for_person` how many are waiting for a person: counts with the screen behind each one, never a list of items (to-dos live in Tareas). A count the caller may not see elsewhere is left out, never 0: the AI agent’s conversations and citas need `analytics:read` (and a workspace not paused for non-payment), messages sent `workflows:read`, calls created `tasks:read` with `tasks_team:read`. Read-only. Requires `clinic:read`.
          */
         get: operations["clinic_responsibilities_list"];
         put?: never;
@@ -57522,7 +57522,42 @@ export interface components {
                  * @description The automation that does it (or would), in Automatizaciones.
                  */
                 workflow_id?: string;
+                /** @description What Vitrina did in this job: counts, never items. 0 = counted, none. Absent = nothing is counted for this job, it could not be counted now, or the caller may not see it. A figure the caller may not see is left out of the list, never 0: `conversations_without_person`, `citas_booked`, `citas_moved` and `citas_cancelled` need `analytics:read` (left out too while the workspace is paused for non-payment); `messages_sent` needs `workflows:read`; `calls_created` needs `tasks:read` and, for a person, `tasks_team:read`. Every figure is the whole workspace’s. */
+                results?: {
+                    /**
+                     * @description `conversations_without_person` = the AI agent answered and nobody on the team wrote (the rule of `automated_conversations` in `GET /insights/bots`; it does not mean the case was closed); `citas_booked` / `citas_moved` / `citas_cancelled` = by the AI agent (a cita that replaced another counts as moved, a cancelled booking does not count as booked); `messages_sent` = messages its automation sent (sent, not delivered); `calls_created` = calls its call list created in Tareas.
+                     * @enum {string}
+                     */
+                    key: "conversations_without_person" | "citas_booked" | "citas_moved" | "citas_cancelled" | "messages_sent" | "calls_created";
+                    /** @description The words after the number, in Spanish. */
+                    label: string;
+                    /** @description Since midnight in the workspace time zone. */
+                    today: number;
+                    /** @description Today and the six workspace days before it. */
+                    last_7_days: number;
+                    /** @description The nearest screen, relative to the workspace (`/conversations?view=conv-ai`). Its list is not cut to these days, so it can show another number. */
+                    href: string;
+                    /** @description The words of the link, in Spanish («Ver todas las conversaciones con respuesta de la IA»). Show these, never «ver las 12». */
+                    href_label: string;
+                }[];
             }[];
+            /** @description Who is waiting for a person right now; null without `conversations:read`, or when it could not be counted. */
+            waiting_for_person: {
+                /** @description «N esperando a una persona»: both parts added, a lead whose own conversation is already waiting counted once. */
+                count: number;
+                /** @description Conversaciones › Esperando respuesta. */
+                href: string;
+                /** @description Conversations waiting for a person, as the caller sees them in «Esperando respuesta». */
+                conversations: {
+                    count: number;
+                    href: string;
+                };
+                /** @description Open «Lead sin próximo paso» calls, as the caller sees them in Tareas › Llamadas (the team’s with `tasks_team:read`, else their own and their groups’ untaken ones); null without `tasks:read`, or when it could not be counted. */
+                leads_without_next_step: {
+                    count: number;
+                    href: string;
+                } | null;
+            } | null;
         };
         /** @description Set only on a NATIVE BLOQUEO row (`kind: block`, `id` = the exception id): what it is, which lanes it covers and whether this caller may remove it. Null on every appointment row, a mirrored bloqueo included. */
         ClinicAgendaFeedScheduleException: {
@@ -225699,7 +225734,17 @@ export interface operations {
                      *             "title": "Agendar citas",
                      *             "description": "La IA busca horas y agenda la cita en la conversación. Lo que no puede resolver pasa al equipo en Conversaciones.",
                      *             "done_by": "ai_agent",
-                     *             "active": true
+                     *             "active": true,
+                     *             "results": [
+                     *               {
+                     *                 "key": "citas_booked",
+                     *                 "label": "citas agendadas por la IA",
+                     *                 "today": 2,
+                     *                 "last_7_days": 12,
+                     *                 "href": "/insights/resultados",
+                     *                 "href_label": "Ver los resultados de la agenda"
+                     *               }
+                     *             ]
                      *           },
                      *           {
                      *             "key": "confirm",
@@ -225714,7 +225759,17 @@ export interface operations {
                      *               "href_key": "confirm_appointment",
                      *               "active": true
                      *             },
-                     *             "open_count": 4
+                     *             "open_count": 4,
+                     *             "results": [
+                     *               {
+                     *                 "key": "calls_created",
+                     *                 "label": "llamadas creadas",
+                     *                 "today": 1,
+                     *                 "last_7_days": 9,
+                     *                 "href": "/tareas?tab=llamadas&motivo=confirm_appointment&scope=all",
+                     *                 "href_label": "Ver las llamadas pendientes de esta lista"
+                     *               }
+                     *             ]
                      *           },
                      *           {
                      *             "key": "reschedule",
@@ -225740,7 +225795,19 @@ export interface operations {
                      *             },
                      *             "open_count": 0
                      *           }
-                     *         ]
+                     *         ],
+                     *         "waiting_for_person": {
+                     *           "count": 7,
+                     *           "href": "/conversations?view=conv-waiting",
+                     *           "conversations": {
+                     *             "count": 5,
+                     *             "href": "/conversations?view=conv-waiting"
+                     *           },
+                     *           "leads_without_next_step": {
+                     *             "count": 2,
+                     *             "href": "/tareas?tab=llamadas&motivo=no_next_step&scope=all"
+                     *           }
+                     *         }
                      *       }
                      *     }
                      */
