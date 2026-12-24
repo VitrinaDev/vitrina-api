@@ -32070,7 +32070,7 @@ export interface paths {
         };
         /**
          * The Resumen headline’s outlook: the 6-month projection as a range, deals in course
-         * @description Its own read, asked after `GET /ads/report/resumen` (the hero never waits for it nor serves its gaps). For the window and contact cohort: `projection` = the cohort’s return 6 months after each person’s ad touch, a range from how the last 12 months of cohorts matured (none with fewer than 3 cohorts 180 days old, too few people, a window under 4 weeks or 180+ days long, or a currency mismatch). Every family but clinics also gets `en_curso`, the open deals of the cohort’s people. `credit_state: pending` = the engine credit is still arriving.
+         * @description Its own read, asked after `GET /ads/report/resumen` (the hero never waits for it nor serves its gaps). For the window and contact cohort: `projection` = the cohort’s return 6 months after each person’s ad touch, a range from how the last 12 months of cohorts matured (none with fewer than 3 cohorts 180 days old, too few people, a window under 4 weeks or 180+ days long, or a currency mismatch). Every family but clinics also gets `en_curso`, the open deals of the cohort’s people. `credit_state: pending` = the engine credit is still arriving. `channel` is NOT a filter here: it names the hero’s measured channel while the other joins (`hero_channels.figures`), and cuts the projection’s spend to it only when the attribution engine credits nothing to the other channel (so its money needs no cut); any other `channel` is ignored and the projection covers every channel; `channel_applied` says which it was. Unlike `GET /ads/report/resumen`, where `channel` filters every figure to that channel.
          */
         get: operations["ads_report_resumen_outlook_list"];
         put?: never;
@@ -67649,6 +67649,11 @@ export interface components {
             } | null;
             /** @description The engine’s picture link as Meta signed it (it expires within days). Prefer `creative` on ad rows. */
             thumbnail_url: string | null;
+            /**
+             * @description The platform the entity runs on, when the engine names it; absent = unknown. The Árbol starts with a Meta / Google root by it.
+             * @enum {string}
+             */
+            channel?: "meta" | "google";
             creative?: components["schemas"]["AdsReportCreative"];
             /** @description Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not). */
             ghl_steps?: {
@@ -67774,6 +67779,11 @@ export interface components {
             } | null;
             /** @description The engine’s picture link as Meta signed it (it expires within days). Prefer `creative` on ad rows. */
             thumbnail_url: string | null;
+            /**
+             * @description The platform the entity runs on, when the engine names it; absent = unknown. The Árbol starts with a Meta / Google root by it.
+             * @enum {string}
+             */
+            channel?: "meta" | "google";
             creative?: components["schemas"]["AdsReportCreative"];
             /** @description Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not). */
             ghl_steps?: {
@@ -67901,6 +67911,11 @@ export interface components {
             } | null;
             /** @description The engine’s picture link as Meta signed it (it expires within days). Prefer `creative` on ad rows. */
             thumbnail_url: string | null;
+            /**
+             * @description The platform the entity runs on, when the engine names it; absent = unknown. The Árbol starts with a Meta / Google root by it.
+             * @enum {string}
+             */
+            channel?: "meta" | "google";
             creative?: components["schemas"]["AdsReportCreative"];
             /** @description Agendaron, Asistieron, Aceptaron presupuesto and Iniciaron tratamiento counted from GoHighLevel. Set only when the matching `step_sources` entry is `ghl`; `null` = unknown (campaign rows hold the figure, ad sets and ads do not). */
             ghl_steps?: {
@@ -68178,6 +68193,13 @@ export interface components {
             confirmed_since: string | null;
             /** @description The Ads-only rules behind the steps, named (a clinic: «Solo pacientes nuevos», «Desde que conectaste Vitrina Ads»); empty when the steps are the pipeline’s own moves. */
             funnel_filters?: components["schemas"]["AdsFunnelFilter"][];
+            /** @description Per platform the rows name: `joining` = it spent, nobody in the window is counted on it, and the attribution engine credits no conversion to any of its campaigns (Google before its clicks are joined to campaigns; never said from a zero alone): its people and money are not measured (show «Uniendo personas», never 0); the total row’s people and Cobrado are then only the other platform’s. `unknown` = the same zero, but the engine’s credit state is not read yet (a cold cache): show «calculando» for its people, never 0; the total stays whole. Absent when no row names a platform. */
+            channel_people?: {
+                /** @enum {string} */
+                meta?: "measured" | "joining" | "unknown";
+                /** @enum {string} */
+                google?: "measured" | "joining" | "unknown";
+            };
             reconciliation: {
                 overview_spend: number | null;
                 spend_matches: boolean | null;
@@ -68268,6 +68290,212 @@ export interface components {
             measured: boolean;
             rate_of: components["schemas"]["AdsResumenRate"];
         };
+        AdsResumenTreatment: {
+            people: number;
+            booked: number;
+            attended: number;
+            /** @description People who accepted a presupuesto. */
+            accepted: number;
+            paid: number;
+            /** @description What these people paid (counted payments; bank-only pesos are per movement, never per person: `bank`). `null` = not read. */
+            cash: number | null;
+            treatment: string;
+            /** @description «Sus anuncios»: the ads that SELL the treatment (their «Qué vende cada anuncio» link when it names a service, else the treatment most of their people asked for): their spend, what the people they brought paid, those payers, the return and the cost per new patient. An ad’s spend is never split by person. `null` = no ad sells it. */
+            ads: {
+                spend: number;
+                cash: number | null;
+                paid: number | null;
+                retorno: number | null;
+                cost_per_new_patient: number | null;
+                count: number;
+                /**
+                 * @description How its ads were matched: `link` = all by their «Qué vende cada anuncio» link; `people` = all by what most of their people asked for (label it «según lo que pidió la gente»); `mixed` = both.
+                 * @enum {string}
+                 */
+                basis: "link" | "people" | "mixed";
+            } | null;
+            /** @description «Llegaron por»: the ads its people came from, most people first (up to five). */
+            arrived_by: {
+                external_id: string;
+                name: string;
+                /** @enum {string|null} */
+                channel: "meta" | "google" | null;
+                people: number;
+            }[];
+        };
+        AdsResumenLocation: {
+            people: number;
+            booked: number;
+            attended: number;
+            /** @description People who accepted a presupuesto. */
+            accepted: number;
+            /** @description People who paid; `null` = the payments were not read. */
+            paid: number | null;
+            /** @description What these people paid (counted payments; bank-only pesos are per movement, never per person: `bank`). `null` = not read. */
+            cash: number | null;
+            location_id: string;
+            name: string;
+        };
+        /**
+         * @description `joining` = the channel spent, nobody in the window is counted on it, and the attribution engine credits no conversion to any of its campaigns (its clicks are not joined to people yet). Said only when the engine says it, never from a zero: a quiet day or a short range of a channel the engine credits is `measured`. `unknown` = it spent and nobody in the window is counted on it, but the engine’s credit state could not be read yet (a cold or refreshing credit cache, or one cut short; the next warm cache resolves it): its people steps and `paid` are `null` («calculando», never 0); its Cobrado is the hero’s split as measured, and the hero stays whole. A counted payment on one of a channel’s campaigns is credit (never `unknown`). Credit older than the engine cache’s window (30 days at least) is not seen: such a channel with nobody counted reads `joining`.
+         * @enum {string}
+         */
+        AdsChannelPeopleState: "measured" | "joining" | "unknown";
+        /** @description The hero across channels; absent unless the root rows name both. `measured`: Invertido is Meta + Google; the money splits into Meta + Google + Instagram orgánico + «sin campaña», which add up to the hero. `joining` (the engine credits nothing to one channel yet): the hero is the measured channel’s alone. `unknown` (a channel’s credit not read yet): the hero is whole and the money split as measured; its people wait. */
+        AdsResumenHeroChannels: {
+            people_state: components["schemas"]["AdsChannelPeopleState"];
+            /**
+             * @description Which channels the hero’s figures cover: `all` once every channel is measured; while one is joining, the other alone (its spend shown apart in `spend`, never in a ratio).
+             * @enum {string}
+             */
+            figures: "all" | "meta" | "google";
+            /** @enum {string|null} */
+            joining: "meta" | "google" | null;
+            spend: {
+                meta: number | null;
+                google: number | null;
+            };
+            /** @description Measured only: each of the three figures by the campaign that counts each peso: `meta`, `google`, `organic` (Instagram orgánico, no campaign) and `no_campaign` («sin campaña»). Bank-only pesos sit where their campaign is. The four add up to the figure to the peso; people are once per part. */
+            returns: {
+                new_in_range: {
+                    meta: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                    google: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                    organic: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                    no_campaign: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                };
+                new_to_date: {
+                    meta: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                    google: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                    organic: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                    no_campaign: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                };
+                all_in_range: {
+                    meta: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                    google: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                    organic: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                    no_campaign: {
+                        collected: number;
+                        /** @description Paying people in the part; `null` on a channel whose people are `unknown` (as `by_channel.paid`), never a 0 read as measured. */
+                        people: number | null;
+                        /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
+                        retorno: number | null;
+                    };
+                };
+            } | null;
+            /** @description Measured only: the hero’s Cobrado and paying people per part, from the payments the hero counts. The four `collected` add up to the hero’s Cobrado. `null` = unknown. */
+            cobrado: {
+                meta: {
+                    collected: number;
+                    people: number | null;
+                };
+                google: {
+                    collected: number;
+                    people: number | null;
+                };
+                organic: {
+                    collected: number;
+                    people: number | null;
+                };
+                no_campaign: {
+                    collected: number;
+                    people: number | null;
+                };
+            } | null;
+            /** @description Measured only: Por cobrar per channel (clinics). */
+            por_cobrar: {
+                meta: number;
+                google: number;
+            } | null;
+            /** @description Measured only: the channel’s spend ÷ its paying people in `cobrado` (each person once). `null` under a currency gap (`hero.ratios_unavailable`), as every ratio here. */
+            cost_per_new_patient: {
+                meta: number | null;
+                google: number | null;
+            } | null;
+            /** @description People who paid and whose ad conversations in the window came from ads of both channels; each payment still counts once, where it is credited. `null` = unknown. */
+            both_people: number | null;
+        };
+        /** @description One channel. The people steps are Σ its campaign rows, each counting its own people (a person under two campaigns of one channel counts in each, as the Anuncios tree’s channel root); `paid` and `collected` count each person once per channel (the hero’s money split): a person who paid through both channels counts in both channels’ `paid`, while each peso counts once. `retorno` and `cost_per_new_patient` are `null` under a currency gap (`hero.ratios_unavailable`). */
+        AdsResumenChannel: {
+            /** @enum {string} */
+            channel: "meta" | "google";
+            spend: number | null;
+            people_state: components["schemas"]["AdsChannelPeopleState"];
+            contacts: number | null;
+            qualified: number | null;
+            booked: number | null;
+            attended: number | null;
+            quote_accepted: number | null;
+            paid: number | null;
+            collected: number | null;
+            retorno: number | null;
+            cost_per_new_patient: number | null;
+        };
         /** @description The range’s FIRST-TIME contacts (arrival ad touch in the range, `cohort=new` whatever the query says): what they paid IN the range. */
         AdsResumenReturnFigure: {
             /** @description Software payments plus bank-only pesos. A full refund removes the payment from every figure retroactively, including past ranges (a void). `null` = unknown (see `state`), never 0 for an unknown. */
@@ -68346,16 +68574,70 @@ export interface components {
                 } | null;
                 to_collect: number | null;
             } | null;
-            /** @description Clinics: each person once, under their primary treatment. */
+            /** @description Clinics, «¿Qué rinde más?» by treatment. Two cuts: people, Aceptaron, Pagaron and Cobrado follow the treatment each PERSON asked for (each person once, under their primary treatment); `null` while the payments are not read. `ads` (Invertido, Retorno) follows the ads that sell it, over every payment those ads count (a whole ad’s spend against a whole ad’s money, whatever person filter). Σ treatments’ `cash` + `without_group.cash` + `no_conversation.cash` + `bank` = the hero’s Cobrado. */
             by_treatment?: {
-                treatments: {
-                    treatment: string;
+                treatments: components["schemas"]["AdsResumenTreatment"][];
+                without: number;
+                /** @description The people no row places («sin tratamiento» / «sin sede»), with their money. */
+                without_group: {
                     people: number;
                     booked: number;
                     attended: number;
+                    /** @description People who accepted a presupuesto. */
+                    accepted: number;
+                    /** @description People who paid; `null` = the payments were not read. */
+                    paid: number | null;
+                    /** @description What these people paid (counted payments; bank-only pesos are per movement, never per person: `bank`). `null` = not read. */
+                    cash: number | null;
+                };
+                /** @description Payers the hero counts with no ad conversation in the window (an ad only the attribution engine sees, a conversation outside the window): nothing to place them by. `null` = payments not read. */
+                no_conversation: {
                     paid: number;
-                }[];
+                    cash: number;
+                } | null;
+                /** @description Bank-only pesos (per movement, never per person). `null` = unknown. */
+                bank: number | null;
+            } | null;
+            /** @description Clinics, «¿Qué rinde más?» by sede: each person once, under the sede of their first cita. A sede has no spend of its own. Σ locations’ `cash` + `without_group.cash` + `no_conversation.cash` + `bank` = the hero’s Cobrado. */
+            by_location?: {
+                locations: components["schemas"]["AdsResumenLocation"][];
                 without: number;
+                /** @description The people no row places («sin tratamiento» / «sin sede»), with their money. */
+                without_group: {
+                    people: number;
+                    booked: number;
+                    attended: number;
+                    /** @description People who accepted a presupuesto. */
+                    accepted: number;
+                    /** @description People who paid; `null` = the payments were not read. */
+                    paid: number | null;
+                    /** @description What these people paid (counted payments; bank-only pesos are per movement, never per person: `bank`). `null` = not read. */
+                    cash: number | null;
+                };
+                /** @description Payers the hero counts with no ad conversation in the window (an ad only the attribution engine sees, a conversation outside the window): nothing to place them by. `null` = payments not read. */
+                no_conversation: {
+                    paid: number;
+                    cash: number;
+                } | null;
+                /** @description Bank-only pesos (per movement, never per person). `null` = unknown. */
+                bank: number | null;
+            } | null;
+            hero_channels?: components["schemas"]["AdsResumenHeroChannels"];
+            /** @description Meta and Google side by side. Spend and the people steps come from the same root rows as a `channel=meta|google` filter’s totals; `paid` and `collected` from the hero’s own payments, each by the campaign that counts it (each person once per channel, bank-only pesos where their campaign is), the same split as `hero_channels.cobrado`. `null` unless the rows name both platforms. A channel `joining` has its people and money `null` (never 0). */
+            by_channel?: {
+                channels: components["schemas"]["AdsResumenChannel"][];
+                /** @description The hero’s money no channel holds: `organic` (Instagram orgánico) and `no_campaign` («sin campaña»). Σ channels’ `collected` + both = the hero’s Cobrado. `null` = unknown. */
+                rest: {
+                    organic: {
+                        collected: number;
+                        paid: number;
+                    };
+                    no_campaign: {
+                        collected: number;
+                        paid: number;
+                    };
+                } | null;
+                people_state: components["schemas"]["AdsChannelPeopleState"] & unknown;
             } | null;
             /** @description «Ciclo de la agencia», a period preset: only when the workspace configured its agency cycle’s start day. */
             agency_cycle?: {
@@ -68434,6 +68716,11 @@ export interface components {
             /** @enum {string} */
             credit_state: "ready" | "pending";
             ratios_unavailable: components["schemas"]["AdsRatioGap"];
+            /**
+             * @description The channel the projection’s spend was cut to; `null` = every channel’s (no `channel` asked, or one asked and not applied because the engine does not confirm the other channel credits nothing). Absent on an answer kept before this field shipped.
+             * @enum {string|null}
+             */
+            channel_applied?: "meta" | "google" | null;
             /** @description When this outlook was computed (ISO). It is kept up to an hour; absent on an answer kept before this field shipped. */
             computed_at?: string;
         };
@@ -333754,7 +334041,8 @@ export interface operations {
                      *           "2026-05"
                      *         ],
                      *         "credit_state": "ready",
-                     *         "ratios_unavailable": null
+                     *         "ratios_unavailable": null,
+                     *         "channel_applied": null
                      *       }
                      *     }
                      */
