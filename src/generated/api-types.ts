@@ -2018,7 +2018,7 @@ export interface paths {
         };
         /**
          * Live channel identity & health
-         * @description Dials the provider (or the partner connection provider, for a partner-connected account) right now — the connected phone/IG account/mailbox identity, webhook delivery state, and WhatsApp account health (quality rating, messaging limit) where applicable. `stored` rides along: the last health snapshot the periodic checker wrote, for comparing a live read against what was already known. `stored.reasonCode: send_refused` with `stored.aiRepliesPaused: true` means Meta refuses every send from the number (replies included), so its AI is paused until one send gets through or the channel is reconnected. With `send_blocked_billing` the AI is paused only once Meta refuses the free replies too, except in chats that arrive from an ad. `stored.answerFromPhone` says whether the number is also in the WhatsApp Business app (`null`: not known). `?refresh=true` forces a fresh probe instead of the provider’s own cache. A live check that itself fails (provider down, expired token) still answers 200, with a fallback `identity`/`webhook` reporting the failure — this call never breaks a health dashboard by 500ing.
+         * @description Dials the provider (or the partner connection provider, for a partner-connected account) right now — the connected phone/IG account/mailbox identity, webhook delivery state, and WhatsApp account health (quality rating, messaging limit) where applicable. `stored` rides along: the last health snapshot the periodic checker wrote, for comparing a live read against what was already known. `stored.reasonCode: send_refused` means Meta refuses every send from the number, replies included. `stored.aiRepliesPaused: true` means an active AI agent answers on the number and is paused because Meta refuses its replies: with `send_refused`, until one send gets through or the channel is reconnected; with `send_blocked_billing`, only once Meta refuses the free replies too, except in chats that arrive from an ad. Changed in December 2026: it is `false` when no active agent answers on the number, or when that could not be read; before, it was `true` whenever Meta refused the replies. `stored.repliesRefused` says only what Meta does, with or without an AI agent on the number: `true` when it refuses the replies too, `false` when it does not (a number with a payment problem whose free replies still go out), `null` when that could not be read or the channel is not WhatsApp. Servers before this field leave it out. `stored.answerFromPhone` says whether the number is also in the WhatsApp Business app (`null`: not known). `?refresh=true` forces a fresh probe instead of the provider’s own cache. A live check that itself fails (provider down, expired token) still answers 200, with a fallback `identity`/`webhook` reporting the failure — this call never breaks a health dashboard by 500ing.
          */
         get: operations["messaging_account_health_list"];
         put?: never;
@@ -66671,10 +66671,14 @@ export interface components {
             };
             /** @description How many more may go today; null = no cap. */
             remaining_today: number | null;
-            /** @description Messages waiting for the next day because of a cap. */
+            /** @description Messages a cap held today that will ask again at `resumes_at`: automation steps, follow-ups and first contacts. Of this automation only. Not everyone waiting: the people a campaign has yet to reach are not in it (they wait in the campaign), and neither are call-list messages (their list finds the person again). A first contact that went by e-mail instead does not wait. */
             waiting_count: number;
             /** @description When the first of them goes. */
             resumes_at: string | null;
+            /** @description Days without room after which a follow-up is skipped instead of waiting again. A rule of ours, not a setting. A first contact waits one day; what we promised the customer is never skipped. */
+            follow_up_max_wait_days: number;
+            /** @description The least campaigns leave of the workspace’s cap for everything else, in percent; more when the other sends of the last 7 days needed more. A rule of ours, not a setting. */
+            campaign_reserve_pct: number;
             /** @description Who can change the workspace’s cap, by name. */
             editors: string[];
             /** @description What a full day at each cap costs at most, and what today’s use cost, both estimated; null = no amount for this workspace. */
@@ -66683,10 +66687,10 @@ export interface components {
                 workspace_cap: components["schemas"]["WorkflowMessagePrice"];
                 used_today: components["schemas"]["WorkflowMessagePrice"];
             };
-            /** @description Whether the caller may change the automation's own cap. */
+            /** @description Whether the caller may set the automation's own cap. False for everybody for now: no cap can be set yet. An owner or an admin signed in can still clear a stored one with `automation_cap: null`. */
             can_edit: boolean;
             locked_reason: string | null;
-            /** @description Whether the caller may change the workspace's cap. */
+            /** @description Whether the caller may set the workspace's cap. False for everybody for now, as `can_edit`. */
             can_edit_workspace: boolean;
         };
         WorkflowPathView: {
@@ -96056,6 +96060,7 @@ export interface operations {
                      *           "consecutiveFailures": 0,
                      *           "updatedAt": "2026-09-15T18:00:00.000Z",
                      *           "aiRepliesPaused": false,
+                     *           "repliesRefused": false,
                      *           "answerFromPhone": true
                      *         }
                      *       }
@@ -224436,6 +224441,7 @@ export interface operations {
                      *           "sent_last_24h": 120,
                      *           "pending": 380,
                      *           "waiting": false,
+                     *           "waiting_reason": null,
                      *           "next_batch_at": null,
                      *           "estimated_completion_at": "2026-10-01T16:00:00.000Z",
                      *           "windows_remaining": 1,
@@ -224845,6 +224851,7 @@ export interface operations {
                      *           "sent_last_24h": 120,
                      *           "pending": 380,
                      *           "waiting": false,
+                     *           "waiting_reason": null,
                      *           "next_batch_at": null,
                      *           "estimated_completion_at": "2026-10-01T16:00:00.000Z",
                      *           "windows_remaining": 1,
@@ -315473,6 +315480,8 @@ export interface operations {
                      *         "remaining_today": 82,
                      *         "waiting_count": 0,
                      *         "resumes_at": null,
+                     *         "follow_up_max_wait_days": 3,
+                     *         "campaign_reserve_pct": 20,
                      *         "editors": [
                      *           "Camila Soto"
                      *         ],
@@ -315496,8 +315505,8 @@ export interface operations {
                      *             "label": "~$55.080"
                      *           }
                      *         },
-                     *         "can_edit": true,
-                     *         "locked_reason": null,
+                     *         "can_edit": false,
+                     *         "locked_reason": "El tope diario de plantillas pagadas todavía no se puede configurar.",
                      *         "can_edit_workspace": false
                      *       }
                      *     }
@@ -315616,6 +315625,8 @@ export interface operations {
                      *         "remaining_today": 82,
                      *         "waiting_count": 0,
                      *         "resumes_at": null,
+                     *         "follow_up_max_wait_days": 3,
+                     *         "campaign_reserve_pct": 20,
                      *         "editors": [
                      *           "Camila Soto"
                      *         ],
@@ -315639,8 +315650,8 @@ export interface operations {
                      *             "label": "~$55.080"
                      *           }
                      *         },
-                     *         "can_edit": true,
-                     *         "locked_reason": null,
+                     *         "can_edit": false,
+                     *         "locked_reason": "El tope diario de plantillas pagadas todavía no se puede configurar.",
                      *         "can_edit_workspace": false
                      *       }
                      *     }
