@@ -1,6 +1,6 @@
 {
   "name": "@vitrina/api",
-  "version": "25.12.2",
+  "version": "25.13.1",
   "description": "Typed TypeScript SDK for the Vitrina API pública — generated from the committed openapi.public.json (ADR 0106).",
   "type": "module",
   "license": "MIT",
@@ -48,7 +48,8 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bash scripts/typecheck-tsrs.sh",
+    "typecheck:tsc": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "echo 'lint: no-op (typecheck + tests are the hard gate)' && exit 0"
@@ -59,6 +60,7 @@
   "devDependencies": {
     "@types/node": "^22.10.0",
     "openapi-typescript": "^7.13.0",
+    "tsrs": "7.1.0",
     "tsup": "^8.0.0",
     "tsx": "^4.23.13",
     "typescript": "^5.6.0",
