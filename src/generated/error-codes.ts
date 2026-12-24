@@ -32,6 +32,7 @@ export type ErrorCode =
   | 'booking_landing_invalid'
   | 'sitio_check_unavailable'
   | 'sitio_not_publishable'
+  | 'sitio_changed_while_publishing'
   | 'search_timeout'
   | 'landing_revision_conflict'
   | 'landing_slug_taken'
@@ -424,6 +425,7 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'booking_landing_invalid',
   'sitio_check_unavailable',
   'sitio_not_publishable',
+  'sitio_changed_while_publishing',
   'search_timeout',
   'landing_revision_conflict',
   'landing_slug_taken',
