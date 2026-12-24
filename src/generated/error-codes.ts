@@ -294,6 +294,7 @@ export type ErrorCode =
   | 'partner_token_invalid'
   | 'OUTBOUND_BLOCKED'
   | 'OUTBOUND_WARNING'
+  | 'PAID_TEMPLATE_CAP_REACHED'
   | 'dpa_acceptance_required'
   | 'EMAIL_SENDER_UNRESOLVED'
   | 'CAMPAIGN_FROM_CONNECTED_MAILBOX'
@@ -684,6 +685,7 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'partner_token_invalid',
   'OUTBOUND_BLOCKED',
   'OUTBOUND_WARNING',
+  'PAID_TEMPLATE_CAP_REACHED',
   'dpa_acceptance_required',
   'EMAIL_SENDER_UNRESOLVED',
   'CAMPAIGN_FROM_CONNECTED_MAILBOX',

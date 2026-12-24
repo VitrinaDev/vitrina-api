@@ -335,6 +335,7 @@
                   "partner_token_invalid",
                   "OUTBOUND_BLOCKED",
                   "OUTBOUND_WARNING",
+                  "PAID_TEMPLATE_CAP_REACHED",
                   "dpa_acceptance_required",
                   "EMAIL_SENDER_UNRESOLVED",
                   "CAMPAIGN_FROM_CONNECTED_MAILBOX",
@@ -48471,6 +48472,16 @@
             },
             "minItems": 1,
             "maxItems": 5
+          },
+          "acknowledge": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "maxItems": 20,
+            "description": "`paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED`: send although the workspace’s daily cap on paid templates is reached. Only a person in the app may use it."
           }
         },
         "required": [
@@ -66762,6 +66773,181 @@
           "template_facts"
         ]
       },
+      "TemplateSendConflictError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "OUTBOUND_BLOCKED",
+                  "OUTBOUND_WARNING",
+                  "PAID_TEMPLATE_CAP_REACHED"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "contact_blocked",
+                    "contact_spam",
+                    "channel_suppressed",
+                    "scope_blocked",
+                    "marketing_consent_missing",
+                    "email_not_subscribed",
+                    "outbound_hold_active",
+                    "window_closed",
+                    "template_missing",
+                    "template_not_approved",
+                    "template_unsupported",
+                    "template_params_incomplete",
+                    "template_category_unknown",
+                    "template_category_mismatch",
+                    "legal_basis_mismatch",
+                    "no_channel_identity",
+                    "account_disconnected",
+                    "account_quality_red",
+                    "past_max_lateness",
+                    "quiet_hours",
+                    "conversation_human_owned",
+                    "account_quality_degraded",
+                    "conversation_closed",
+                    "contact_archived",
+                    "contact_merged",
+                    "stale_context",
+                    "input_unresolved",
+                    "loop_same_content",
+                    "loop_burst",
+                    "copy_address_blocked",
+                    "paid_template_cap"
+                  ]
+                }
+              },
+              "hint": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "reasons": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "contact_blocked",
+                            "contact_spam",
+                            "channel_suppressed",
+                            "scope_blocked",
+                            "marketing_consent_missing",
+                            "email_not_subscribed",
+                            "outbound_hold_active",
+                            "window_closed",
+                            "template_missing",
+                            "template_not_approved",
+                            "template_unsupported",
+                            "template_params_incomplete",
+                            "template_category_unknown",
+                            "template_category_mismatch",
+                            "legal_basis_mismatch",
+                            "no_channel_identity",
+                            "account_disconnected",
+                            "account_quality_red",
+                            "past_max_lateness",
+                            "quiet_hours",
+                            "conversation_human_owned",
+                            "account_quality_degraded",
+                            "conversation_closed",
+                            "contact_archived",
+                            "contact_merged",
+                            "stale_context",
+                            "input_unresolved",
+                            "loop_same_content",
+                            "loop_burst",
+                            "copy_address_blocked",
+                            "paid_template_cap"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "bloqueo",
+                            "advertencia"
+                          ]
+                        },
+                        "hint": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "kind",
+                        "hint",
+                        "detail"
+                      ]
+                    }
+                  },
+                  "code": {
+                    "type": "string",
+                    "enum": [
+                      "paid_template_cap_reached"
+                    ],
+                    "description": "Only with `PAID_TEMPLATE_CAP_REACHED`."
+                  },
+                  "cap": {
+                    "type": "integer",
+                    "description": "Only with `PAID_TEMPLATE_CAP_REACHED`."
+                  },
+                  "used_today": {
+                    "type": "integer",
+                    "description": "Only with `PAID_TEMPLATE_CAP_REACHED`. Can be above the cap."
+                  },
+                  "over_by": {
+                    "type": "integer",
+                    "description": "Only with `PAID_TEMPLATE_CAP_REACHED`. How many of this request’s paid messages go over the cap. Messages Meta does not charge are not in it."
+                  },
+                  "resets_at": {
+                    "type": "string",
+                    "description": "Only with `PAID_TEMPLATE_CAP_REACHED`. The workspace’s next midnight: the count starts again."
+                  },
+                  "can_confirm": {
+                    "type": "boolean",
+                    "description": "Only with `PAID_TEMPLATE_CAP_REACHED`. True for a person in the app: the same request with `acknowledge: [\"paid_template_cap\"]` sends. False for an API key, a personal token or a connected app."
+                  }
+                },
+                "required": [
+                  "reasons"
+                ]
+              },
+              "requestId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "reasons",
+              "hint",
+              "details"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "TaskAbout": {
         "type": [
           "object",
@@ -83469,6 +83655,155 @@
           "inactive",
           "none_sentence",
           "templates"
+        ]
+      },
+      "WorkflowPaidTemplates": {
+        "type": "object",
+        "properties": {
+          "workspace_cap": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The whole workspace's cap; null = none."
+          },
+          "automation_cap": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "This automation's own cap, as asked (it can be above the workspace's); null = none."
+          },
+          "effective_cap": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "The one that applies: the lower of the two; null = no cap."
+          },
+          "used_today": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "description": "Paid templates of the whole workspace today."
+              },
+              "automation": {
+                "type": "integer",
+                "description": "Of them, this automation’s."
+              },
+              "by_source": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "source": {
+                      "type": "string",
+                      "description": "`automation` (its name in `label`), `follow_up` (a line of its own for call lists, named in `label`), `first_contact`, `campaign`, `reminder`, `manual`, `api` or `other`."
+                    },
+                    "label": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "waits": {
+                      "type": "boolean",
+                      "description": "Whether it waits for the next day at the cap."
+                    }
+                  },
+                  "required": [
+                    "source",
+                    "label",
+                    "count",
+                    "waits"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "total",
+              "automation",
+              "by_source"
+            ],
+            "description": "The workspace's day, in its time zone. Only templates to customers that Meta charges; use can pass the cap, because reminders and messages sent by hand never wait."
+          },
+          "remaining_today": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many more may go today; null = no cap."
+          },
+          "waiting_count": {
+            "type": "integer",
+            "description": "Messages waiting for the next day because of a cap."
+          },
+          "resumes_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When the first of them goes."
+          },
+          "editors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Who can change the workspace’s cap, by name."
+          },
+          "cost": {
+            "type": "object",
+            "properties": {
+              "effective_cap": {
+                "$ref": "#/components/schemas/WorkflowMessagePrice"
+              },
+              "workspace_cap": {
+                "$ref": "#/components/schemas/WorkflowMessagePrice"
+              },
+              "used_today": {
+                "$ref": "#/components/schemas/WorkflowMessagePrice"
+              }
+            },
+            "required": [
+              "effective_cap",
+              "workspace_cap",
+              "used_today"
+            ],
+            "description": "What a full day at each cap costs at most, and what today’s use cost, both estimated; null = no amount for this workspace."
+          },
+          "can_edit": {
+            "type": "boolean",
+            "description": "Whether the caller may change the automation's own cap."
+          },
+          "locked_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "can_edit_workspace": {
+            "type": "boolean",
+            "description": "Whether the caller may change the workspace's cap."
+          }
+        },
+        "required": [
+          "workspace_cap",
+          "automation_cap",
+          "effective_cap",
+          "used_today",
+          "remaining_today",
+          "waiting_count",
+          "resumes_at",
+          "editors",
+          "cost",
+          "can_edit",
+          "locked_reason",
+          "can_edit_workspace"
         ]
       },
       "WorkflowPathView": {
@@ -215198,7 +215533,7 @@
                       "maxLength": 64
                     },
                     "maxItems": 20,
-                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`)."
+                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it."
                   }
                 },
                 "required": [
@@ -362573,7 +362908,7 @@
       "post": {
         "operationId": "campaign_test_send_create",
         "summary": "Send a test of the campaign to up to five people",
-        "description": "Sends the campaign, exactly as it will leave, to 1–5 recipients typed by hand — `phone` for a WhatsApp campaign, `email` for an email one — and answers one result per recipient: `sent` (with `provider_message_id`) or `failed` (with `error_code`). It writes NO recipient rows and does not touch the campaign’s status or counters, so it is safe on a scheduled, paused or sent campaign and leaves no trace in the stats; a `sending` or `cancelled` campaign answers 409 `campaign_not_testable`.\n\n**Readiness** is the real send’s, minus the audience: a WhatsApp test needs the template APPROVED on the campaign’s connected account and a resolvable media header (400 `header_media_missing` otherwise); an email test needs content and a verified sending domain.\n\n**Values.** Per template slot: `variables[slot]` when typed → else the campaign mapping read with the typed recipient as the contact (a `contact_field` slot gets the typed `name` / `phone` / `email`, else the mapping’s `fallback`; a `static` slot its text) → else the template’s example. A slot still empty refuses that recipient (`missing_variables`). The media header is always the campaign’s own (`template_params.header_media`) else the template default — never a test variable. Each result echoes `values` with the `source` of each.\n\n**WhatsApp tests are conversations.** The number’s contact and its active thread on the campaign’s account are found or created, and the message is stored there (`metadata.campaign_test: true`), so a reply reaches the AI agent with the campaign in context — and is never attributed to the campaign’s metrics. `conversation_id` points at it.\n\n**Refusals per recipient:** `invalid_phone`, `landline`, `invalid_email`, `duplicate`, `opted_out` (with `opt_out_reason`), `contact_blocked`, `safety_hold`, `missing_variables`, `email_not_verified` (SES sandbox: only verified addresses), `send_failed` (with `provider_code`).\n\n**Rate limit:** 20 test messages per campaign and 60 per workspace per hour, counted for the recipients actually sent to; past it the whole request is refused with 429 `RATE_LIMITED` (`details.retry_after_s`).",
+        "description": "Sends the campaign, exactly as it will leave, to 1–5 recipients typed by hand — `phone` for a WhatsApp campaign, `email` for an email one — and answers one result per recipient: `sent` (with `provider_message_id`) or `failed` (with `error_code`). It writes NO recipient rows and does not touch the campaign’s status or counters, so it is safe on a scheduled, paused or sent campaign and leaves no trace in the stats; a `sending` or `cancelled` campaign answers 409 `campaign_not_testable`.\n\n**Readiness** is the real send’s, minus the audience: a WhatsApp test needs the template APPROVED on the campaign’s connected account and a resolvable media header (400 `header_media_missing` otherwise); an email test needs content and a verified sending domain.\n\n**Values.** Per template slot: `variables[slot]` when typed → else the campaign mapping read with the typed recipient as the contact (a `contact_field` slot gets the typed `name` / `phone` / `email`, else the mapping’s `fallback`; a `static` slot its text) → else the template’s example. A slot still empty refuses that recipient (`missing_variables`). The media header is always the campaign’s own (`template_params.header_media`) else the template default — never a test variable. Each result echoes `values` with the `source` of each.\n\n**WhatsApp tests are conversations.** The number’s contact and its active thread on the campaign’s account are found or created, and the message is stored there (`metadata.campaign_test: true`), so a reply reaches the AI agent with the campaign in context — and is never attributed to the campaign’s metrics. `conversation_id` points at it.\n\n**Refusals per recipient:** `invalid_phone`, `landline`, `invalid_email`, `duplicate`, `opted_out` (with `opt_out_reason`), `contact_blocked`, `safety_hold`, `missing_variables`, `email_not_verified` (SES sandbox: only verified addresses), `send_failed` (with `provider_code`).\n\n**Rate limit:** 20 test messages per campaign and 60 per workspace per hour, counted for the recipients actually sent to; past it the whole request is refused with 429 `RATE_LIMITED` (`details.retry_after_s`).\n\n**Daily cap on paid templates:** when the test would go over the workspace’s cap, nothing is sent: 409 `PAID_TEMPLATE_CAP_REACHED`. A person may repeat it with `acknowledge: [\"paid_template_cap\"]`; the API waits for `details.resets_at`.",
         "security": [
           {
             "BearerAuth": []
@@ -437901,7 +438236,7 @@
                       "maxLength": 64
                     },
                     "maxItems": 20,
-                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`)."
+                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it."
                   }
                 },
                 "required": [
@@ -439565,7 +439900,7 @@
                       "maxLength": 64
                     },
                     "maxItems": 20,
-                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`)."
+                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it."
                   },
                   "keep_handler": {
                     "type": "boolean",
@@ -439686,11 +440021,11 @@
             }
           },
           "409": {
-            "description": "`OUTBOUND_WARNING` — an Advertencia de envío (quiet hours, a thread a member is handling, a degraded number, loop protection). Nothing was sent. Resend the same request with `acknowledge` naming every code in `error.reasons` to send it anyway; the acknowledgment is recorded. (Also `IDEMPOTENCY_KEY_CONFLICT` on an Idempotency-Key reuse.)",
+            "description": "`OUTBOUND_WARNING` — an Advertencia de envío (quiet hours, a thread a member is handling, a degraded number, loop protection). Nothing was sent. Resend the same request with `acknowledge` naming every code in `error.reasons` to send it anyway; the acknowledgment is recorded. (Also `IDEMPOTENCY_KEY_CONFLICT` on an Idempotency-Key reuse.) Or `PAID_TEMPLATE_CAP_REACHED`: the workspace reached its daily cap on paid templates. A person may repeat the request with `acknowledge: [\"paid_template_cap\"]`; the API waits for `details.resets_at`.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OutboundVerdictError"
+                  "$ref": "#/components/schemas/TemplateSendConflictError"
                 }
               }
             }
@@ -439859,7 +440194,7 @@
                       "maxLength": 64
                     },
                     "maxItems": 20,
-                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`)."
+                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it."
                   }
                 },
                 "required": [
@@ -440240,7 +440575,7 @@
                       "maxLength": 64
                     },
                     "maxItems": 20,
-                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`)."
+                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it."
                   }
                 }
               },
@@ -440903,7 +441238,7 @@
                       "maxLength": 64
                     },
                     "maxItems": 20,
-                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`)."
+                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it."
                   }
                 },
                 "default": {}
@@ -441123,7 +441458,7 @@
                       "maxLength": 64
                     },
                     "maxItems": 20,
-                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`)."
+                    "description": "Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `[\"quiet_hours\"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it."
                   }
                 },
                 "default": {}
@@ -485556,6 +485891,365 @@
                     },
                     "requestId": "0f1e2d3c-4b5a-4c6d-9e8f-7a6b5c4d3e2f"
                   }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "workflows:write"
+          ]
+        ]
+      }
+    },
+    "/workflows/{id}/paid-templates": {
+      "get": {
+        "operationId": "workflow_paid_templates_list",
+        "summary": "Get its daily cap on paid templates",
+        "description": "The daily caps on paid WhatsApp templates that apply to this automation (its own and the whole workspace’s; the lower one decides), what was used today and by whom, and how many messages wait for the next day. Not the daily limits that count every message. Requires `workflows:read`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Automations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get its daily cap on paid templates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorkflowPaidTemplates"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "workspace_cap": 1000,
+                    "automation_cap": 400,
+                    "effective_cap": 400,
+                    "used_today": {
+                      "total": 612,
+                      "automation": 318,
+                      "by_source": [
+                        {
+                          "source": "automation",
+                          "label": "Si no responde",
+                          "count": 318,
+                          "waits": true
+                        },
+                        {
+                          "source": "first_contact",
+                          "label": null,
+                          "count": 180,
+                          "waits": true
+                        },
+                        {
+                          "source": "manual",
+                          "label": null,
+                          "count": 114,
+                          "waits": false
+                        }
+                      ]
+                    },
+                    "remaining_today": 82,
+                    "waiting_count": 0,
+                    "resumes_at": null,
+                    "editors": [
+                      "Camila Soto"
+                    ],
+                    "cost": {
+                      "effective_cap": {
+                        "amount": 36000,
+                        "currency": "CLP",
+                        "as_of": "2026-10-01",
+                        "label": "~$36.000"
+                      },
+                      "workspace_cap": {
+                        "amount": 90000,
+                        "currency": "CLP",
+                        "as_of": "2026-10-01",
+                        "label": "~$90.000"
+                      },
+                      "used_today": {
+                        "amount": 55080,
+                        "currency": "CLP",
+                        "as_of": "2026-10-01",
+                        "label": "~$55.080"
+                      }
+                    },
+                    "can_edit": true,
+                    "locked_reason": null,
+                    "can_edit_workspace": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "workflows:read"
+          ]
+        ]
+      },
+      "put": {
+        "operationId": "workflow_paid_templates_replace",
+        "summary": "Set its own daily cap on paid templates",
+        "description": "Sets this automation’s own cap, or clears it with null. It applies at once, to people already inside too, with nothing to publish. A cap above the workspace’s is stored as asked and applies when the workspace’s goes up. Requires `workflows:write`, and `workflows:activate` while the automation is active. Until automations wait at the cap, a number is refused with 409 (`details.reason: paid_template_cap_not_in_force`).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Automations"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "automation_cap": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100000,
+                    "description": "Null = no cap of its own."
+                  }
+                },
+                "required": [
+                  "automation_cap"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "automation_cap": 400
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set its own daily cap on paid templates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/WorkflowPaidTemplates"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "workspace_cap": 1000,
+                    "automation_cap": 400,
+                    "effective_cap": 400,
+                    "used_today": {
+                      "total": 612,
+                      "automation": 318,
+                      "by_source": [
+                        {
+                          "source": "automation",
+                          "label": "Si no responde",
+                          "count": 318,
+                          "waits": true
+                        },
+                        {
+                          "source": "first_contact",
+                          "label": null,
+                          "count": 180,
+                          "waits": true
+                        },
+                        {
+                          "source": "manual",
+                          "label": null,
+                          "count": 114,
+                          "waits": false
+                        }
+                      ]
+                    },
+                    "remaining_today": 82,
+                    "waiting_count": 0,
+                    "resumes_at": null,
+                    "editors": [
+                      "Camila Soto"
+                    ],
+                    "cost": {
+                      "effective_cap": {
+                        "amount": 36000,
+                        "currency": "CLP",
+                        "as_of": "2026-10-01",
+                        "label": "~$36.000"
+                      },
+                      "workspace_cap": {
+                        "amount": 90000,
+                        "currency": "CLP",
+                        "as_of": "2026-10-01",
+                        "label": "~$90.000"
+                      },
+                      "used_today": {
+                        "amount": 55080,
+                        "currency": "CLP",
+                        "as_of": "2026-10-01",
+                        "label": "~$55.080"
+                      }
+                    },
+                    "can_edit": true,
+                    "locked_reason": null,
+                    "can_edit_workspace": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -675233,7 +675927,7 @@
       "post": {
         "operationId": "outbound_approval_approve_create",
         "summary": "Approve (and optionally edit) a pending message",
-        "description": "Records the approval; the message is RELEASED 5 minutes later unless undone (`POST /outbound/approvals/{id}/undo`), and the response is `outcome: \"scheduled\"` with `releaseAt` (the undo deadline) and `releaseKind: \"approve\"`. The approved entry leaves the pending list and count immediately. At release it goes — through the shared executor, which re-runs the full policy kernel in enforce mode and re-checks freshness immediately before the provider. Approving is therefore a decision to send, not an instruction to bypass anything. When released, the outcome (visible afterwards on the action) is: `sent`; `stale` (the customer wrote while the proposal waited — nothing was sent and the obligation went back for a fresh evaluation); `deferred` (quiet hours, a lost arbitration, a transport backoff — it will come back on its own); or `blocked` (the kernel or the provider refused, and `reason` says which). An optional `message` replaces the draft text and NOTHING else: not the purpose, the legal basis, the channel or the obligation class, which came from the protocol and are not editable through a review screen. Only an entry whose `textEditable` is true takes a `message`; any other answers 409 before anything is recorded — a template (its body belongs to Meta), the caption of an automation’s own file, a call or form step, and `api` drafts (a member approves what the connected app wrote, or refuses it). An edited text goes through the same send-time checks as the composed one, and a file the AI attached still goes after it as chosen. Approving an `api` draft waives its Advertencias (the approving member is the acknowledgment) and still stops on any Bloqueo. Requires `outbound_approvals:write`, `campaigns:write` AND `messages:send`. 409 when the entry is no longer pending, or when the obligation passed its lateness bound.",
+        "description": "Records the approval; the message is RELEASED 5 minutes later unless undone (`POST /outbound/approvals/{id}/undo`), and the response is `outcome: \"scheduled\"` with `releaseAt` (the undo deadline) and `releaseKind: \"approve\"`. The approved entry leaves the pending list and count immediately. At release it goes — through the shared executor, which re-runs the full policy kernel in enforce mode and re-checks freshness immediately before the provider. Approving is therefore a decision to send, not an instruction to bypass anything. When released, the outcome (visible afterwards on the action) is: `sent`; `stale` (the customer wrote while the proposal waited — nothing was sent and the obligation went back for a fresh evaluation); `deferred` (quiet hours, a lost arbitration, a transport backoff — it will come back on its own); or `blocked` (the kernel or the provider refused, and `reason` says which). An optional `message` replaces the draft text and NOTHING else: not the purpose, the legal basis, the channel or the obligation class, which came from the protocol and are not editable through a review screen. Only an entry whose `textEditable` is true takes a `message`; any other answers 409 before anything is recorded — a template (its body belongs to Meta), the caption of an automation’s own file, a call or form step, and `api` drafts (a member approves what the connected app wrote, or refuses it). An edited text goes through the same send-time checks as the composed one, and a file the AI attached still goes after it as chosen. Approving an `api` draft waives its Advertencias (the approving member is the acknowledgment) and still stops on any Bloqueo. Requires `outbound_approvals:write`, `campaigns:write` AND `messages:send`. 409 when the entry is no longer pending, or when the obligation passed its lateness bound. 409 `PAID_TEMPLATE_CAP_REACHED` when it is a template a connected app wrote and it would go over the workspace's daily cap on paid templates: nothing is approved; a person may repeat the request with `acknowledge: [\"paid_template_cap\"]`.",
         "security": [
           {
             "BearerAuth": []
@@ -675293,6 +675987,16 @@
                       "null"
                     ],
                     "maxLength": 1000
+                  },
+                  "acknowledge": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "maxItems": 20,
+                    "description": "`paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED`: approve a connected app’s template although the workspace’s daily cap on paid templates is reached. Only a person in the app may use it."
                   }
                 },
                 "additionalProperties": false
@@ -676152,7 +676856,7 @@
       "post": {
         "operationId": "outbound_approvals_batch_approve_create",
         "summary": "Approve many pending messages with one undo window",
-        "description": "Body: exactly one of `ids` (selected, max 500) or `all: true` (every message the approval queue shows, the same predicate as the pending count, narrowed optionally by `rail` and `purpose` = the step; capped at 500 per call, `truncated` says more remain). Each item is released 5 minutes after the call unless undone, and goes through the same gates as a single approval (contact hours, pauses, policy). Response: `{ requested, scheduled, undone, skipped, truncated, items: [{ actionId, status: \"scheduled\" | \"undone\" | \"skipped\", kind, releaseAt, reason }] }` - one outcome per item; a skipped item (decided elsewhere, expired, unknown) never fails the rest. Requires `outbound_approvals:write` AND `campaigns:write`.",
+        "description": "Body: exactly one of `ids` (selected, max 500) or `all: true` (every message the approval queue shows, the same predicate as the pending count, narrowed optionally by `rail` and `purpose` = the step; capped at 500 per call, `truncated` says more remain). Each item is released 5 minutes after the call unless undone, and goes through the same gates as a single approval (contact hours, pauses, policy). 409 `PAID_TEMPLATE_CAP_REACHED` when the connected apps' templates in it would together go over the daily cap on paid templates: nothing is approved; a person may repeat it with `acknowledge: [\"paid_template_cap\"]`. Response: `{ requested, scheduled, undone, skipped, truncated, items: [{ actionId, status: \"scheduled\" | \"undone\" | \"skipped\", kind, releaseAt, reason }] }` - one outcome per item; a skipped item (decided elsewhere, expired, unknown) never fails the rest. Requires `outbound_approvals:write` AND `campaigns:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -676206,6 +676910,16 @@
                       "null"
                     ],
                     "maxLength": 1000
+                  },
+                  "acknowledge": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "maxItems": 20,
+                    "description": "`paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED`: approve a connected app’s template although the workspace’s daily cap on paid templates is reached. Only a person in the app may use it."
                   }
                 },
                 "additionalProperties": false

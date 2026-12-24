@@ -19552,6 +19552,8 @@ export interface paths {
          *     **Refusals per recipient:** `invalid_phone`, `landline`, `invalid_email`, `duplicate`, `opted_out` (with `opt_out_reason`), `contact_blocked`, `safety_hold`, `missing_variables`, `email_not_verified` (SES sandbox: only verified addresses), `send_failed` (with `provider_code`).
          *
          *     **Rate limit:** 20 test messages per campaign and 60 per workspace per hour, counted for the recipients actually sent to; past it the whole request is refused with 429 `RATE_LIMITED` (`details.retry_after_s`).
+         *
+         *     **Daily cap on paid templates:** when the test would go over the workspace’s cap, nothing is sent: 409 `PAID_TEMPLATE_CAP_REACHED`. A person may repeat it with `acknowledge: ["paid_template_cap"]`; the API waits for `details.resets_at`.
          */
         post: operations["campaign_test_send_create"];
         delete?: never;
@@ -29853,6 +29855,30 @@ export interface paths {
          * @description Replaces the draft definition. It saves even with issues and answers them, so you can build in steps. Pass the `base_revision` you read: when the draft changed since (the app and the builder write it too), the answer is 409 `WORKFLOW_DRAFT_STALE` carrying the current draft, and nothing is overwritten. Canvas positions are kept for existing steps and computed for new ones. Never reaches customers: a draft runs only once it is published on an active automation. Requires `workflows:write`.
          */
         put: operations["workflow_draft_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/workflows/{id}/paid-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get its daily cap on paid templates
+         * @description The daily caps on paid WhatsApp templates that apply to this automation (its own and the whole workspace’s; the lower one decides), what was used today and by whom, and how many messages wait for the next day. Not the daily limits that count every message. Requires `workflows:read`.
+         */
+        get: operations["workflow_paid_templates_list"];
+        /**
+         * Set its own daily cap on paid templates
+         * @description Sets this automation’s own cap, or clears it with null. It applies at once, to people already inside too, with nothing to publish. A cap above the workspace’s is stored as asked and applies when the workspace’s goes up. Requires `workflows:write`, and `workflows:activate` while the automation is active. Until automations wait at the cap, a number is refused with 409 (`details.reason: paid_template_cap_not_in_force`).
+         */
+        put: operations["workflow_paid_templates_replace"];
         post?: never;
         delete?: never;
         options?: never;
@@ -41578,7 +41604,7 @@ export interface paths {
         put?: never;
         /**
          * Approve (and optionally edit) a pending message
-         * @description Records the approval; the message is RELEASED 5 minutes later unless undone (`POST /outbound/approvals/{id}/undo`), and the response is `outcome: "scheduled"` with `releaseAt` (the undo deadline) and `releaseKind: "approve"`. The approved entry leaves the pending list and count immediately. At release it goes — through the shared executor, which re-runs the full policy kernel in enforce mode and re-checks freshness immediately before the provider. Approving is therefore a decision to send, not an instruction to bypass anything. When released, the outcome (visible afterwards on the action) is: `sent`; `stale` (the customer wrote while the proposal waited — nothing was sent and the obligation went back for a fresh evaluation); `deferred` (quiet hours, a lost arbitration, a transport backoff — it will come back on its own); or `blocked` (the kernel or the provider refused, and `reason` says which). An optional `message` replaces the draft text and NOTHING else: not the purpose, the legal basis, the channel or the obligation class, which came from the protocol and are not editable through a review screen. Only an entry whose `textEditable` is true takes a `message`; any other answers 409 before anything is recorded — a template (its body belongs to Meta), the caption of an automation’s own file, a call or form step, and `api` drafts (a member approves what the connected app wrote, or refuses it). An edited text goes through the same send-time checks as the composed one, and a file the AI attached still goes after it as chosen. Approving an `api` draft waives its Advertencias (the approving member is the acknowledgment) and still stops on any Bloqueo. Requires `outbound_approvals:write`, `campaigns:write` AND `messages:send`. 409 when the entry is no longer pending, or when the obligation passed its lateness bound.
+         * @description Records the approval; the message is RELEASED 5 minutes later unless undone (`POST /outbound/approvals/{id}/undo`), and the response is `outcome: "scheduled"` with `releaseAt` (the undo deadline) and `releaseKind: "approve"`. The approved entry leaves the pending list and count immediately. At release it goes — through the shared executor, which re-runs the full policy kernel in enforce mode and re-checks freshness immediately before the provider. Approving is therefore a decision to send, not an instruction to bypass anything. When released, the outcome (visible afterwards on the action) is: `sent`; `stale` (the customer wrote while the proposal waited — nothing was sent and the obligation went back for a fresh evaluation); `deferred` (quiet hours, a lost arbitration, a transport backoff — it will come back on its own); or `blocked` (the kernel or the provider refused, and `reason` says which). An optional `message` replaces the draft text and NOTHING else: not the purpose, the legal basis, the channel or the obligation class, which came from the protocol and are not editable through a review screen. Only an entry whose `textEditable` is true takes a `message`; any other answers 409 before anything is recorded — a template (its body belongs to Meta), the caption of an automation’s own file, a call or form step, and `api` drafts (a member approves what the connected app wrote, or refuses it). An edited text goes through the same send-time checks as the composed one, and a file the AI attached still goes after it as chosen. Approving an `api` draft waives its Advertencias (the approving member is the acknowledgment) and still stops on any Bloqueo. Requires `outbound_approvals:write`, `campaigns:write` AND `messages:send`. 409 when the entry is no longer pending, or when the obligation passed its lateness bound. 409 `PAID_TEMPLATE_CAP_REACHED` when it is a template a connected app wrote and it would go over the workspace's daily cap on paid templates: nothing is approved; a person may repeat the request with `acknowledge: ["paid_template_cap"]`.
          */
         post: operations["outbound_approval_approve_create"];
         delete?: never;
@@ -41698,7 +41724,7 @@ export interface paths {
         put?: never;
         /**
          * Approve many pending messages with one undo window
-         * @description Body: exactly one of `ids` (selected, max 500) or `all: true` (every message the approval queue shows, the same predicate as the pending count, narrowed optionally by `rail` and `purpose` = the step; capped at 500 per call, `truncated` says more remain). Each item is released 5 minutes after the call unless undone, and goes through the same gates as a single approval (contact hours, pauses, policy). Response: `{ requested, scheduled, undone, skipped, truncated, items: [{ actionId, status: "scheduled" | "undone" | "skipped", kind, releaseAt, reason }] }` - one outcome per item; a skipped item (decided elsewhere, expired, unknown) never fails the rest. Requires `outbound_approvals:write` AND `campaigns:write`.
+         * @description Body: exactly one of `ids` (selected, max 500) or `all: true` (every message the approval queue shows, the same predicate as the pending count, narrowed optionally by `rail` and `purpose` = the step; capped at 500 per call, `truncated` says more remain). Each item is released 5 minutes after the call unless undone, and goes through the same gates as a single approval (contact hours, pauses, policy). 409 `PAID_TEMPLATE_CAP_REACHED` when the connected apps' templates in it would together go over the daily cap on paid templates: nothing is approved; a person may repeat it with `acknowledge: ["paid_template_cap"]`. Response: `{ requested, scheduled, undone, skipped, truncated, items: [{ actionId, status: "scheduled" | "undone" | "skipped", kind, releaseAt, reason }] }` - one outcome per item; a skipped item (decided elsewhere, expired, unknown) never fails the rest. Requires `outbound_approvals:write` AND `campaigns:write`.
          */
         post: operations["outbound_approvals_batch_approve_create"];
         delete?: never;
@@ -45154,7 +45180,7 @@ export interface components {
                  * @description The contract: a stable machine code naming the refusal (ADR 0174 §7). Branch on it, never on `message`.
                  * @enum {string}
                  */
-                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "SETTINGS_SAVE_BUSY" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "TRIAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
+                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "SETTINGS_SAVE_BUSY" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "PAID_TEMPLATE_CAP_REACHED" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "TRIAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
                 /** @description For a human developer; may change without notice. */
                 message: string;
                 details?: unknown;
@@ -57447,6 +57473,8 @@ export interface components {
         };
         CampaignTestSendBody: {
             recipients: components["schemas"]["CampaignTestSendRecipient"][];
+            /** @description `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED`: send although the workspace’s daily cap on paid templates is reached. Only a person in the app may use it. */
+            acknowledge?: string[];
         };
         ClinicResponsibilities: {
             /** @description A WhatsApp line is connected and enabled. */
@@ -62001,6 +62029,43 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        TemplateSendConflictError: {
+            error: {
+                /** @enum {string} */
+                code: "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "PAID_TEMPLATE_CAP_REACHED";
+                message: string;
+                reasons: ("contact_blocked" | "contact_spam" | "channel_suppressed" | "scope_blocked" | "marketing_consent_missing" | "email_not_subscribed" | "outbound_hold_active" | "window_closed" | "template_missing" | "template_not_approved" | "template_unsupported" | "template_params_incomplete" | "template_category_unknown" | "template_category_mismatch" | "legal_basis_mismatch" | "no_channel_identity" | "account_disconnected" | "account_quality_red" | "past_max_lateness" | "quiet_hours" | "conversation_human_owned" | "account_quality_degraded" | "conversation_closed" | "contact_archived" | "contact_merged" | "stale_context" | "input_unresolved" | "loop_same_content" | "loop_burst" | "copy_address_blocked" | "paid_template_cap")[];
+                hint: string;
+                details: {
+                    reasons: {
+                        /** @enum {string} */
+                        code: "contact_blocked" | "contact_spam" | "channel_suppressed" | "scope_blocked" | "marketing_consent_missing" | "email_not_subscribed" | "outbound_hold_active" | "window_closed" | "template_missing" | "template_not_approved" | "template_unsupported" | "template_params_incomplete" | "template_category_unknown" | "template_category_mismatch" | "legal_basis_mismatch" | "no_channel_identity" | "account_disconnected" | "account_quality_red" | "past_max_lateness" | "quiet_hours" | "conversation_human_owned" | "account_quality_degraded" | "conversation_closed" | "contact_archived" | "contact_merged" | "stale_context" | "input_unresolved" | "loop_same_content" | "loop_burst" | "copy_address_blocked" | "paid_template_cap";
+                        /** @enum {string} */
+                        kind: "bloqueo" | "advertencia";
+                        hint: string;
+                        detail: {
+                            [key: string]: unknown;
+                        };
+                    }[];
+                    /**
+                     * @description Only with `PAID_TEMPLATE_CAP_REACHED`.
+                     * @enum {string}
+                     */
+                    code?: "paid_template_cap_reached";
+                    /** @description Only with `PAID_TEMPLATE_CAP_REACHED`. */
+                    cap?: number;
+                    /** @description Only with `PAID_TEMPLATE_CAP_REACHED`. Can be above the cap. */
+                    used_today?: number;
+                    /** @description Only with `PAID_TEMPLATE_CAP_REACHED`. How many of this request’s paid messages go over the cap. Messages Meta does not charge are not in it. */
+                    over_by?: number;
+                    /** @description Only with `PAID_TEMPLATE_CAP_REACHED`. The workspace’s next midnight: the count starts again. */
+                    resets_at?: string;
+                    /** @description Only with `PAID_TEMPLATE_CAP_REACHED`. True for a person in the app: the same request with `acknowledge: ["paid_template_cap"]` sends. False for an API key, a personal token or a connected app. */
+                    can_confirm?: boolean;
+                };
+                requestId?: string;
+            };
+        };
         /** @description Tareas list (2026-12-17): what the Tarea is about, resolved at read time. In order: its own car (`vehicle_id`, unless deleted) → the car its lead’s seller offered → its lead’s latest live interest (`more` = the lead’s other live ones). A deleted record falls to the next rule. The lead’s parts need `leads:read` and a lead the caller may see; otherwise null. Never required to create or edit a Tarea. Null = nothing to show. */
         TaskAbout: {
             /**
@@ -66291,6 +66356,48 @@ export interface components {
                 /** @enum {string} */
                 kind: "custom" | "builtin";
             }[];
+        };
+        WorkflowPaidTemplates: {
+            /** @description The whole workspace's cap; null = none. */
+            workspace_cap: number | null;
+            /** @description This automation's own cap, as asked (it can be above the workspace's); null = none. */
+            automation_cap: number | null;
+            /** @description The one that applies: the lower of the two; null = no cap. */
+            effective_cap: number | null;
+            /** @description The workspace's day, in its time zone. Only templates to customers that Meta charges; use can pass the cap, because reminders and messages sent by hand never wait. */
+            used_today: {
+                /** @description Paid templates of the whole workspace today. */
+                total: number;
+                /** @description Of them, this automation’s. */
+                automation: number;
+                by_source: {
+                    /** @description `automation` (its name in `label`), `follow_up` (a line of its own for call lists, named in `label`), `first_contact`, `campaign`, `reminder`, `manual`, `api` or `other`. */
+                    source: string;
+                    label: string | null;
+                    count: number;
+                    /** @description Whether it waits for the next day at the cap. */
+                    waits: boolean;
+                }[];
+            };
+            /** @description How many more may go today; null = no cap. */
+            remaining_today: number | null;
+            /** @description Messages waiting for the next day because of a cap. */
+            waiting_count: number;
+            /** @description When the first of them goes. */
+            resumes_at: string | null;
+            /** @description Who can change the workspace’s cap, by name. */
+            editors: string[];
+            /** @description What a full day at each cap costs at most, and what today’s use cost, both estimated; null = no amount for this workspace. */
+            cost: {
+                effective_cap: components["schemas"]["WorkflowMessagePrice"];
+                workspace_cap: components["schemas"]["WorkflowMessagePrice"];
+                used_today: components["schemas"]["WorkflowMessagePrice"];
+            };
+            /** @description Whether the caller may change the automation's own cap. */
+            can_edit: boolean;
+            locked_reason: string | null;
+            /** @description Whether the caller may change the workspace's cap. */
+            can_edit_workspace: boolean;
         };
         WorkflowPathView: {
             key: string;
@@ -129981,7 +130088,7 @@ export interface operations {
                     channel: "email" | "whatsapp";
                     to?: string;
                     message?: string;
-                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). */
+                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it. */
                     acknowledge?: string[];
                 };
             };
@@ -277343,7 +277450,7 @@ export interface operations {
                     html?: string;
                     /** Format: date-time */
                     send_at?: string;
-                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). */
+                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it. */
                     acknowledge?: string[];
                 };
             };
@@ -278526,7 +278633,7 @@ export interface operations {
                     params?: {
                         [key: string]: string;
                     };
-                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). */
+                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it. */
                     acknowledge?: string[];
                     /** @description Send without taking the conversation over: handler and assignee stay as they are, so the AI keeps answering the reply. For proactive outreach sent on the AI's behalf (a check-in, a recontacto). Default false: a person sending a template takes the thread, like any other reply. */
                     keep_handler?: boolean;
@@ -278627,13 +278734,13 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `OUTBOUND_WARNING` — an Advertencia de envío (quiet hours, a thread a member is handling, a degraded number, loop protection). Nothing was sent. Resend the same request with `acknowledge` naming every code in `error.reasons` to send it anyway; the acknowledgment is recorded. (Also `IDEMPOTENCY_KEY_CONFLICT` on an Idempotency-Key reuse.) */
+            /** @description `OUTBOUND_WARNING` — an Advertencia de envío (quiet hours, a thread a member is handling, a degraded number, loop protection). Nothing was sent. Resend the same request with `acknowledge` naming every code in `error.reasons` to send it anyway; the acknowledgment is recorded. (Also `IDEMPOTENCY_KEY_CONFLICT` on an Idempotency-Key reuse.) Or `PAID_TEMPLATE_CAP_REACHED`: the workspace reached its daily cap on paid templates. A person may repeat the request with `acknowledge: ["paid_template_cap"]`; the API waits for `details.resets_at`. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["OutboundVerdictError"];
+                    "application/json": components["schemas"]["TemplateSendConflictError"];
                 };
             };
             /** @description `OUTBOUND_BLOCKED` — a Bloqueo de envío: an opted-out contact (a single free-text reply to a customer who wrote in again after THEIR OWN opt-out passes inside the WhatsApp / Instagram / Messenger 24-hour window, or in the same email thread; a block your team set or a spam complaint still refuses), an active hold, a closed WhatsApp 24-hour window with no template, a template Meta will reject, no channel identity, a disconnected or red account. Never overridable; `error.hint` says what to do instead. */
@@ -278694,7 +278801,7 @@ export interface operations {
                         staff?: string;
                         service?: string;
                     };
-                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). */
+                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it. */
                     acknowledge?: string[];
                 };
             };
@@ -278952,7 +279059,7 @@ export interface operations {
                     longitude?: number;
                     name?: string;
                     address?: string;
-                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). */
+                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it. */
                     acknowledge?: string[];
                 };
             };
@@ -279429,7 +279536,7 @@ export interface operations {
             content: {
                 /** @example {} */
                 "application/json": {
-                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). */
+                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it. */
                     acknowledge?: string[];
                 };
             };
@@ -279580,7 +279687,7 @@ export interface operations {
                 "application/json": {
                     /** @description Text sent with the file. Omitted = the file’s own caption; null = none. Ignored for audio. */
                     caption?: string | null;
-                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). */
+                    /** @description Advertencia de envío codes to go ahead over — every code from a 409 `OUTBOUND_WARNING` response's `reasons`, e.g. `["quiet_hours"]`. Recorded in the audit log and the outbound ledger. Has no effect on a Bloqueo (422 `OUTBOUND_BLOCKED`). `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED` on a template: only a person in the app may use it. */
                     acknowledge?: string[];
                 };
             };
@@ -313898,6 +314005,289 @@ export interface operations {
                      *       }
                      *     }
                      */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    workflow_paid_templates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Get its daily cap on paid templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "workspace_cap": 1000,
+                     *         "automation_cap": 400,
+                     *         "effective_cap": 400,
+                     *         "used_today": {
+                     *           "total": 612,
+                     *           "automation": 318,
+                     *           "by_source": [
+                     *             {
+                     *               "source": "automation",
+                     *               "label": "Si no responde",
+                     *               "count": 318,
+                     *               "waits": true
+                     *             },
+                     *             {
+                     *               "source": "first_contact",
+                     *               "label": null,
+                     *               "count": 180,
+                     *               "waits": true
+                     *             },
+                     *             {
+                     *               "source": "manual",
+                     *               "label": null,
+                     *               "count": 114,
+                     *               "waits": false
+                     *             }
+                     *           ]
+                     *         },
+                     *         "remaining_today": 82,
+                     *         "waiting_count": 0,
+                     *         "resumes_at": null,
+                     *         "editors": [
+                     *           "Camila Soto"
+                     *         ],
+                     *         "cost": {
+                     *           "effective_cap": {
+                     *             "amount": 36000,
+                     *             "currency": "CLP",
+                     *             "as_of": "2026-10-01",
+                     *             "label": "~$36.000"
+                     *           },
+                     *           "workspace_cap": {
+                     *             "amount": 90000,
+                     *             "currency": "CLP",
+                     *             "as_of": "2026-10-01",
+                     *             "label": "~$90.000"
+                     *           },
+                     *           "used_today": {
+                     *             "amount": 55080,
+                     *             "currency": "CLP",
+                     *             "as_of": "2026-10-01",
+                     *             "label": "~$55.080"
+                     *           }
+                     *         },
+                     *         "can_edit": true,
+                     *         "locked_reason": null,
+                     *         "can_edit_workspace": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["WorkflowPaidTemplates"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    workflow_paid_templates_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "automation_cap": 400
+                 *     }
+                 */
+                "application/json": {
+                    /** @description Null = no cap of its own. */
+                    automation_cap: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Set its own daily cap on paid templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "workspace_cap": 1000,
+                     *         "automation_cap": 400,
+                     *         "effective_cap": 400,
+                     *         "used_today": {
+                     *           "total": 612,
+                     *           "automation": 318,
+                     *           "by_source": [
+                     *             {
+                     *               "source": "automation",
+                     *               "label": "Si no responde",
+                     *               "count": 318,
+                     *               "waits": true
+                     *             },
+                     *             {
+                     *               "source": "first_contact",
+                     *               "label": null,
+                     *               "count": 180,
+                     *               "waits": true
+                     *             },
+                     *             {
+                     *               "source": "manual",
+                     *               "label": null,
+                     *               "count": 114,
+                     *               "waits": false
+                     *             }
+                     *           ]
+                     *         },
+                     *         "remaining_today": 82,
+                     *         "waiting_count": 0,
+                     *         "resumes_at": null,
+                     *         "editors": [
+                     *           "Camila Soto"
+                     *         ],
+                     *         "cost": {
+                     *           "effective_cap": {
+                     *             "amount": 36000,
+                     *             "currency": "CLP",
+                     *             "as_of": "2026-10-01",
+                     *             "label": "~$36.000"
+                     *           },
+                     *           "workspace_cap": {
+                     *             "amount": 90000,
+                     *             "currency": "CLP",
+                     *             "as_of": "2026-10-01",
+                     *             "label": "~$90.000"
+                     *           },
+                     *           "used_today": {
+                     *             "amount": 55080,
+                     *             "currency": "CLP",
+                     *             "as_of": "2026-10-01",
+                     *             "label": "~$55.080"
+                     *           }
+                     *         },
+                     *         "can_edit": true,
+                     *         "locked_reason": null,
+                     *         "can_edit_workspace": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["WorkflowPaidTemplates"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["Error"];
                 };
             };
@@ -431279,6 +431669,8 @@ export interface operations {
                     message?: string | null;
                     subject?: string | null;
                     note?: string | null;
+                    /** @description `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED`: approve a connected app’s template although the workspace’s daily cap on paid templates is reached. Only a person in the app may use it. */
+                    acknowledge?: string[];
                 };
             };
         };
@@ -431900,6 +432292,8 @@ export interface operations {
                     rail?: "service_lifecycle" | "recontacto" | "seguimiento" | "campaign" | "first_touch" | "api" | "budget_followup" | "sequence";
                     purpose?: string;
                     note?: string | null;
+                    /** @description `paid_template_cap` answers a 409 `PAID_TEMPLATE_CAP_REACHED`: approve a connected app’s template although the workspace’s daily cap on paid templates is reached. Only a person in the app may use it. */
+                    acknowledge?: string[];
                 };
             };
         };
