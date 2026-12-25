@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "25.15.0",
+    "version": "25.17.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -104446,6 +104446,42 @@
           },
           "patient": {
             "$ref": "#/components/schemas/AdsLinkedPatient"
+          },
+          "privacy_hold": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The privacy request (clinic_privacy_request id)."
+              },
+              "kind": {
+                "type": "string",
+                "description": "`erasure`, `objection` or `block`."
+              },
+              "by": {
+                "type": "string",
+                "enum": [
+                  "patient",
+                  "payer"
+                ],
+                "description": "`patient` — the request is the patient’s; `payer` — the paying contact’s own request."
+              },
+              "final": {
+                "type": "boolean",
+                "description": "`true` — withheld for good (an accepted erasure); `false` — held while the request is open and sent if it is refused."
+              }
+            },
+            "required": [
+              "request_id",
+              "kind",
+              "by",
+              "final"
+            ],
+            "description": "vitrina-app#13221: why the outcome is not going to the attribution engine because of a privacy request. Show the request, with its link. Null when no request holds it."
           }
         },
         "required": [

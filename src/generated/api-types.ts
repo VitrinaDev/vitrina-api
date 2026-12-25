@@ -71979,6 +71979,23 @@ export interface components {
              */
             patient_link: "linked" | "none" | "unknown";
             patient: components["schemas"]["AdsLinkedPatient"];
+            /** @description vitrina-app#13221: why the outcome is not going to the attribution engine because of a privacy request. Show the request, with its link. Null when no request holds it. */
+            privacy_hold?: {
+                /**
+                 * Format: uuid
+                 * @description The privacy request (clinic_privacy_request id).
+                 */
+                request_id: string;
+                /** @description `erasure`, `objection` or `block`. */
+                kind: string;
+                /**
+                 * @description `patient` — the request is the patient’s; `payer` — the paying contact’s own request.
+                 * @enum {string}
+                 */
+                by: "patient" | "payer";
+                /** @description `true` — withheld for good (an accepted erasure); `false` — held while the request is open and sent if it is refused. */
+                final: boolean;
+            } | null;
         };
         AdsJourneyStepAd: {
             /** @description The ad’s PLATFORM id; `null` when only the campaign is known. */
