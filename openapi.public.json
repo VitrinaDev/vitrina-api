@@ -253,6 +253,7 @@
                   "ADS_ACTION_CONSENT_REQUIRED",
                   "ADS_READ_TIMEOUT",
                   "ADS_READ_BUSY",
+                  "AUDIENCE_READ_TIMEOUT",
                   "SETTINGS_SAVE_BUSY",
                   "GTM_NOT_CONFIGURED",
                   "GTM_NOT_CONNECTED",
@@ -46088,6 +46089,95 @@
                 "type": "string",
                 "format": "uuid"
               },
+              "intent": {
+                "type": "object",
+                "properties": {
+                  "any_of": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "buy",
+                        "sell",
+                        "financing",
+                        "trade_in"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 4
+                  },
+                  "stated_only": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "any_of"
+                ],
+                "additionalProperties": false
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "any_of": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "whatsapp_ad",
+                        "landing_ad",
+                        "social_ad",
+                        "website",
+                        "portal",
+                        "organic"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 6
+                  }
+                },
+                "required": [
+                  "any_of"
+                ],
+                "additionalProperties": false
+              },
+              "last_interaction": {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "string",
+                    "enum": [
+                      "customer",
+                      "business",
+                      "any"
+                    ]
+                  },
+                  "is": {
+                    "type": "string",
+                    "enum": [
+                      "more_than",
+                      "less_than"
+                    ]
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "hours",
+                      "days"
+                    ]
+                  }
+                },
+                "required": [
+                  "by",
+                  "is",
+                  "amount",
+                  "unit"
+                ],
+                "additionalProperties": false
+              },
               "created_after": {
                 "type": "string",
                 "format": "date-time"
@@ -46429,6 +46519,95 @@
                 "type": "string",
                 "format": "uuid"
               },
+              "intent": {
+                "type": "object",
+                "properties": {
+                  "any_of": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "buy",
+                        "sell",
+                        "financing",
+                        "trade_in"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 4
+                  },
+                  "stated_only": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "any_of"
+                ],
+                "additionalProperties": false
+              },
+              "origin": {
+                "type": "object",
+                "properties": {
+                  "any_of": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "whatsapp_ad",
+                        "landing_ad",
+                        "social_ad",
+                        "website",
+                        "portal",
+                        "organic"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 6
+                  }
+                },
+                "required": [
+                  "any_of"
+                ],
+                "additionalProperties": false
+              },
+              "last_interaction": {
+                "type": "object",
+                "properties": {
+                  "by": {
+                    "type": "string",
+                    "enum": [
+                      "customer",
+                      "business",
+                      "any"
+                    ]
+                  },
+                  "is": {
+                    "type": "string",
+                    "enum": [
+                      "more_than",
+                      "less_than"
+                    ]
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "unit": {
+                    "type": "string",
+                    "enum": [
+                      "hours",
+                      "days"
+                    ]
+                  }
+                },
+                "required": [
+                  "by",
+                  "is",
+                  "amount",
+                  "unit"
+                ],
+                "additionalProperties": false
+              },
               "created_after": {
                 "type": "string",
                 "format": "date-time"
@@ -46739,6 +46918,107 @@
         "required": [
           "vehicle",
           "intent"
+        ]
+      },
+      "AudienceOpportunityCounts": {
+        "type": "object",
+        "properties": {
+          "open_opportunity_contacts": {
+            "type": "integer"
+          },
+          "intent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "enum": [
+                    "buy",
+                    "sell",
+                    "financing",
+                    "trade_in"
+                  ]
+                },
+                "contacts": {
+                  "type": "integer"
+                },
+                "stated": {
+                  "type": "integer"
+                },
+                "unstated": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value",
+                "contacts",
+                "stated",
+                "unstated"
+              ]
+            }
+          },
+          "origin": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "enum": [
+                    "whatsapp_ad",
+                    "landing_ad",
+                    "social_ad",
+                    "website",
+                    "portal",
+                    "organic",
+                    "unknown"
+                  ]
+                },
+                "contacts": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "value",
+                "contacts"
+              ]
+            }
+          }
+        },
+        "required": [
+          "open_opportunity_contacts",
+          "intent",
+          "origin"
+        ]
+      },
+      "AudienceMomentMisfit": {
+        "type": "object",
+        "properties": {
+          "moment": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "stalled",
+              "never_replied",
+              "lost"
+            ]
+          },
+          "clause": {
+            "type": "string"
+          },
+          "fits": {
+            "type": "string",
+            "enum": [
+              "never",
+              "rarely"
+            ]
+          }
+        },
+        "required": [
+          "moment",
+          "clause",
+          "fits"
         ]
       },
       "AudienceStats": {
@@ -359795,7 +360075,7 @@
       "post": {
         "operationId": "audiences_create",
         "summary": "Save an audience",
-        "description": "Only `name` is required. The filter is stored exactly as sent — no clause is added. An audience with no filter and no includes is valid and means **every contact in the workspace** — deliberate, but worth a confirmation step in a UI before it is pointed at a campaign.\n\nFilter clauses: `lifecycle_stages`, `tag_ids_any` / `tag_ids_all` / `tag_ids_none`, `countries`, `languages`, `has_channel`, `pipeline_id` (+ optional `stage_id`, matching contacts with an OPEN lead there), `created_after` / `created_before`, `birthday_months` / `birthday_within_days` (the workspace’s local today), `vehicle_brands` / `vehicle_models` / `vehicle_years` (the customer’s OWN current car, `contact.vehicle_*` — what they asked for is `interests`), and `custom_attributes` (`[{ key, values?: string[] }]` — any-of, trimmed, case- and accent-insensitive; `value` is accepted as `values: [value]`; neither means \"has any value\"), `interests` (`{ topic_ids, within_days?, min_strength?, include_past? }` — holds a projected interest in any of the topics from `GET /interest-topics`; a brand matches its models; `min_strength` 2 asked · 3 booked/quoted · 4 bought; by default only current, not superseded, interests) and `interests_none` (`{ topic_ids, min_strength?, include_past? }` — holds none of them; `include_past` defaults to true here, so «ya compró» survives supersession). A merged topic id is followed to its survivor. Clauses AND together; values inside one clause are any-of. The object is **strict**: an unrecognised key is a 400 rather than being ignored, so a typo cannot quietly widen an audience to everyone.\n\nThe two override lists are capped at 2.000 ids each and every id must be a contact of this workspace (422 `unknown_contact_ids` otherwise). Answers 201 with the audience detail.",
+        "description": "Only `name` is required. The filter is stored exactly as sent — no clause is added. An audience with no filter and no includes is valid and means **every contact in the workspace** — deliberate, but worth a confirmation step in a UI before it is pointed at a campaign.\n\nFilter clauses: `lifecycle_stages`, `tag_ids_any` / `tag_ids_all` / `tag_ids_none`, `countries`, `languages`, `has_channel`, `pipeline_id` (+ optional `stage_id`, matching contacts with an OPEN lead there), `intent` (`{ any_of, stated_only? }`: `sell`, `buy`, `trade_in`, `financing`; an opportunity starts with `buy`, or `sell` on a board that buys from customers, before anybody states it, and `stated_only: true` leaves those out), `origin` (`{ any_of }`, how the opportunity arrived: `whatsapp_ad` a click-to-WhatsApp ad · `social_ad` an Instagram or Messenger ad that opens a chat · `landing_ad` a paid visit to the website that left a form or opened a chat · `website` the same without a paid visit · `portal` a marketplace · `organic` a chat with no ad behind it; an unknown origin matches none), `last_interaction` (`{ by, is, amount, unit }`: the newest message `by` the `customer`, the `business` (team, agent and automations, the workspace’s own campaign sends included, and a send that failed to deliver too) or `any` of them is `more_than` / `less_than` `amount` `hours` / `days` old, on any thread of the person; calls do not count, and someone with no message of that side matches neither). `pipeline_id`, `intent`, `origin` and `last_interaction` must hold on ONE open opportunity of the contact. `created_after` / `created_before`, `birthday_months` / `birthday_within_days` (the workspace’s local today), `vehicle_brands` / `vehicle_models` / `vehicle_years` (the customer’s OWN current car, `contact.vehicle_*` — what they asked for is `interests`), and `custom_attributes` (`[{ key, values?: string[] }]` — any-of, trimmed, case- and accent-insensitive; `value` is accepted as `values: [value]`; neither means \"has any value\"), `interests` (`{ topic_ids, within_days?, min_strength?, include_past? }` — holds a projected interest in any of the topics from `GET /interest-topics`; a brand matches its models; `min_strength` 2 asked · 3 booked/quoted · 4 bought; by default only current, not superseded, interests) and `interests_none` (`{ topic_ids, min_strength?, include_past? }` — holds none of them; `include_past` defaults to true here, so «ya compró» survives supersession). A merged topic id is followed to its survivor. Clauses AND together; values inside one clause are any-of. The object is **strict**: an unrecognised key is a 400 rather than being ignored, so a typo cannot quietly widen an audience to everyone.\n\nThe two override lists are capped at 2.000 ids each and every id must be a contact of this workspace (422 `unknown_contact_ids` otherwise). Answers 201 with the audience detail.",
         "security": [
           {
             "BearerAuth": []
@@ -359894,6 +360174,95 @@
                       "stage_id": {
                         "type": "string",
                         "format": "uuid"
+                      },
+                      "intent": {
+                        "type": "object",
+                        "properties": {
+                          "any_of": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "buy",
+                                "sell",
+                                "financing",
+                                "trade_in"
+                              ]
+                            },
+                            "minItems": 1,
+                            "maxItems": 4
+                          },
+                          "stated_only": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "any_of"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "origin": {
+                        "type": "object",
+                        "properties": {
+                          "any_of": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "whatsapp_ad",
+                                "landing_ad",
+                                "social_ad",
+                                "website",
+                                "portal",
+                                "organic"
+                              ]
+                            },
+                            "minItems": 1,
+                            "maxItems": 6
+                          }
+                        },
+                        "required": [
+                          "any_of"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "last_interaction": {
+                        "type": "object",
+                        "properties": {
+                          "by": {
+                            "type": "string",
+                            "enum": [
+                              "customer",
+                              "business",
+                              "any"
+                            ]
+                          },
+                          "is": {
+                            "type": "string",
+                            "enum": [
+                              "more_than",
+                              "less_than"
+                            ]
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "hours",
+                              "days"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "by",
+                          "is",
+                          "amount",
+                          "unit"
+                        ],
+                        "additionalProperties": false
                       },
                       "created_after": {
                         "type": "string",
@@ -360386,6 +360755,765 @@
         ]
       }
     },
+    "/audiences/opportunity-counts": {
+      "get": {
+        "operationId": "audiences_opportunity_counts_list",
+        "summary": "People per intent and per origin",
+        "description": "`open_opportunity_contacts` is how many people have an open opportunity: the most a rule about the opportunity can match. Then how many the `intent` and `origin` rules could pick, per value: contacts with an open opportunity of that intent or origin. Someone with two opportunities can count under two values. Each intent splits its `contacts` into `stated` (somebody or something said it in at least one of their open opportunities: what `stated_only` keeps) and `unstated` (the value the opportunity started with, which nobody confirmed). `unknown` = nothing stored says how the opportunity arrived; it cannot be chosen in a rule. Reads every open opportunity of the workspace: load it on its own, and never make an editor wait for it.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Audiences"
+        ],
+        "responses": {
+          "200": {
+            "description": "People per value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/AudienceOpportunityCounts"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "open_opportunity_contacts": 1586,
+                    "intent": [
+                      {
+                        "value": "buy",
+                        "contacts": 812,
+                        "stated": 305,
+                        "unstated": 507
+                      },
+                      {
+                        "value": "sell",
+                        "contacts": 240,
+                        "stated": 240,
+                        "unstated": 0
+                      }
+                    ],
+                    "origin": [
+                      {
+                        "value": "whatsapp_ad",
+                        "contacts": 530
+                      },
+                      {
+                        "value": "organic",
+                        "contacts": 402
+                      },
+                      {
+                        "value": "unknown",
+                        "contacts": 65
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "campaigns:read"
+          ]
+        ]
+      }
+    },
+    "/audiences/moment-fit": {
+      "post": {
+        "operationId": "audiences_moment_fit_create",
+        "summary": "Moments of a follow-up a filter leaves empty",
+        "description": "«Si no responde» starts each moment after a wait, so a `last_interaction` rule can contradict it: `chat` (stopped answering) starts after your own last message, so «the business wrote more than 2 days ago» cannot hold after a 3 hour wait. Send the `filter` and the `waits` (each path’s `after`; a moment without one is not judged). Answers one row per moment where it does not fit: `never` = nobody can match when it starts, `rarely` = almost nobody. Those people go to the next audience of the follow-up. An empty list means no conflict. A warning, not a rule: such an audience can be saved. People added by hand (`include_contact_ids`) match anyway. Saves nothing.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Audiences"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "filter": {
+                    "type": "object",
+                    "properties": {
+                      "lifecycle_stages": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "maxItems": 10
+                      },
+                      "tag_ids_any": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "maxItems": 25
+                      },
+                      "tag_ids_all": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "maxItems": 10
+                      },
+                      "tag_ids_none": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "maxItems": 25
+                      },
+                      "countries": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        },
+                        "maxItems": 25
+                      },
+                      "languages": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "maxItems": 25
+                      },
+                      "has_channel": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "whatsapp",
+                            "email"
+                          ]
+                        },
+                        "maxItems": 2
+                      },
+                      "pipeline_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "stage_id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "intent": {
+                        "type": "object",
+                        "properties": {
+                          "any_of": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "buy",
+                                "sell",
+                                "financing",
+                                "trade_in"
+                              ]
+                            },
+                            "minItems": 1,
+                            "maxItems": 4
+                          },
+                          "stated_only": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "any_of"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "origin": {
+                        "type": "object",
+                        "properties": {
+                          "any_of": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "whatsapp_ad",
+                                "landing_ad",
+                                "social_ad",
+                                "website",
+                                "portal",
+                                "organic"
+                              ]
+                            },
+                            "minItems": 1,
+                            "maxItems": 6
+                          }
+                        },
+                        "required": [
+                          "any_of"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "last_interaction": {
+                        "type": "object",
+                        "properties": {
+                          "by": {
+                            "type": "string",
+                            "enum": [
+                              "customer",
+                              "business",
+                              "any"
+                            ]
+                          },
+                          "is": {
+                            "type": "string",
+                            "enum": [
+                              "more_than",
+                              "less_than"
+                            ]
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "hours",
+                              "days"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "by",
+                          "is",
+                          "amount",
+                          "unit"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "created_after": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "created_before": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "birthday_months": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 12
+                        },
+                        "maxItems": 12
+                      },
+                      "birthday_within_days": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 366
+                      },
+                      "vehicle_brands": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "maxItems": 25
+                      },
+                      "vehicle_models": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "maxItems": 25
+                      },
+                      "vehicle_years": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1900,
+                          "maximum": 2100
+                        },
+                        "maxItems": 50
+                      },
+                      "custom_attributes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "value": {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            "values": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              "maxItems": 25
+                            }
+                          },
+                          "required": [
+                            "key"
+                          ]
+                        },
+                        "maxItems": 10
+                      },
+                      "interests": {
+                        "type": "object",
+                        "properties": {
+                          "topic_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "minItems": 1,
+                            "maxItems": 25
+                          },
+                          "within_days": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1095
+                          },
+                          "min_strength": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  1
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  2
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  3
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  4
+                                ]
+                              }
+                            ]
+                          },
+                          "include_past": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "topic_ids"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "interests_none": {
+                        "type": "object",
+                        "properties": {
+                          "topic_ids": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "minItems": 1,
+                            "maxItems": 25
+                          },
+                          "min_strength": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "enum": [
+                                  1
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  2
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  3
+                                ]
+                              },
+                              {
+                                "type": "number",
+                                "enum": [
+                                  4
+                                ]
+                              }
+                            ]
+                          },
+                          "include_past": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "topic_ids"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "waits": {
+                    "type": "object",
+                    "properties": {
+                      "chat": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "unit"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "stalled": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "unit"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "never_replied": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "unit"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "lost": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "minutes",
+                              "hours",
+                              "days",
+                              "weeks"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "unit"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "filter",
+                  "waits"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "filter": {
+                  "last_interaction": {
+                    "by": "business",
+                    "is": "more_than",
+                    "amount": 2,
+                    "unit": "days"
+                  }
+                },
+                "waits": {
+                  "chat": {
+                    "value": 3,
+                    "unit": "hours"
+                  },
+                  "stalled": {
+                    "value": 3,
+                    "unit": "days"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Moments that do not fit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AudienceMomentMisfit"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "moment": "chat",
+                      "clause": "last_interaction",
+                      "fits": "never"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-pure-read": true,
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "x-required-scopes": [
+          [
+            "campaigns:read"
+          ]
+        ]
+      }
+    },
     "/audiences/stats": {
       "get": {
         "operationId": "audiences_stats_list",
@@ -360514,6 +361642,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "x-vitrina-tier": "beta",
@@ -360633,6 +361779,24 @@
           },
           "429": {
             "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -360912,7 +362076,7 @@
       "patch": {
         "operationId": "audience_update",
         "summary": "Update an audience",
-        "description": "Only the fields present are applied; at least one is required. `filter`, `include_contact_ids` and `exclude_contact_ids` are each REPLACED wholesale when sent, never merged. To add or remove single people use `POST /audiences/{id}/overrides` instead.\n\n**No rules and nobody hand-picked means every contact.** Send `everyone: true` with an edit that is meant to do that. Without it, taking out the last hand-picked contact of an audience with no rules is a 422 with `details.reason = last_hand_picked_contact` and changes nothing. Removing the last rule (`filter: {}`) still widens without it; a later version will answer 422 `audience_without_members`.\n\n**Concurrency:** send `if_updated_at` (the `updated_at` you loaded) and a newer edit answers 409 `VERSION_CONFLICT` with `details.current_updated_at` instead of being overwritten.\n\nEditing takes effect on the next read. Campaigns that already sent are unaffected (they snapshot their recipients), but a scheduled campaign pointed at this audience will use the NEW definition when it runs.",
+        "description": "Only the fields present are applied; at least one is required. `filter`, `include_contact_ids` and `exclude_contact_ids` are each REPLACED wholesale when sent, never merged. To add or remove single people use `POST /audiences/{id}/overrides` instead.\n\n**No rules and nobody hand-picked means every contact.** Send `everyone: true` with an edit that is meant to do that. Without it the edit is a 422 and changes nothing: `details.reason` is `audience_without_members` when it removes the last rule (`filter: {}`), and `last_hand_picked_contact` when it takes out the last hand-picked contact of an audience with no rules.\n\n**Concurrency:** send `if_updated_at` (the `updated_at` you loaded) and a newer edit answers 409 `VERSION_CONFLICT` with `details.current_updated_at` instead of being overwritten.\n\nEditing takes effect on the next read. Campaigns that already sent are unaffected (they snapshot their recipients), but a scheduled campaign pointed at this audience will use the NEW definition when it runs.",
         "security": [
           {
             "BearerAuth": []
@@ -361022,6 +362186,95 @@
                       "stage_id": {
                         "type": "string",
                         "format": "uuid"
+                      },
+                      "intent": {
+                        "type": "object",
+                        "properties": {
+                          "any_of": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "buy",
+                                "sell",
+                                "financing",
+                                "trade_in"
+                              ]
+                            },
+                            "minItems": 1,
+                            "maxItems": 4
+                          },
+                          "stated_only": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "any_of"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "origin": {
+                        "type": "object",
+                        "properties": {
+                          "any_of": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "whatsapp_ad",
+                                "landing_ad",
+                                "social_ad",
+                                "website",
+                                "portal",
+                                "organic"
+                              ]
+                            },
+                            "minItems": 1,
+                            "maxItems": 6
+                          }
+                        },
+                        "required": [
+                          "any_of"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "last_interaction": {
+                        "type": "object",
+                        "properties": {
+                          "by": {
+                            "type": "string",
+                            "enum": [
+                              "customer",
+                              "business",
+                              "any"
+                            ]
+                          },
+                          "is": {
+                            "type": "string",
+                            "enum": [
+                              "more_than",
+                              "less_than"
+                            ]
+                          },
+                          "amount": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "unit": {
+                            "type": "string",
+                            "enum": [
+                              "hours",
+                              "days"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "by",
+                          "is",
+                          "amount",
+                          "unit"
+                        ],
+                        "additionalProperties": false
                       },
                       "created_after": {
                         "type": "string",
@@ -361233,7 +362486,7 @@
                     "enum": [
                       true
                     ],
-                    "description": "Confirms that an edit leaving no rule and no hand-picked contact is meant to widen the audience to every contact. Send it now: a later version will refuse such an edit without it."
+                    "description": "Confirms that an edit leaving no rule and no hand-picked contact is meant to widen the audience to every contact. Without it such an edit is a 422."
                   }
                 }
               },
@@ -361579,6 +362832,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "x-vitrina-tier": "beta",
@@ -361766,6 +363037,24 @@
           },
           "429": {
             "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -363854,7 +365143,7 @@
       "post": {
         "operationId": "campaign_schedule_create",
         "summary": "Schedule the campaign",
-        "description": "Before a campaign may leave draft it must pass the readiness gates, and each unmet one is its own 400: an audience must be set and still exist; an EMAIL campaign additionally needs subject/body/from and a VERIFIED sending domain; a WHATSAPP campaign needs a template that is APPROVED on the same messaging account it will send from, with every template variable mapped. Voice campaigns have their own gates and no template — the agent speaks the call.\n\nAn EMAIL campaign never leaves from a person's connected mailbox: it goes out through the campaign sending provider under the verified sending domain, and the connected mailbox may only be its Reply-To. A campaign that would resolve to a connected mailbox — the workspace has no verified sending domain but has a connected mailbox, or the From address IS a connected mailbox's address — is refused whole with a **422 `CAMPAIGN_FROM_CONNECTED_MAILBOX`** (`error.details`: `reason` `no_campaign_domain` | `from_is_mailbox`, `address`, `messaging_account_id`), before any recipient is written or queued. This check runs FIRST, before the first-campaign platform approval gate: where mail leaves from is decided before whether the workspace may campaign.\n\n`scheduled_at` must be in the future — a timestamp more than a minute in the past is a 400, though a slightly-past one is tolerated for clock skew. Legal from `draft` and from `scheduled` (rescheduling), and a 409 from anywhere else.",
+        "description": "Before a campaign may leave draft it must pass the readiness gates, and each unmet one is its own 400: an audience must be set and still exist; an EMAIL campaign additionally needs subject/body/from and a VERIFIED sending domain; a WHATSAPP campaign needs a template that is APPROVED on the same messaging account it will send from, with every template variable mapped. Voice campaigns have their own gates and no template — the agent speaks the call.\n\nThe audience is counted before anything is queued. A count that does not finish in time is a **503 `AUDIENCE_READ_TIMEOUT`** and one over the recipient cap a 409 `preflight_blocked`: in both, nothing is sent.\n\nAn EMAIL campaign never leaves from a person's connected mailbox: it goes out through the campaign sending provider under the verified sending domain, and the connected mailbox may only be its Reply-To. A campaign that would resolve to a connected mailbox — the workspace has no verified sending domain but has a connected mailbox, or the From address IS a connected mailbox's address — is refused whole with a **422 `CAMPAIGN_FROM_CONNECTED_MAILBOX`** (`error.details`: `reason` `no_campaign_domain` | `from_is_mailbox`, `address`, `messaging_account_id`), before any recipient is written or queued. This check runs FIRST, before the first-campaign platform approval gate: where mail leaves from is decided before whether the workspace may campaign.\n\n`scheduled_at` must be in the future — a timestamp more than a minute in the past is a 400, though a slightly-past one is tolerated for clock skew. Legal from `draft` and from `scheduled` (rescheduling), and a 409 from anywhere else.",
         "security": [
           {
             "BearerAuth": []
@@ -364013,7 +365302,7 @@
             }
           },
           "409": {
-            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "description": "Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -364041,6 +365330,24 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "`AUDIENCE_READ_TIMEOUT`: the audience could not be counted in about 35 s (up to 20 s waiting for its turn, then the count). Nothing was sent or scheduled; the same request can be repeated.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "x-vitrina-tier": "beta",
@@ -364058,7 +365365,7 @@
       "post": {
         "operationId": "campaign_send_create",
         "summary": "Send the campaign now",
-        "description": "\"Now\" means scheduled-for-this-instant. **The campaign this returns is in status `scheduled`, not `sending`** — the worker moves it to `sending` when it picks the run up. A client that waits for `sending` in this response waits forever; poll `GET /campaigns/{id}` instead.\n\nBefore a campaign may leave draft it must pass the readiness gates, and each unmet one is its own 400: an audience must be set and still exist; an EMAIL campaign additionally needs subject/body/from and a VERIFIED sending domain; a WHATSAPP campaign needs a template that is APPROVED on the same messaging account it will send from, with every template variable mapped. Voice campaigns have their own gates and no template — the agent speaks the call.\n\nAn EMAIL campaign never leaves from a person's connected mailbox: it goes out through the campaign sending provider under the verified sending domain, and the connected mailbox may only be its Reply-To. A campaign that would resolve to a connected mailbox — the workspace has no verified sending domain but has a connected mailbox, or the From address IS a connected mailbox's address — is refused whole with a **422 `CAMPAIGN_FROM_CONNECTED_MAILBOX`** (`error.details`: `reason` `no_campaign_domain` | `from_is_mailbox`, `address`, `messaging_account_id`), before any recipient is written or queued. This check runs FIRST, before the first-campaign platform approval gate: where mail leaves from is decided before whether the workspace may campaign.\n\nLegal from `draft` and `scheduled`; a 409 from anywhere else. Sending is not undoable once recipients start receiving — `/pause` stops the remainder, it does not recall what went out.\n\nThe response is the campaign plus `started: true` and `waiting_for_window_until`: a paced campaign (or a pilot) sent outside its send window sends nothing yet and waits for the window — this is when it opens; null = the first batch leaves now. With a `send_schedule` it is the first slot.\n\nOptional body `{ send_schedule }`: sets the schedule and sends in one step. The «¿Lista para enviar?» checks (`GET /campaigns/{id}/preflight`) run again here: while any is `block` the answer is a **409 `preflight_blocked`** with the checks in `error.details.checks`, and nothing changes.",
+        "description": "\"Now\" means scheduled-for-this-instant. **The campaign this returns is in status `scheduled`, not `sending`** — the worker moves it to `sending` when it picks the run up. A client that waits for `sending` in this response waits forever; poll `GET /campaigns/{id}` instead.\n\nBefore a campaign may leave draft it must pass the readiness gates, and each unmet one is its own 400: an audience must be set and still exist; an EMAIL campaign additionally needs subject/body/from and a VERIFIED sending domain; a WHATSAPP campaign needs a template that is APPROVED on the same messaging account it will send from, with every template variable mapped. Voice campaigns have their own gates and no template — the agent speaks the call.\n\nThe audience is counted before anything is queued. A count that does not finish in time is a **503 `AUDIENCE_READ_TIMEOUT`** and one over the recipient cap a 409 `preflight_blocked`: in both, nothing is sent.\n\nAn EMAIL campaign never leaves from a person's connected mailbox: it goes out through the campaign sending provider under the verified sending domain, and the connected mailbox may only be its Reply-To. A campaign that would resolve to a connected mailbox — the workspace has no verified sending domain but has a connected mailbox, or the From address IS a connected mailbox's address — is refused whole with a **422 `CAMPAIGN_FROM_CONNECTED_MAILBOX`** (`error.details`: `reason` `no_campaign_domain` | `from_is_mailbox`, `address`, `messaging_account_id`), before any recipient is written or queued. This check runs FIRST, before the first-campaign platform approval gate: where mail leaves from is decided before whether the workspace may campaign.\n\nLegal from `draft` and `scheduled`; a 409 from anywhere else. Sending is not undoable once recipients start receiving — `/pause` stops the remainder, it does not recall what went out.\n\nThe response is the campaign plus `started: true` and `waiting_for_window_until`: a paced campaign (or a pilot) sent outside its send window sends nothing yet and waits for the window — this is when it opens; null = the first batch leaves now. With a `send_schedule` it is the first slot.\n\nOptional body `{ send_schedule }`: sets the schedule and sends in one step. The «¿Lista para enviar?» checks (`GET /campaigns/{id}/preflight`) run again here: while any is `block` the answer is a **409 `preflight_blocked`** with the checks in `error.details.checks`, and nothing changes.",
         "security": [
           {
             "BearerAuth": []
@@ -364215,7 +365522,7 @@
             }
           },
           "409": {
-            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "description": "Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -364236,6 +365543,24 @@
           },
           "429": {
             "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIENCE_READ_TIMEOUT`: the audience could not be counted in about 35 s (up to 20 s waiting for its turn, then the count). Nothing was sent or scheduled; the same request can be repeated.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -364422,7 +365747,7 @@
       "post": {
         "operationId": "campaign_pause_create",
         "summary": "Pause the campaign",
-        "description": "Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: undeliverable 131026 + withheld 131049 failures passed 10% of the sends, after 50), `pilot`, `schedule_exhausted`, `config_error`, `paid_cap_unread` (the daily cap on paid templates could not be read for 24 hours; a person resumes it) and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.",
+        "description": "Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: undeliverable 131026 + withheld 131049 failures passed 10% of the sends, after 50), `pilot`, `schedule_exhausted`, `config_error`, `audience_timeout` (the audience did not finish computing on any try: nobody was written to, and a resume tries again), `audience_over_cap` (the audience grew past the recipient cap after it was scheduled: nobody was written to; `paused_detail.max` is the cap), `paid_cap_unread` (the daily cap on paid templates could not be read for 24 hours; a person resumes it) and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.",
         "security": [
           {
             "BearerAuth": []
@@ -364592,7 +365917,7 @@
       "post": {
         "operationId": "campaign_resume_create",
         "summary": "Resume a paused campaign",
-        "description": "**Where it resumes to depends on whether it had started.** A campaign paused mid-send returns to `sending` and continues from where it got to; one paused before the recipient list was ever materialised returns to `scheduled` with the schedule reset to now. So the same call produces two different statuses, and neither is an error.\n\nAn optional body `{ send_mode }` switches how the rest is sent — e.g. an `asap` campaign the messaging-limit budget paused (`budget_exhausted`) resumed as `paced` continues by itself across the following days. A pilot (`paused_reason: pilot`) resumes into the full send.\n\n**A WhatsApp number whose quality is not GREEN asks for confirmation.** When the stored quality of the campaign's number is YELLOW or RED (or unknown after a `number_quality` pause), a resume without `acknowledge_quality: true` answers 409 with `details: { reason: \"number_quality_not_green\", quality_rating: \"RED\" | \"YELLOW\" | null }` and leaves it paused; with it, the campaign resumes. Nothing resumes a `number_quality` pause automatically.\n\nA campaign with no recipient list yet, whose audience has a rule this version cannot apply, stays paused: 400 with `details: { reason: \"unknown_audience_rules\", rules: string[] }`.\n\nA 409 if the campaign is not paused. An EMAIL campaign is re-checked against the connected-mailbox rule before it resumes (a mailbox may have been connected, or the sending domain removed, while it was paused): a 422 `CAMPAIGN_FROM_CONNECTED_MAILBOX` leaves it paused.",
+        "description": "**Where it resumes to depends on whether it had started.** A campaign paused mid-send returns to `sending` and continues from where it got to; one paused before the recipient list was ever materialised returns to `scheduled` with the schedule reset to now. So the same call produces two different statuses, and neither is an error.\n\nAn optional body `{ send_mode }` switches how the rest is sent — e.g. an `asap` campaign the messaging-limit budget paused (`budget_exhausted`) resumed as `paced` continues by itself across the following days. A pilot (`paused_reason: pilot`) resumes into the full send.\n\n**A WhatsApp number whose quality is not GREEN asks for confirmation.** When the stored quality of the campaign's number is YELLOW or RED (or unknown after a `number_quality` pause), a resume without `acknowledge_quality: true` answers 409 with `details: { reason: \"number_quality_not_green\", quality_rating: \"RED\" | \"YELLOW\" | null }` and leaves it paused; with it, the campaign resumes. Nothing resumes a `number_quality` pause automatically.\n\nA campaign with no recipient list yet, whose audience has a rule this version cannot apply, stays paused: 400 with `details: { reason: \"unknown_audience_rules\", rules: string[] }`. One whose audience is over the recipient cap stays paused too: the same 409 `preflight_blocked` as `/send`, with the `recipients` check.\n\nA 409 if the campaign is not paused. An EMAIL campaign is re-checked against the connected-mailbox rule before it resumes (a mailbox may have been connected, or the sending domain removed, while it was paused): a 422 `CAMPAIGN_FROM_CONNECTED_MAILBOX` leaves it paused.",
         "security": [
           {
             "BearerAuth": []
@@ -364742,7 +366067,7 @@
             }
           },
           "409": {
-            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "description": "Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED.",
             "content": {
               "application/json": {
                 "schema": {

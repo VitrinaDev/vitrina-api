@@ -19065,7 +19065,7 @@ export interface paths {
          * Save an audience
          * @description Only `name` is required. The filter is stored exactly as sent — no clause is added. An audience with no filter and no includes is valid and means **every contact in the workspace** — deliberate, but worth a confirmation step in a UI before it is pointed at a campaign.
          *
-         *     Filter clauses: `lifecycle_stages`, `tag_ids_any` / `tag_ids_all` / `tag_ids_none`, `countries`, `languages`, `has_channel`, `pipeline_id` (+ optional `stage_id`, matching contacts with an OPEN lead there), `created_after` / `created_before`, `birthday_months` / `birthday_within_days` (the workspace’s local today), `vehicle_brands` / `vehicle_models` / `vehicle_years` (the customer’s OWN current car, `contact.vehicle_*` — what they asked for is `interests`), and `custom_attributes` (`[{ key, values?: string[] }]` — any-of, trimmed, case- and accent-insensitive; `value` is accepted as `values: [value]`; neither means "has any value"), `interests` (`{ topic_ids, within_days?, min_strength?, include_past? }` — holds a projected interest in any of the topics from `GET /interest-topics`; a brand matches its models; `min_strength` 2 asked · 3 booked/quoted · 4 bought; by default only current, not superseded, interests) and `interests_none` (`{ topic_ids, min_strength?, include_past? }` — holds none of them; `include_past` defaults to true here, so «ya compró» survives supersession). A merged topic id is followed to its survivor. Clauses AND together; values inside one clause are any-of. The object is **strict**: an unrecognised key is a 400 rather than being ignored, so a typo cannot quietly widen an audience to everyone.
+         *     Filter clauses: `lifecycle_stages`, `tag_ids_any` / `tag_ids_all` / `tag_ids_none`, `countries`, `languages`, `has_channel`, `pipeline_id` (+ optional `stage_id`, matching contacts with an OPEN lead there), `intent` (`{ any_of, stated_only? }`: `sell`, `buy`, `trade_in`, `financing`; an opportunity starts with `buy`, or `sell` on a board that buys from customers, before anybody states it, and `stated_only: true` leaves those out), `origin` (`{ any_of }`, how the opportunity arrived: `whatsapp_ad` a click-to-WhatsApp ad · `social_ad` an Instagram or Messenger ad that opens a chat · `landing_ad` a paid visit to the website that left a form or opened a chat · `website` the same without a paid visit · `portal` a marketplace · `organic` a chat with no ad behind it; an unknown origin matches none), `last_interaction` (`{ by, is, amount, unit }`: the newest message `by` the `customer`, the `business` (team, agent and automations, the workspace’s own campaign sends included, and a send that failed to deliver too) or `any` of them is `more_than` / `less_than` `amount` `hours` / `days` old, on any thread of the person; calls do not count, and someone with no message of that side matches neither). `pipeline_id`, `intent`, `origin` and `last_interaction` must hold on ONE open opportunity of the contact. `created_after` / `created_before`, `birthday_months` / `birthday_within_days` (the workspace’s local today), `vehicle_brands` / `vehicle_models` / `vehicle_years` (the customer’s OWN current car, `contact.vehicle_*` — what they asked for is `interests`), and `custom_attributes` (`[{ key, values?: string[] }]` — any-of, trimmed, case- and accent-insensitive; `value` is accepted as `values: [value]`; neither means "has any value"), `interests` (`{ topic_ids, within_days?, min_strength?, include_past? }` — holds a projected interest in any of the topics from `GET /interest-topics`; a brand matches its models; `min_strength` 2 asked · 3 booked/quoted · 4 bought; by default only current, not superseded, interests) and `interests_none` (`{ topic_ids, min_strength?, include_past? }` — holds none of them; `include_past` defaults to true here, so «ya compró» survives supersession). A merged topic id is followed to its survivor. Clauses AND together; values inside one clause are any-of. The object is **strict**: an unrecognised key is a 400 rather than being ignored, so a typo cannot quietly widen an audience to everyone.
          *
          *     The two override lists are capped at 2.000 ids each and every id must be a contact of this workspace (422 `unknown_contact_ids` otherwise). Answers 201 with the audience detail.
          */
@@ -19090,6 +19090,46 @@ export interface paths {
         get: operations["audiences_condition_data_list"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audiences/opportunity-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People per intent and per origin
+         * @description `open_opportunity_contacts` is how many people have an open opportunity: the most a rule about the opportunity can match. Then how many the `intent` and `origin` rules could pick, per value: contacts with an open opportunity of that intent or origin. Someone with two opportunities can count under two values. Each intent splits its `contacts` into `stated` (somebody or something said it in at least one of their open opportunities: what `stated_only` keeps) and `unstated` (the value the opportunity started with, which nobody confirmed). `unknown` = nothing stored says how the opportunity arrived; it cannot be chosen in a rule. Reads every open opportunity of the workspace: load it on its own, and never make an editor wait for it.
+         */
+        get: operations["audiences_opportunity_counts_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audiences/moment-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Moments of a follow-up a filter leaves empty
+         * @description «Si no responde» starts each moment after a wait, so a `last_interaction` rule can contradict it: `chat` (stopped answering) starts after your own last message, so «the business wrote more than 2 days ago» cannot hold after a 3 hour wait. Send the `filter` and the `waits` (each path’s `after`; a moment without one is not judged). Answers one row per moment where it does not fit: `never` = nobody can match when it starts, `rarely` = almost nobody. Those people go to the next audience of the follow-up. An empty list means no conflict. A warning, not a rule: such an audience can be saved. People added by hand (`include_contact_ids`) match anyway. Saves nothing.
+         */
+        post: operations["audiences_moment_fit_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19161,7 +19201,7 @@ export interface paths {
          * Update an audience
          * @description Only the fields present are applied; at least one is required. `filter`, `include_contact_ids` and `exclude_contact_ids` are each REPLACED wholesale when sent, never merged. To add or remove single people use `POST /audiences/{id}/overrides` instead.
          *
-         *     **No rules and nobody hand-picked means every contact.** Send `everyone: true` with an edit that is meant to do that. Without it, taking out the last hand-picked contact of an audience with no rules is a 422 with `details.reason = last_hand_picked_contact` and changes nothing. Removing the last rule (`filter: {}`) still widens without it; a later version will answer 422 `audience_without_members`.
+         *     **No rules and nobody hand-picked means every contact.** Send `everyone: true` with an edit that is meant to do that. Without it the edit is a 422 and changes nothing: `details.reason` is `audience_without_members` when it removes the last rule (`filter: {}`), and `last_hand_picked_contact` when it takes out the last hand-picked contact of an audience with no rules.
          *
          *     **Concurrency:** send `if_updated_at` (the `updated_at` you loaded) and a newer edit answers 409 `VERSION_CONFLICT` with `details.current_updated_at` instead of being overwritten.
          *
@@ -19395,6 +19435,8 @@ export interface paths {
          * Schedule the campaign
          * @description Before a campaign may leave draft it must pass the readiness gates, and each unmet one is its own 400: an audience must be set and still exist; an EMAIL campaign additionally needs subject/body/from and a VERIFIED sending domain; a WHATSAPP campaign needs a template that is APPROVED on the same messaging account it will send from, with every template variable mapped. Voice campaigns have their own gates and no template — the agent speaks the call.
          *
+         *     The audience is counted before anything is queued. A count that does not finish in time is a **503 `AUDIENCE_READ_TIMEOUT`** and one over the recipient cap a 409 `preflight_blocked`: in both, nothing is sent.
+         *
          *     An EMAIL campaign never leaves from a person's connected mailbox: it goes out through the campaign sending provider under the verified sending domain, and the connected mailbox may only be its Reply-To. A campaign that would resolve to a connected mailbox — the workspace has no verified sending domain but has a connected mailbox, or the From address IS a connected mailbox's address — is refused whole with a **422 `CAMPAIGN_FROM_CONNECTED_MAILBOX`** (`error.details`: `reason` `no_campaign_domain` | `from_is_mailbox`, `address`, `messaging_account_id`), before any recipient is written or queued. This check runs FIRST, before the first-campaign platform approval gate: where mail leaves from is decided before whether the workspace may campaign.
          *
          *     `scheduled_at` must be in the future — a timestamp more than a minute in the past is a 400, though a slightly-past one is tolerated for clock skew. Legal from `draft` and from `scheduled` (rescheduling), and a 409 from anywhere else.
@@ -19420,6 +19462,8 @@ export interface paths {
          * @description "Now" means scheduled-for-this-instant. **The campaign this returns is in status `scheduled`, not `sending`** — the worker moves it to `sending` when it picks the run up. A client that waits for `sending` in this response waits forever; poll `GET /campaigns/{id}` instead.
          *
          *     Before a campaign may leave draft it must pass the readiness gates, and each unmet one is its own 400: an audience must be set and still exist; an EMAIL campaign additionally needs subject/body/from and a VERIFIED sending domain; a WHATSAPP campaign needs a template that is APPROVED on the same messaging account it will send from, with every template variable mapped. Voice campaigns have their own gates and no template — the agent speaks the call.
+         *
+         *     The audience is counted before anything is queued. A count that does not finish in time is a **503 `AUDIENCE_READ_TIMEOUT`** and one over the recipient cap a 409 `preflight_blocked`: in both, nothing is sent.
          *
          *     An EMAIL campaign never leaves from a person's connected mailbox: it goes out through the campaign sending provider under the verified sending domain, and the connected mailbox may only be its Reply-To. A campaign that would resolve to a connected mailbox — the workspace has no verified sending domain but has a connected mailbox, or the From address IS a connected mailbox's address — is refused whole with a **422 `CAMPAIGN_FROM_CONNECTED_MAILBOX`** (`error.details`: `reason` `no_campaign_domain` | `from_is_mailbox`, `address`, `messaging_account_id`), before any recipient is written or queued. This check runs FIRST, before the first-campaign platform approval gate: where mail leaves from is decided before whether the workspace may campaign.
          *
@@ -19467,7 +19511,7 @@ export interface paths {
         put?: never;
         /**
          * Pause the campaign
-         * @description Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: undeliverable 131026 + withheld 131049 failures passed 10% of the sends, after 50), `pilot`, `schedule_exhausted`, `config_error`, `paid_cap_unread` (the daily cap on paid templates could not be read for 24 hours; a person resumes it) and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.
+         * @description Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: undeliverable 131026 + withheld 131049 failures passed 10% of the sends, after 50), `pilot`, `schedule_exhausted`, `config_error`, `audience_timeout` (the audience did not finish computing on any try: nobody was written to, and a resume tries again), `audience_over_cap` (the audience grew past the recipient cap after it was scheduled: nobody was written to; `paused_detail.max` is the cap), `paid_cap_unread` (the daily cap on paid templates could not be read for 24 hours; a person resumes it) and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.
          */
         post: operations["campaign_pause_create"];
         delete?: never;
@@ -19493,7 +19537,7 @@ export interface paths {
          *
          *     **A WhatsApp number whose quality is not GREEN asks for confirmation.** When the stored quality of the campaign's number is YELLOW or RED (or unknown after a `number_quality` pause), a resume without `acknowledge_quality: true` answers 409 with `details: { reason: "number_quality_not_green", quality_rating: "RED" | "YELLOW" | null }` and leaves it paused; with it, the campaign resumes. Nothing resumes a `number_quality` pause automatically.
          *
-         *     A campaign with no recipient list yet, whose audience has a rule this version cannot apply, stays paused: 400 with `details: { reason: "unknown_audience_rules", rules: string[] }`.
+         *     A campaign with no recipient list yet, whose audience has a rule this version cannot apply, stays paused: 400 with `details: { reason: "unknown_audience_rules", rules: string[] }`. One whose audience is over the recipient cap stays paused too: the same 409 `preflight_blocked` as `/send`, with the `recipients` check.
          *
          *     A 409 if the campaign is not paused. An EMAIL campaign is re-checked against the connected-mailbox rule before it resumes (a mailbox may have been connected, or the sending domain removed, while it was paused): a 422 `CAMPAIGN_FROM_CONNECTED_MAILBOX` leaves it paused.
          */
@@ -45334,7 +45378,7 @@ export interface components {
                  * @description The contract: a stable machine code naming the refusal (ADR 0174 §7). Branch on it, never on `message`.
                  * @enum {string}
                  */
-                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "sitio_changed_while_publishing" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "OUTSIDE_HOURS" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "SETTINGS_SAVE_BUSY" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "PAID_TEMPLATE_CAP_REACHED" | "PAID_TEMPLATE_CAP_UNCHECKED" | "PAID_TEMPLATE_CAP_NOT_SAVED" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "TRIAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "PERIOD_APPROVED" | "SHIFT_EXISTS" | "NO_SHIFT_RULE" | "SHIFT_RULE_OVERLAP" | "RULE_TYPE_LOCKED" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "CLINIC_PAY_HIDDEN" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
+                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "sitio_changed_while_publishing" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "OUTSIDE_HOURS" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "AUDIENCE_READ_TIMEOUT" | "SETTINGS_SAVE_BUSY" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "PAID_TEMPLATE_CAP_REACHED" | "PAID_TEMPLATE_CAP_UNCHECKED" | "PAID_TEMPLATE_CAP_NOT_SAVED" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "TRIAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "PERIOD_APPROVED" | "SHIFT_EXISTS" | "NO_SHIFT_RULE" | "SHIFT_RULE_OVERLAP" | "RULE_TYPE_LOCKED" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "CLINIC_PAY_HIDDEN" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
                 /** @description For a human developer; may change without notice. */
                 message: string;
                 details?: unknown;
@@ -57088,6 +57132,22 @@ export interface components {
                 pipeline_id?: string;
                 /** Format: uuid */
                 stage_id?: string;
+                intent?: {
+                    any_of: ("buy" | "sell" | "financing" | "trade_in")[];
+                    stated_only?: boolean;
+                };
+                origin?: {
+                    any_of: ("whatsapp_ad" | "landing_ad" | "social_ad" | "website" | "portal" | "organic")[];
+                };
+                last_interaction?: {
+                    /** @enum {string} */
+                    by: "customer" | "business" | "any";
+                    /** @enum {string} */
+                    is: "more_than" | "less_than";
+                    amount: number;
+                    /** @enum {string} */
+                    unit: "hours" | "days";
+                };
                 /** Format: date-time */
                 created_after?: string;
                 /** Format: date-time */
@@ -57144,6 +57204,22 @@ export interface components {
                 pipeline_id?: string;
                 /** Format: uuid */
                 stage_id?: string;
+                intent?: {
+                    any_of: ("buy" | "sell" | "financing" | "trade_in")[];
+                    stated_only?: boolean;
+                };
+                origin?: {
+                    any_of: ("whatsapp_ad" | "landing_ad" | "social_ad" | "website" | "portal" | "organic")[];
+                };
+                last_interaction?: {
+                    /** @enum {string} */
+                    by: "customer" | "business" | "any";
+                    /** @enum {string} */
+                    is: "more_than" | "less_than";
+                    amount: number;
+                    /** @enum {string} */
+                    unit: "hours" | "days";
+                };
                 /** Format: date-time */
                 created_after?: string;
                 /** Format: date-time */
@@ -57195,6 +57271,28 @@ export interface components {
         AudienceConditionData: {
             vehicle: boolean;
             intent: boolean;
+        };
+        AudienceOpportunityCounts: {
+            open_opportunity_contacts: number;
+            intent: {
+                /** @enum {string} */
+                value: "buy" | "sell" | "financing" | "trade_in";
+                contacts: number;
+                stated: number;
+                unstated: number;
+            }[];
+            origin: {
+                /** @enum {string} */
+                value: "whatsapp_ad" | "landing_ad" | "social_ad" | "website" | "portal" | "organic" | "unknown";
+                contacts: number;
+            }[];
+        };
+        AudienceMomentMisfit: {
+            /** @enum {string} */
+            moment: "chat" | "stalled" | "never_replied" | "lost";
+            clause: string;
+            /** @enum {string} */
+            fits: "never" | "rarely";
         };
         AudienceStats: {
             id: string;
@@ -222901,6 +222999,22 @@ export interface operations {
                         pipeline_id?: string;
                         /** Format: uuid */
                         stage_id?: string;
+                        intent?: {
+                            any_of: ("buy" | "sell" | "financing" | "trade_in")[];
+                            stated_only?: boolean;
+                        };
+                        origin?: {
+                            any_of: ("whatsapp_ad" | "landing_ad" | "social_ad" | "website" | "portal" | "organic")[];
+                        };
+                        last_interaction?: {
+                            /** @enum {string} */
+                            by: "customer" | "business" | "any";
+                            /** @enum {string} */
+                            is: "more_than" | "less_than";
+                            amount: number;
+                            /** @enum {string} */
+                            unit: "hours" | "days";
+                        };
                         /** Format: date-time */
                         created_after?: string;
                         /** Format: date-time */
@@ -223136,6 +223250,318 @@ export interface operations {
             };
         };
     };
+    audiences_opportunity_counts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description People per value */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "open_opportunity_contacts": 1586,
+                     *         "intent": [
+                     *           {
+                     *             "value": "buy",
+                     *             "contacts": 812,
+                     *             "stated": 305,
+                     *             "unstated": 507
+                     *           },
+                     *           {
+                     *             "value": "sell",
+                     *             "contacts": 240,
+                     *             "stated": 240,
+                     *             "unstated": 0
+                     *           }
+                     *         ],
+                     *         "origin": [
+                     *           {
+                     *             "value": "whatsapp_ad",
+                     *             "contacts": 530
+                     *           },
+                     *           {
+                     *             "value": "organic",
+                     *             "contacts": 402
+                     *           },
+                     *           {
+                     *             "value": "unknown",
+                     *             "contacts": 65
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AudienceOpportunityCounts"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    audiences_moment_fit_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "filter": {
+                 *         "last_interaction": {
+                 *           "by": "business",
+                 *           "is": "more_than",
+                 *           "amount": 2,
+                 *           "unit": "days"
+                 *         }
+                 *       },
+                 *       "waits": {
+                 *         "chat": {
+                 *           "value": 3,
+                 *           "unit": "hours"
+                 *         },
+                 *         "stalled": {
+                 *           "value": 3,
+                 *           "unit": "days"
+                 *         }
+                 *       }
+                 *     }
+                 */
+                "application/json": {
+                    filter: {
+                        lifecycle_stages?: string[];
+                        tag_ids_any?: string[];
+                        tag_ids_all?: string[];
+                        tag_ids_none?: string[];
+                        countries?: string[];
+                        languages?: string[];
+                        has_channel?: ("whatsapp" | "email")[];
+                        /** Format: uuid */
+                        pipeline_id?: string;
+                        /** Format: uuid */
+                        stage_id?: string;
+                        intent?: {
+                            any_of: ("buy" | "sell" | "financing" | "trade_in")[];
+                            stated_only?: boolean;
+                        };
+                        origin?: {
+                            any_of: ("whatsapp_ad" | "landing_ad" | "social_ad" | "website" | "portal" | "organic")[];
+                        };
+                        last_interaction?: {
+                            /** @enum {string} */
+                            by: "customer" | "business" | "any";
+                            /** @enum {string} */
+                            is: "more_than" | "less_than";
+                            amount: number;
+                            /** @enum {string} */
+                            unit: "hours" | "days";
+                        };
+                        /** Format: date-time */
+                        created_after?: string;
+                        /** Format: date-time */
+                        created_before?: string;
+                        birthday_months?: number[];
+                        birthday_within_days?: number;
+                        vehicle_brands?: string[];
+                        vehicle_models?: string[];
+                        vehicle_years?: number[];
+                        custom_attributes?: {
+                            key: string;
+                            value?: string;
+                            values?: string[];
+                        }[];
+                        interests?: {
+                            topic_ids: string[];
+                            within_days?: number;
+                            min_strength?: 1 | 2 | 3 | 4;
+                            include_past?: boolean;
+                        };
+                        interests_none?: {
+                            topic_ids: string[];
+                            min_strength?: 1 | 2 | 3 | 4;
+                            include_past?: boolean;
+                        };
+                    };
+                    waits: {
+                        chat?: {
+                            value: number;
+                            /** @enum {string} */
+                            unit: "minutes" | "hours" | "days" | "weeks";
+                        };
+                        stalled?: {
+                            value: number;
+                            /** @enum {string} */
+                            unit: "minutes" | "hours" | "days" | "weeks";
+                        };
+                        never_replied?: {
+                            value: number;
+                            /** @enum {string} */
+                            unit: "minutes" | "hours" | "days" | "weeks";
+                        };
+                        lost?: {
+                            value: number;
+                            /** @enum {string} */
+                            unit: "minutes" | "hours" | "days" | "weeks";
+                        };
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Moments that do not fit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "moment": "chat",
+                     *           "clause": "last_interaction",
+                     *           "fits": "never"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["AudienceMomentMisfit"][];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     audiences_stats_list: {
         parameters: {
             query: {
@@ -223215,6 +223641,17 @@ export interface operations {
             /** @description Rate limited */
             429: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -223304,6 +223741,17 @@ export interface operations {
             /** @description Rate limited */
             429: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -223567,6 +224015,22 @@ export interface operations {
                         pipeline_id?: string;
                         /** Format: uuid */
                         stage_id?: string;
+                        intent?: {
+                            any_of: ("buy" | "sell" | "financing" | "trade_in")[];
+                            stated_only?: boolean;
+                        };
+                        origin?: {
+                            any_of: ("whatsapp_ad" | "landing_ad" | "social_ad" | "website" | "portal" | "organic")[];
+                        };
+                        last_interaction?: {
+                            /** @enum {string} */
+                            by: "customer" | "business" | "any";
+                            /** @enum {string} */
+                            is: "more_than" | "less_than";
+                            amount: number;
+                            /** @enum {string} */
+                            unit: "hours" | "days";
+                        };
                         /** Format: date-time */
                         created_after?: string;
                         /** Format: date-time */
@@ -223598,7 +224062,7 @@ export interface operations {
                     /** Format: date-time */
                     if_updated_at?: string;
                     /**
-                     * @description Confirms that an edit leaving no rule and no hand-picked contact is meant to widen the audience to every contact. Send it now: a later version will refuse such an edit without it.
+                     * @description Confirms that an edit leaving no rule and no hand-picked contact is meant to widen the audience to every contact. Without it such an edit is a 422.
                      * @enum {boolean}
                      */
                     everyone?: true;
@@ -223863,6 +224327,17 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     audience_overrides_create: {
@@ -223979,6 +224454,17 @@ export interface operations {
             /** @description Rate limited */
             429: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The audience took too long to compute; nothing is wrong with the request. `error.code` is `AUDIENCE_READ_TIMEOUT`. Each server computes one audience at a time, for every workspace: each read waits up to 5 s for its turn and is cancelled about 20 s after it was asked for, the wait included. A request that needs several reads (a preview, a page of members, `stats` of several audiences) makes them one after the other, so it can take longer than that. It never means that nobody matches. Retry on the user's request, not in a loop. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -225541,7 +226027,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            /** @description Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -225562,6 +226048,17 @@ export interface operations {
             /** @description Rate limited */
             429: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `AUDIENCE_READ_TIMEOUT`: the audience could not be counted in about 35 s (up to 20 s waiting for its turn, then the count). Nothing was sent or scheduled; the same request can be repeated. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -225694,7 +226191,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            /** @description Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -225715,6 +226212,17 @@ export interface operations {
             /** @description Rate limited */
             429: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `AUDIENCE_READ_TIMEOUT`: the audience could not be counted in about 35 s (up to 20 s waiting for its turn, then the count). Nothing was sent or scheduled; the same request can be repeated. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -226109,7 +226617,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            /** @description Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED. */
             409: {
                 headers: {
                     [name: string]: unknown;
