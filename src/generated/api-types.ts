@@ -265209,6 +265209,11 @@ export interface operations {
                             tier: {
                                 /** @description The workspace holds the Vitrina Finanzas add-on. */
                                 finanzas: boolean;
+                                /**
+                                 * @description The workspace has Vitrina Finanzas and this caller does not read it (a partner agency): show no `estimates` card.
+                                 * @enum {boolean}
+                                 */
+                                finanzas_withheld?: true;
                                 /** @description «Con lo que registraste en Vitrina»: the muted source line. */
                                 basis: string;
                                 /** @description The card where costo hora sillón, punto de equilibrio and flujo de caja used to be: an upsell without Finanzas, a link into it with. */

@@ -421481,6 +421481,13 @@
                               "type": "boolean",
                               "description": "The workspace holds the Vitrina Finanzas add-on."
                             },
+                            "finanzas_withheld": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ],
+                              "description": "The workspace has Vitrina Finanzas and this caller does not read it (a partner agency): show no `estimates` card."
+                            },
                             "basis": {
                               "type": "string",
                               "description": "«Con lo que registraste en Vitrina»: the muted source line."
