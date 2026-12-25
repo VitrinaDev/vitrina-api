@@ -330,6 +330,11 @@ export type ErrorCode =
   | 'evals_quota_exceeded'
   | 'MIRROR_LINES_UNMAPPED'
   | 'MONTH_OWNED_BY_VENDOR'
+  | 'PERIOD_APPROVED'
+  | 'SHIFT_EXISTS'
+  | 'NO_SHIFT_RULE'
+  | 'SHIFT_RULE_OVERLAP'
+  | 'RULE_TYPE_LOCKED'
   | 'window_closed'
   | 'flow_key_taken'
   | 'flow_ai_incomplete'
@@ -723,6 +728,11 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'evals_quota_exceeded',
   'MIRROR_LINES_UNMAPPED',
   'MONTH_OWNED_BY_VENDOR',
+  'PERIOD_APPROVED',
+  'SHIFT_EXISTS',
+  'NO_SHIFT_RULE',
+  'SHIFT_RULE_OVERLAP',
+  'RULE_TYPE_LOCKED',
   'window_closed',
   'flow_key_taken',
   'flow_ai_incomplete',
