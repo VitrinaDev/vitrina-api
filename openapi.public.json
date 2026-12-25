@@ -408,6 +408,7 @@
                   "FINANZAS_OWNER_CONFLICT",
                   "FINANZAS_TAX_REGIME_INVALID",
                   "FINANZAS_F22_DRAFT_INVALID",
+                  "CLINIC_PAY_HIDDEN",
                   "FINANZAS_CLASSIFICATION_INVALID",
                   "FINANZAS_CLASSIFICATION_CONFLICT",
                   "FINANZAS_CASE_INVALID",
@@ -14182,6 +14183,13 @@
                   "price_label",
                   "rule"
                 ]
+              },
+              "production_withheld": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
               }
             },
             "required": [
@@ -23264,6 +23272,17 @@
               "null"
             ]
           },
+          "hidden_fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "text_contains"
+              ]
+            },
+            "description": "The texts of this rule that hold something you are not shown: they read `null` here, and an edit that sends them is refused. A `null` that is not listed is really empty."
+          },
           "amount_min_clp": {
             "type": [
               "integer",
@@ -23352,6 +23371,7 @@
           "target",
           "contraparte",
           "text_contains",
+          "hidden_fields",
           "amount_min_clp",
           "amount_max_clp",
           "direction",
@@ -36266,6 +36286,13 @@
               ]
             }
           },
+          "pay_withheld": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present when what the clinic repeats every month to pay a person was left out of the projection for this reader: the balances read higher than they will be."
+          },
           "lowest": {
             "$ref": "#/components/schemas/FinanzasCashFlowLowest"
           },
@@ -36567,6 +36594,13 @@
               ]
             }
           },
+          "pay_withheld": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present when what the clinic repeats every month to pay a person was left out of the projection for this reader: the balances read higher than they will be."
+          },
           "lowest": {
             "$ref": "#/components/schemas/FinanzasCashFlowLowest"
           }
@@ -36625,6 +36659,13 @@
           "before": {
             "type": "object",
             "properties": {
+              "pay_withheld": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "description": "Present when what the clinic repeats every month to pay a person was left out of the projection for this reader: the balances read higher than they will be."
+              },
               "lowest": {
                 "$ref": "#/components/schemas/FinanzasCashFlowLowest"
               },
@@ -36678,6 +36719,13 @@
           "after": {
             "type": "object",
             "properties": {
+              "pay_withheld": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "description": "Present when what the clinic repeats every month to pay a person was left out of the projection for this reader: the balances read higher than they will be."
+              },
               "lowest": {
                 "$ref": "#/components/schemas/FinanzasCashFlowLowest"
               },
@@ -42169,6 +42217,13 @@
               "band"
             ],
             "description": "Projected balance 30 days from today."
+          },
+          "pay_withheld": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present when what the clinic repeats every month to pay a person was left out of the projection for this reader: the balances read higher than they will be."
           },
           "lowest": {
             "allOf": [
@@ -52099,6 +52154,13 @@
               ]
             }
           },
+          "production_withheld": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
+          },
           "suppression": {
             "type": "object",
             "properties": {
@@ -52139,6 +52201,13 @@
       "ClinicIngresosReport": {
         "type": "object",
         "properties": {
+          "filters_ignored": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "`professional_id` was set aside: the reader sees nobody's production."
+          },
           "from": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -52272,10 +52341,17 @@
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
               },
               "produccion_clp": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Null when one professional produced it and the reader sees nobody's production."
               },
               "prestaciones": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "presupuestado_clp": {
                 "type": "integer"
@@ -52318,17 +52394,31 @@
                 "type": "object",
                 "properties": {
                   "total_clp": {
-                    "type": "integer"
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Null when one professional produced it and the reader sees nobody's production."
                   },
                   "nuevos_clp": {
-                    "type": "integer",
-                    "description": "Patients whose primera visita (Nuevo / Nuevo · reagenda) starts in the same month."
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Null when one professional produced it and the reader sees nobody's production."
                   },
                   "tratamiento_clp": {
-                    "type": "integer"
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Null when one professional produced it and the reader sees nobody's production."
                   },
                   "prestaciones": {
-                    "type": "integer"
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
@@ -52400,7 +52490,11 @@
                     "type": "object",
                     "properties": {
                       "produccion_clp": {
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "Null when one professional produced it and the reader sees nobody's production."
                       },
                       "presupuestado_clp": {
                         "type": "integer"
@@ -52422,7 +52516,11 @@
                     "type": "object",
                     "properties": {
                       "produccion_clp": {
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "Null when one professional produced it and the reader sees nobody's production."
                       },
                       "presupuestado_clp": {
                         "type": "integer"
@@ -52444,7 +52542,11 @@
                     "type": "object",
                     "properties": {
                       "produccion_clp": {
-                        "type": "integer"
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "description": "Null when one professional produced it and the reader sees nobody's production."
                       },
                       "presupuestado_clp": {
                         "type": "integer"
@@ -52489,17 +52591,31 @@
                   "type": "object",
                   "properties": {
                     "total_clp": {
-                      "type": "integer"
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Null when one professional produced it and the reader sees nobody's production."
                     },
                     "nuevos_clp": {
-                      "type": "integer",
-                      "description": "Patients whose primera visita (Nuevo / Nuevo · reagenda) starts in the same month."
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Null when one professional produced it and the reader sees nobody's production."
                     },
                     "tratamiento_clp": {
-                      "type": "integer"
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Null when one professional produced it and the reader sees nobody's production."
                     },
                     "prestaciones": {
-                      "type": "integer"
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -52571,7 +52687,11 @@
                       "type": "object",
                       "properties": {
                         "produccion_clp": {
-                          "type": "integer"
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Null when one professional produced it and the reader sees nobody's production."
                         },
                         "presupuestado_clp": {
                           "type": "integer"
@@ -52593,7 +52713,11 @@
                       "type": "object",
                       "properties": {
                         "produccion_clp": {
-                          "type": "integer"
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Null when one professional produced it and the reader sees nobody's production."
                         },
                         "presupuestado_clp": {
                           "type": "integer"
@@ -52615,7 +52739,11 @@
                       "type": "object",
                       "properties": {
                         "produccion_clp": {
-                          "type": "integer"
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "description": "Null when one professional produced it and the reader sees nobody's production."
                         },
                         "presupuestado_clp": {
                           "type": "integer"
@@ -52654,11 +52782,17 @@
             "type": "object",
             "properties": {
               "produccion_clp": {
-                "type": "integer",
-                "description": "Performed by this doctor (the performer)."
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Null when one professional produced it and the reader sees nobody's production."
               },
               "prestaciones": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "presupuestos": {
                 "type": "integer",
@@ -52710,6 +52844,13 @@
               "type": "string"
             },
             "description": "Present for a seat without `clinic_money:read`: per-doctor rows are not served."
+          },
+          "production_withheld": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
           },
           "by_professional": {
             "type": "array",
@@ -52853,7 +52994,11 @@
                   "description": "`YYYY-MM`."
                 },
                 "produccion_clp": {
-                  "type": "integer"
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Null when one professional produced it and the reader sees nobody's production."
                 },
                 "presupuestos": {
                   "type": "integer"
@@ -52942,6 +53087,13 @@
                 "months"
               ]
             }
+          },
+          "production_withheld": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
           }
         },
         "required": [
@@ -53166,6 +53318,13 @@
                 "produccion_clp"
               ]
             }
+          },
+          "rows_withheld": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Present for a partner agency: what each professional produced is not served."
           }
         },
         "required": [
@@ -55959,6 +56118,13 @@
               "excluded_zero",
               "excluded_entry_only"
             ]
+          },
+          "production_withheld": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
           },
           "suppression": {
             "type": "object",
@@ -156072,7 +156238,7 @@
       "post": {
         "operationId": "api_keys_create",
         "summary": "Create API key (returns plaintext secret once)",
-        "description": "`scopes` must come from this workspace’s permission catalogue (`GET /me` lists what the caller may grant) — an unknown or misspelled scope is refused with 400, never silently dropped. The response’s `secret` is the ONLY time the plaintext token is shown; store it now, the platform keeps only a hash from then on. `livemode: false` mints an `sk_test_` key bound to this workspace's sandbox: it authenticates only there, so it can never read or write this workspace's real data (409 `SANDBOX_NOT_PROVISIONED` until a sandbox exists — `POST /sandbox/automotive` or `POST /sandbox/clinic`).",
+        "description": "`scopes` must come from this workspace’s permission catalogue (`GET /me` lists what the caller may grant) — an unknown or misspelled scope is refused with 400, never silently dropped. The response’s `secret` is the ONLY time the plaintext token is shown; store it now, the platform keeps only a hash from then on. `finanzas_patients:read` and `finanzas_payroll:read` work on a key only while the person who created it holds them. `livemode: false` mints an `sk_test_` key bound to this workspace's sandbox: it authenticates only there, so it can never read or write this workspace's real data (409 `SANDBOX_NOT_PROVISIONED` until a sandbox exists — `POST /sandbox/automotive` or `POST /sandbox/clinic`).",
         "security": [
           {
             "BearerAuth": []
@@ -233425,7 +233591,16 @@
                                 "type": "string"
                               },
                               "amount_clp": {
-                                "type": "number"
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "pay_withheld": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
                               },
                               "day_of_month": {
                                 "type": "number"
@@ -233545,6 +233720,9 @@
                         },
                         "monthly_total_clp": {
                           "type": "number"
+                        },
+                        "pay_withheld": {
+                          "type": "boolean"
                         },
                         "bridge": {
                           "type": [
@@ -233991,7 +234169,16 @@
                           "type": "string"
                         },
                         "amount_clp": {
-                          "type": "number"
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "pay_withheld": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
                         },
                         "day_of_month": {
                           "type": "number"
@@ -234473,7 +234660,16 @@
                               "type": "string"
                             },
                             "amount_clp": {
-                              "type": "number"
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "pay_withheld": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
                             },
                             "day_of_month": {
                               "type": "number"
@@ -235085,7 +235281,16 @@
                               "type": "string"
                             },
                             "amount_clp": {
-                              "type": "number"
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "pay_withheld": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
                             },
                             "spent_on": {
                               "type": "string"
@@ -287256,7 +287461,7 @@
       "post": {
         "operationId": "finanzas_rules_create",
         "summary": "Create a rule",
-        "description": "A rule: «for this Contraparte (and/or a text the description contains, an amount range, a movement direction or a document kind), classify to this account». Conditions are AND-combined; a rule needs a Contraparte or a text. `target: movement` classifies bank movements with no document. Rules run on new documents and movements; an item they classify carries `source: rule` (marker «Regla»). When several active rules match one item and disagree on the account, none applies. Name the Contraparte by `contraparte_id`, `contraparte_rut` or `contraparte_name`, and the account by `account_id` or `account_name`, so an agent can fill it from plain language. `from_item` («Siempre clasificar así») prefills from a classified item. It does not touch existing items: preview with `GET /finanzas/rules/{id}/pending`, then `POST .../apply`. Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas_admin:write`.",
+        "description": "A rule: «for this Contraparte (and/or a text the description contains, an amount range, a movement direction or a document kind), classify to this account». Conditions are AND-combined; a rule needs a Contraparte or a text. `target: movement` classifies bank movements with no document. Rules run on new documents and movements; an item they classify carries `source: rule` (marker «Regla»). When several active rules match one item and disagree on the account, none applies. Name the Contraparte by `contraparte_id`, `contraparte_rut` or `contraparte_name`, and the account by `account_id` or `account_name`, so an agent can fill it from plain language. `from_item` («Siempre clasificar así») prefills from a classified item. It does not touch existing items: preview with `GET /finanzas/rules/{id}/pending`, then `POST .../apply`. A label Vitrina shows in place of a person («Paciente A. P.», «Persona (remuneraciones)») is not a name: a rule never saves one (`422 hidden_label`). Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas_admin:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -287542,7 +287747,7 @@
       "patch": {
         "operationId": "finanzas_rule_update",
         "summary": "Edit a rule",
-        "description": "Change any condition, the target or the account (`null` clears a condition). Items already classified keep their lines. An archived rule answers `409 rule_archived`. Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas_admin:write`.",
+        "description": "Change any condition, the target or the account (`null` clears a condition). Items already classified keep their lines. An archived rule answers `409 rule_archived`. A label Vitrina shows in place of a person («Paciente A. P.», «Persona (remuneraciones)») is not a name: a rule never saves one (`422 hidden_label`). A rule with a hidden text keeps whom it is about, and its account when that is what hides it (`422 hidden_text`): somebody who reads the text changes them. What a rule that files remuneraciones matches is changed only by somebody who may read them (`422 payroll_rule`; the rule stays as it was). Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas_admin:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -288146,7 +288351,7 @@
       "get": {
         "operationId": "finanzas_rule_pending_list",
         "summary": "«Aplicar a pendientes»: preview",
-        "description": "How many UNCLASSIFIED items the rule would classify now, their total and up to 10 of them. Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas:read`.",
+        "description": "How many UNCLASSIFIED items the rule would classify now, their total and up to 10 of them. A rule that matches by text leaves out the items of people the caller may not see. Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas:read`.",
         "security": [
           {
             "BearerAuth": []
@@ -288265,7 +288470,7 @@
       "post": {
         "operationId": "finanzas_rule_apply_create",
         "summary": "«Aplicar a pendientes»: apply a rule to unclassified items",
-        "description": "Classifies every unclassified item the rule matches (never a classified one) with `source: rule`, and adds them to its run count. An archived rule answers `409 rule_archived`. Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas_admin:write`.",
+        "description": "Classifies every unclassified item the rule matches (never a classified one) with `source: rule`, and adds them to its run count. The same items as the preview. An archived rule answers `409 rule_archived`. Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas_admin:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -302934,7 +303139,7 @@
       "patch": {
         "operationId": "finanzas_cash_flow_recurring_item_update",
         "summary": "Edit a recurring item",
-        "description": "Send only what changes. The whole series follows (past occurrences are not projected anyway); `ends_on: null` reopens an ended item. Audited. Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas_reports:read` and `finanzas:write` (the Contador seat reads, never writes).",
+        "description": "Send only what changes. The whole series follows (past occurrences are not projected anyway); `ends_on: null` reopens an ended item. An item whose name or note the caller may not read keeps whom it is about and its account (`422`, `details.reason: hidden_text`). Audited. Requires the `finanzas` add-on — without it every Finanzas operation answers `402 ENTITLEMENT_NOT_ACTIVE` (`details.required = [\"finanzas\"]`). Requires `finanzas_reports:read` and `finanzas:write` (the Contador seat reads, never writes).",
         "security": [
           {
             "BearerAuth": []
@@ -417496,7 +417701,7 @@
                                 "integer",
                                 "null"
                               ],
-                              "description": "`null` without the revenue mirror."
+                              "description": "`null` without the revenue mirror, or with `production_withheld`."
                             }
                           },
                           "required": [
@@ -417927,6 +418132,13 @@
                             "cobrado_clp",
                             "produccion_clp"
                           ]
+                        },
+                        "production_withheld": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
                         }
                       },
                       "required": [
@@ -418264,7 +418476,7 @@
                                 "integer",
                                 "null"
                               ],
-                              "description": "`null` without the revenue mirror."
+                              "description": "`null` without the revenue mirror, or with `production_withheld`."
                             }
                           },
                           "required": [
@@ -418695,6 +418907,13 @@
                             "cobrado_clp",
                             "produccion_clp"
                           ]
+                        },
+                        "production_withheld": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
                         }
                       },
                       "required": [
@@ -419745,7 +419964,7 @@
       "get": {
         "operationId": "clinic_business_summary_list",
         "summary": "«Mi clínica en números»: cobrado, costos, ganancia y margen (what came in, what was spent, what is left)",
-        "description": "The clinic's cash result for a period (`week` Monday–Sunday in the clinic clock, `month`, or `custom` ≤ 366 days), read up to today and compared with the previous period «a esta misma altura» (same number of days). `headline.cobrado` is Ingresos › Recaudación (cash in); `producido` is Ingresos › Producción, shown beside it. Costs come in five buckets, each from the first source that applies and never two: profesionales (computed commission lines of a whole month → estimate from the commission rules (`estimated: true`) → imported liquidaciones → gastos classed «profesionales»), laboratorio (lab orders sent → gastos «laboratorio»), insumos (consumption at average cost → gastos «insumos»), fijos (the fixed gastos registered with a date in the window) and otros variables — only what was registered in Vitrina, never averaged or prorated. A gift card sale is not in `cobrado` (income is recognised at redemption); `gift_cards_vendidas_clp` says how much was sold. `ganancia` = cobrado − costos; `margen_por_100` = «de cada $100 que entran, te quedan $M». `chair` carries open and attended hours and occupancy (no cost). `tier` says whether the workspace holds Vitrina Finanzas, which owns the costo hora sillón, the punto de equilibrio and every estimate. `missing` lists what blocks a figure, each with the screen that fixes it. Requires `clinic_insights:read` (Owner, Admin, Administración, Consultor; Recepción and Profesional get 403). A caller without `finanzas_payroll:read` («Ver remuneraciones») as well (the Consultor seat, an app on the insights scope alone) reads the minimum-count floor: the last closed month, clinic-wide, rows over 1–4 citas withheld, with `suppression` saying so. No payload names a patient, a cita or a payment. Every figure carries `how`, the es-CL «¿Cómo se calcula?» built from its concrete inputs — quote it rather than re-deriving the number.",
+        "description": "The clinic's cash result for a period (`week` Monday–Sunday in the clinic clock, `month`, or `custom` ≤ 366 days), read up to today and compared with the previous period «a esta misma altura» (same number of days). `headline.cobrado` is Ingresos › Recaudación (cash in); `producido` is Ingresos › Producción, shown beside it. Costs come in five buckets, each from the first source that applies and never two: profesionales (computed commission lines of a whole month → estimate from the commission rules (`estimated: true`) → imported liquidaciones → gastos classed «profesionales»), laboratorio (lab orders sent → gastos «laboratorio»), insumos (consumption at average cost → gastos «insumos»), fijos (the fixed gastos registered with a date in the window) and otros variables — only what was registered in Vitrina, never averaged or prorated. A gift card sale is not in `cobrado` (income is recognised at redemption); `gift_cards_vendidas_clp` says how much was sold. `ganancia` = cobrado − costos; `margen_por_100` = «de cada $100 que entran, te quedan $M». `chair` carries open and attended hours and occupancy (no cost). `tier` says whether the workspace holds Vitrina Finanzas, which owns the costo hora sillón, the punto de equilibrio and every estimate. `missing` lists what blocks a figure, each with the screen that fixes it. Requires `clinic_insights:read` (Owner, Admin, Administración, Consultor; Recepción and Profesional get 403). A caller without `finanzas_payroll:read` («Ver remuneraciones») as well (the Consultor seat, an app on the insights scope alone) reads the minimum-count floor: the last closed month, clinic-wide, rows over 1–4 citas withheld, with `suppression` saying so. A partner agency reads the period it asks for with nobody's pay in it: no row per professional, and in a period with somebody paid, «Profesionales» and what it is part of (costs, «Te queda», the margin) are `null` and `how` says why. No payload names a patient, a cita or a payment. Every figure carries `how`, the es-CL «¿Cómo se calcula?» built from its concrete inputs — quote it rather than re-deriving the number.",
         "security": [
           {
             "BearerAuth": []
@@ -421440,7 +421659,11 @@
                                 "type": "number"
                               },
                               "producido_clp": {
-                                "type": "number"
+                                "type": [
+                                  "number",
+                                  "null"
+                                ],
+                                "description": "Null when one professional produced it and the reader sees nobody’s production."
                               },
                               "horas_disponibles": {
                                 "type": "number"
@@ -421683,6 +421906,20 @@
                             "null"
                           ]
                         },
+                        "pay_withheld": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "Present when what a person is paid was left out for this reader: the totals here don’t include it."
+                        },
+                        "production_withheld": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
+                        },
                         "suppression": {
                           "type": "object",
                           "properties": {
@@ -421899,7 +422136,7 @@
       "get": {
         "operationId": "clinic_business_prestaciones_list",
         "summary": "Margen por prestación: what each prestación leaves the clinic",
-        "description": "Per active prestación: average realised price over the period (`period`/`anchor`/`from`/`to` as the summary; default the last 90 days; the resolved `period` comes back; list price when it was not performed), the professional's commission under the clinic's rules, average lab cost (180 days), standard insumo cost, and what is left — per performance and per hour of the prestación (no chair cost) — with «pierde_plata» / «revisar_precio» flags. Requires `clinic_insights:read` (Owner, Admin, Administración, Consultor; Recepción and Profesional get 403). A caller without `finanzas_payroll:read` («Ver remuneraciones») as well (the Consultor seat, an app on the insights scope alone) reads the minimum-count floor: the last closed month, clinic-wide, rows over 1–4 citas withheld, with `suppression` saying so. No payload names a patient, a cita or a payment. Every figure carries `how`, the es-CL «¿Cómo se calcula?» built from its concrete inputs — quote it rather than re-deriving the number.",
+        "description": "Per active prestación: average realised price over the period (`period`/`anchor`/`from`/`to` as the summary; default the last 90 days; the resolved `period` comes back; list price when it was not performed), the professional's commission under the clinic's rules, average lab cost (180 days), standard insumo cost, and what is left — per performance and per hour of the prestación (no chair cost) — with «pierde_plata» / «revisar_precio» flags. Requires `clinic_insights:read` (Owner, Admin, Administración, Consultor; Recepción and Profesional get 403). A caller without `finanzas_payroll:read` («Ver remuneraciones») as well (the Consultor seat, an app on the insights scope alone) reads the minimum-count floor: the last closed month, clinic-wide, rows over 1–4 citas withheld, with `suppression` saying so. A partner agency reads the period it asks for with nobody's pay in it: no row per professional, and in a period with somebody paid, «Profesionales» and what it is part of (costs, «Te queda», the margin) are `null` and `how` says why. No payload names a patient, a cita or a payment. Every figure carries `how`, the es-CL «¿Cómo se calcula?» built from its concrete inputs — quote it rather than re-deriving the number.",
         "security": [
           {
             "BearerAuth": []
@@ -422223,6 +422460,20 @@
                             ]
                           }
                         },
+                        "pay_withheld": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "Present when what a person is paid was left out for this reader: the totals here don’t include it."
+                        },
+                        "production_withheld": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
+                        },
                         "suppression": {
                           "type": "object",
                           "properties": {
@@ -422372,7 +422623,7 @@
       "get": {
         "operationId": "clinic_business_professionals_list",
         "summary": "Ganancia por profesional: what each professional leaves the clinic",
-        "description": "Per professional over the period (`period`/`anchor`/`from`/`to` as the summary; default the current month to today; the resolved `period` comes back): attended hours, work performed (producido), what the professional is owed (computed liquidación of a whole month, else the estimate from the commission rules), lab, insumos and what is left for the clinic, in total and per hour (no chair cost). Production-based: a payment names no professional. Requires `clinic_insights:read` (Owner, Admin, Administración, Consultor; Recepción and Profesional get 403). A caller without `finanzas_payroll:read` («Ver remuneraciones») as well (the Consultor seat, an app on the insights scope alone) reads the minimum-count floor: the last closed month, clinic-wide, rows over 1–4 citas withheld, with `suppression` saying so. No payload names a patient, a cita or a payment. Every figure carries `how`, the es-CL «¿Cómo se calcula?» built from its concrete inputs — quote it rather than re-deriving the number.",
+        "description": "Per professional over the period (`period`/`anchor`/`from`/`to` as the summary; default the current month to today; the resolved `period` comes back): attended hours, work performed (producido), what the professional is owed (computed liquidación of a whole month, else the estimate from the commission rules), lab, insumos and what is left for the clinic, in total and per hour (no chair cost). Production-based: a payment names no professional. Requires `clinic_insights:read` (Owner, Admin, Administración, Consultor; Recepción and Profesional get 403). A caller without `finanzas_payroll:read` («Ver remuneraciones») as well (the Consultor seat, an app on the insights scope alone) reads the minimum-count floor: the last closed month, clinic-wide, rows over 1–4 citas withheld, with `suppression` saying so. A partner agency reads the period it asks for with nobody's pay in it: no row per professional, and in a period with somebody paid, «Profesionales» and what it is part of (costs, «Te queda», the margin) are `null` and `how` says why. No payload names a patient, a cita or a payment. Every figure carries `how`, the es-CL «¿Cómo se calcula?» built from its concrete inputs — quote it rather than re-deriving the number.",
         "security": [
           {
             "BearerAuth": []
@@ -422620,13 +422871,23 @@
                               "type": "number"
                             },
                             "trabajo_realizado_clp": {
-                              "type": "number"
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             },
                             "le_corresponde_clp": {
-                              "type": "number"
+                              "type": [
+                                "number",
+                                "null"
+                              ],
+                              "description": "Null when it would say one person's pay to a reader without it."
                             },
                             "le_deja_clp": {
-                              "type": "number"
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
@@ -422635,6 +422896,13 @@
                             "le_corresponde_clp",
                             "le_deja_clp"
                           ]
+                        },
+                        "production_withheld": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ],
+                          "description": "Present when some production of this answer (the period’s, the one before it or a sucursal’s) was left out for this reader because one professional made it. Absent when nothing was left out: a `null` is then missing data."
                         },
                         "suppression": {
                           "type": "object",
