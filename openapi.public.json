@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.3.5",
+    "version": "26.4.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -8437,7 +8437,7 @@
               "member_unlinked",
               "no_email"
             ],
-            "description": "`linked`: a workspace member IS this professional (`user_id`). `invited`: a pending invitation went to her e-mail. `invitable`: she has an e-mail and no seat — send `invite` to `POST /memberships/invitations`. `member_unlinked`: a member signs in with her e-mail but was not linked automatically (the e-mail is on several professionals, or that member is already another professional) — link by hand. `no_email`: nothing to invite or match on."
+            "description": "`linked`: a workspace member IS this professional (`user_id`). `invited`: a pending invitation went to her e-mail. `invitable`: she has an e-mail and no seat — send `invite` to `POST /memberships/invitations`. `member_unlinked`: a member signs in with her e-mail but was not linked automatically (the e-mail is on several professionals, several accounts share the mailbox, the member’s address is another spelling of it with no provider identity, or that member is already another professional) — link by hand. `no_email`: nothing to invite or match on."
           },
           "invitation_id": {
             "type": [

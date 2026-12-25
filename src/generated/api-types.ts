@@ -47603,7 +47603,7 @@ export interface components {
         };
         ClinicProfessionalVitrinaAccess: {
             /**
-             * @description `linked`: a workspace member IS this professional (`user_id`). `invited`: a pending invitation went to her e-mail. `invitable`: she has an e-mail and no seat — send `invite` to `POST /memberships/invitations`. `member_unlinked`: a member signs in with her e-mail but was not linked automatically (the e-mail is on several professionals, or that member is already another professional) — link by hand. `no_email`: nothing to invite or match on.
+             * @description `linked`: a workspace member IS this professional (`user_id`). `invited`: a pending invitation went to her e-mail. `invitable`: she has an e-mail and no seat — send `invite` to `POST /memberships/invitations`. `member_unlinked`: a member signs in with her e-mail but was not linked automatically (the e-mail is on several professionals, several accounts share the mailbox, the member’s address is another spelling of it with no provider identity, or that member is already another professional) — link by hand. `no_email`: nothing to invite or match on.
              * @enum {string}
              */
             state: "linked" | "invited" | "invitable" | "member_unlinked" | "no_email";
