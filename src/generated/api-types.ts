@@ -433600,7 +433600,8 @@ export interface operations {
                      *               "template": false,
                      *               "handoff": null,
                      *               "window_closes_at": null,
-                     *               "window_note": null
+                     *               "window_note": null,
+                     *               "intent_note": null
                      *             },
                      *             "channel": "whatsapp",
                      *             "via": null,
@@ -433718,7 +433719,8 @@ export interface operations {
                      *           "template": false,
                      *           "handoff": null,
                      *           "window_closes_at": null,
-                     *           "window_note": null
+                     *           "window_note": null,
+                     *           "intent_note": null
                      *         },
                      *         "channel": "whatsapp",
                      *         "via": null,
