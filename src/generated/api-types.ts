@@ -66608,7 +66608,7 @@ export interface components {
                     sentence: string;
                 };
             };
-            /** @description Per WhatsApp «Enviar mensaje» step (node id): what it costs, by how the person arrived. The door classes a real send with the same rule. A step absent here is not under the rule (e-mail, a reminder, the first contact). */
+            /** @description Per WhatsApp «Enviar mensaje» step (node id): what it costs, by how the person arrived. The door classes a real send with the same rule. A template is charged as its own category; when the step picks among several at the send, as the dearest one. A step absent here has no price beforehand (e-mail, a reminder, a template that cannot be read). */
             step_cost: {
                 [key: string]: components["schemas"]["WorkflowStepCost"];
             };
@@ -66772,18 +66772,19 @@ export interface components {
             label: string;
             count: number;
         };
+        /** @description The most Meta can charge for the people who would enter today, with the setup of today: the numbers that are connected, the templates (one Meta is still reviewing counts as approved) and the paths that are on. NOT counted: a message held for approval only because it was flagged, when it goes after the window a WhatsApp ad opened has closed (Meta charges it then); a path that is off (switching it on changes the cost, so read the preview again), a number or a template added later, and a category Meta changes after this read. An automation that starts another one has no cost, because the messages of the other one are not in it. CHANGED 2026-12: `cost` is null more often, with the reason in `cost_missing`; `horizon_days` can be more than 7; the words of `sentence` are different; amounts are rounded up and say «sin IVA» and the day of the dólar; an e-mail the workspace can send counts as free; a path that branches counts its dearest branch; and `step_cost` can have steps it did not have (a first contact) or leave out one whose template cannot be read. */
         WorkflowAudienceCost: {
-            /** @description Worst case: nobody replies for this many days (7). */
+            /** @description The days the cost covers when nobody replies: 7, or more when a message goes later. Every message is counted. */
             horizon_days: number;
-            /** @description WhatsApp templates at most (each is charged by Meta). */
+            /** @description WhatsApp templates at most (each is charged by Meta). When a path branches, each person counts by the dearest branch, not by all of them; with more than 32 different routes, every message of the path is added, which is still a maximum. An Instagram message past its 24 hours goes by WhatsApp and counts here; so does an e-mail when the workspace has no mailbox that can send or has e-mail off for follow-ups, and, in the cost of a group, an e-mail to a person who has no address that works, who asked for no e-mails, or of whom that could not be read. */
             paid_templates: number;
-            /** @description Messages with no cost: by Instagram, by e-mail, inside the window a WhatsApp ad opened, or by a step that only sends when it is free. */
+            /** @description Messages with no cost: by Instagram inside its 24 hours, by e-mail when the workspace can send it and it reaches the person (`per_person` takes a person it reaches; `per_person.when_not_emailed` has the other case), inside the window a WhatsApp ad opened, or by a step that only sends when it is free. */
             free_messages: number;
             /** @description Of `free_messages`, those inside an open ad window. */
             ad_window_messages: number;
-            /** @description Free-form messages inside the 24 hours: charged only once the number used its 1,000 free ones of the month. The estimate counts them all, as a maximum. */
+            /** @description Free-form messages inside the 24 hours: charged only once the number used its 1,000 free ones of the month. How many it has left when the message goes cannot be known beforehand (Meta does not say it, and the other messages of the month use them too), so the estimate counts them all as charged, unless the step only sends when it is free. */
             in_window_messages: number;
-            /** @description Meta's list rate per template used (the product's one price table, Chile, US$); null when there is none for this workspace («sin costo estimado») or nothing is paid. */
+            /** @description Meta's list rate for the dearest template used (the product's one price table, Chile, US$); null when there is none for this workspace («sin costo estimado») or nothing is paid. */
             unit_price: {
                 amount: number;
                 currency: string;
@@ -66792,20 +66793,25 @@ export interface components {
                 market: string;
                 as_of: string;
             } | null;
-            /** @description The maximum in the workspace's currency (CLP at the cached dólar observado), else US$; null = «sin costo estimado». */
+            /** @description The maximum in the workspace's currency (CLP at the cached dólar observado), else US$, at Meta's list rates for Chile and without VAT. Rounded UP, once, on this total, to the peso or the cent. The dólar is the one of `dollar_date`, up to 14 days old. It counts the messages inside the 24 hours as charged even when the number has free ones left. Null = «sin costo estimado» (nothing is paid, or the workspace is outside Chile). */
             estimate: {
                 amount: number;
                 currency: string;
             } | null;
             /** @description The cost in one sentence, served as written. */
             sentence: string;
-            /** @description The same maximum for ONE person who enters now by WhatsApp without an ad window, also when nobody would enter today. In the total, the dearest automation path that is on. */
+            /** @description The same maximum for ONE person who enters now without an ad window, by the dearest channel the start lets in and the workspace has connected today, also when nobody would enter today. In the total, the dearest automation path that is on. */
             per_person: {
                 paid_templates: number;
                 free_messages: number;
                 ad_window_messages: number;
                 in_window_messages: number;
                 estimate: {
+                    amount: number;
+                    currency: string;
+                } | null;
+                /** @description The most for a person who has no e-mail address that works, or who asked for no e-mails: their e-mail messages go by WhatsApp and Meta charges them. `sentence` says it too. Null when it is the same as `estimate`. */
+                when_not_emailed: {
                     amount: number;
                     currency: string;
                 } | null;
@@ -66821,6 +66827,28 @@ export interface components {
             /** @description The channel of each person’s first message. */
             by_channel: components["schemas"]["WorkflowAudienceCount"][];
             cost: components["schemas"]["WorkflowAudienceCost"];
+            /**
+             * @description Why `cost` is null: a figure that could be too low is never served. `incomplete`: it sends something that cannot be priced before it goes (a file, a form, a call, a message in a loop, a template picked at the send whose choices cannot be read), it starts another automation, or it writes by e-mail or Instagram while a WhatsApp number that could take those messages over is still being connected. `failed`: its people are counted, and this time the count did not end. `not_counted`: people enter one by one when something happens (an appointment, a first contact), so how many is not known beforehand, or there can be more than one read lists (2,000 open opportunities, 5,000 quiet conversations or 200 unanswered calls in a path) and the day has room for them, so `would_enter_today` can be low; not an error: `per_person` says the most each one costs. For the whole automation, one path that is on without a cost is enough. Null when there is a cost, or no path is on.
+             * @enum {string|null}
+             */
+            cost_missing: "incomplete" | "failed" | "not_counted" | null;
+            /** @description What ONE person who enters now and never replies costs at most, by the dearest channel the start lets in and the workspace has connected today (connecting another one can change it), with every message of the dearest branch of the path, served also when `cost` is null. Null when it sends no message, or when one of them cannot be priced beforehand (`incomplete`). */
+            per_person: {
+                paid_templates: number;
+                free_messages: number;
+                ad_window_messages: number;
+                in_window_messages: number;
+                estimate: {
+                    amount: number;
+                    currency: string;
+                } | null;
+                /** @description The most for a person who has no e-mail address that works, or who asked for no e-mails: their e-mail messages go by WhatsApp and Meta charges them. `sentence` says it too. Null when it is the same as `estimate`. */
+                when_not_emailed: {
+                    amount: number;
+                    currency: string;
+                } | null;
+                sentence: string;
+            } | null;
         } | null;
         /** @description «A quién le escribe» if it were switched on now, over the caminos that are on: people today, by origin and channel, the 7-day worst-case cost, who is left out. */
         WorkflowActivationAudience: {
@@ -66831,6 +66859,30 @@ export interface components {
             by_origin: components["schemas"]["WorkflowAudienceCount"][];
             by_channel: components["schemas"]["WorkflowAudienceCount"][];
             cost: components["schemas"]["WorkflowAudienceCost"];
+            /**
+             * @description Why `cost` is null: a figure that could be too low is never served. `incomplete`: it sends something that cannot be priced before it goes (a file, a form, a call, a message in a loop, a template picked at the send whose choices cannot be read), it starts another automation, or it writes by e-mail or Instagram while a WhatsApp number that could take those messages over is still being connected. `failed`: its people are counted, and this time the count did not end. `not_counted`: people enter one by one when something happens (an appointment, a first contact), so how many is not known beforehand, or there can be more than one read lists (2,000 open opportunities, 5,000 quiet conversations or 200 unanswered calls in a path) and the day has room for them, so `would_enter_today` can be low; not an error: `per_person` says the most each one costs. For the whole automation, one path that is on without a cost is enough. Null when there is a cost, or no path is on.
+             * @enum {string|null}
+             */
+            cost_missing: "incomplete" | "failed" | "not_counted" | null;
+            /** @description The dearest `per_person` of the paths that are on, served also when `cost` is null; null when none sends a message, or when one of them cannot be priced beforehand. */
+            per_person: {
+                paid_templates: number;
+                free_messages: number;
+                ad_window_messages: number;
+                in_window_messages: number;
+                estimate: {
+                    amount: number;
+                    currency: string;
+                } | null;
+                /** @description The most for a person who has no e-mail address that works, or who asked for no e-mails: their e-mail messages go by WhatsApp and Meta charges them. `sentence` says it too. Null when it is the same as `estimate`. */
+                when_not_emailed: {
+                    amount: number;
+                    currency: string;
+                } | null;
+                sentence: string;
+            } | null;
+            /** @description Day (`YYYY-MM-DD`) of the dólar observado the amounts in CLP use; null when they are not converted. */
+            dollar_date: string | null;
             /** @description Open opportunities the lead caminos that are on do not write to today, by reason (each lead once). Empty without a lead camino on. */
             left_out: components["schemas"]["WorkflowAudienceCount"][];
             /** @description «Hoy no les escribe a 7.616 oportunidades abiertas.» */
@@ -314337,7 +314389,7 @@ export interface operations {
                      *             ],
                      *             "held_past_window": false,
                      *             "held_note": null,
-                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *           }
                      *         },
                      *         "message_costs": {
@@ -314928,7 +314980,7 @@ export interface operations {
                      *             ],
                      *             "held_past_window": false,
                      *             "held_note": null,
-                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *           }
                      *         },
                      *         "message_costs": {
@@ -315537,7 +315589,7 @@ export interface operations {
                      *             ],
                      *             "held_past_window": false,
                      *             "held_note": null,
-                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *           }
                      *         },
                      *         "message_costs": {
@@ -316007,7 +316059,7 @@ export interface operations {
                      *                 ],
                      *                 "held_past_window": false,
                      *                 "held_note": null,
-                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *               }
                      *             },
                      *             "message_costs": {
@@ -317859,7 +317911,7 @@ export interface operations {
                      *             ],
                      *             "held_past_window": false,
                      *             "held_note": null,
-                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *           }
                      *         },
                      *         "message_costs": {
@@ -318329,7 +318381,7 @@ export interface operations {
                      *                 ],
                      *                 "held_past_window": false,
                      *                 "held_note": null,
-                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *               }
                      *             },
                      *             "message_costs": {
@@ -318784,7 +318836,7 @@ export interface operations {
                      *             ],
                      *             "held_past_window": false,
                      *             "held_note": null,
-                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *           }
                      *         },
                      *         "message_costs": {
@@ -319254,7 +319306,7 @@ export interface operations {
                      *                 ],
                      *                 "held_past_window": false,
                      *                 "held_note": null,
-                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *               }
                      *             },
                      *             "message_costs": {
@@ -319722,7 +319774,7 @@ export interface operations {
                      *             ],
                      *             "held_past_window": false,
                      *             "held_note": null,
-                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *           }
                      *         },
                      *         "message_costs": {
@@ -320192,7 +320244,7 @@ export interface operations {
                      *                 ],
                      *                 "held_past_window": false,
                      *                 "held_note": null,
-                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *               }
                      *             },
                      *             "message_costs": {
@@ -320663,7 +320715,7 @@ export interface operations {
                      *             ],
                      *             "held_past_window": false,
                      *             "held_note": null,
-                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *           }
                      *         },
                      *         "message_costs": {
@@ -321133,7 +321185,7 @@ export interface operations {
                      *                 ],
                      *                 "held_past_window": false,
                      *                 "held_note": null,
-                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *                 "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *               }
                      *             },
                      *             "message_costs": {
@@ -321594,7 +321646,7 @@ export interface operations {
                      *               "amount": 1105,
                      *               "currency": "CLP"
                      *             },
-                     *             "sentence": "Costo en 7 días si nadie responde: hasta 13 plantillas de WhatsApp, cerca de $1.105. Las cobra Meta, unos $85 cada una. Los mensajes por Instagram o por correo y a quien llegó por un anuncio de WhatsApp no tienen costo.",
+                     *             "sentence": "Costo en 7 días si nadie responde: hasta 13 plantillas de WhatsApp, a lo más $1.105 sin IVA (dólar del 23-12-2026). Las cobra Meta, hasta $85 cada una. Los mensajes por Instagram o por correo y a quien llegó por un anuncio de WhatsApp no tienen costo.",
                      *             "per_person": {
                      *               "paid_templates": 2,
                      *               "free_messages": 0,
@@ -321604,9 +321656,24 @@ export interface operations {
                      *                 "amount": 170,
                      *                 "currency": "CLP"
                      *               },
-                     *               "sentence": "Costo por persona en 7 días si no responde: hasta 2 plantillas de WhatsApp, cerca de $170. Las cobra Meta, unos $85 cada una."
+                     *               "when_not_emailed": null,
+                     *               "sentence": "Costo por persona si no responde: hasta 2 plantillas de WhatsApp, a lo más $170 sin IVA (dólar del 23-12-2026). Las cobra Meta, hasta $85 cada una."
                      *             }
                      *           },
+                     *           "cost_missing": null,
+                     *           "per_person": {
+                     *             "paid_templates": 2,
+                     *             "free_messages": 0,
+                     *             "ad_window_messages": 0,
+                     *             "in_window_messages": 0,
+                     *             "estimate": {
+                     *               "amount": 170,
+                     *               "currency": "CLP"
+                     *             },
+                     *             "when_not_emailed": null,
+                     *             "sentence": "Costo por persona si no responde: hasta 2 plantillas de WhatsApp, a lo más $170 sin IVA (dólar del 23-12-2026). Las cobra Meta, hasta $85 cada una."
+                     *           },
+                     *           "dollar_date": "2026-12-23",
                      *           "left_out": [
                      *             {
                      *               "key": "form",
@@ -321681,7 +321748,20 @@ export interface operations {
                      *                   "count": 7
                      *                 }
                      *               ],
-                     *               "cost": null
+                     *               "cost": null,
+                     *               "cost_missing": "failed",
+                     *               "per_person": {
+                     *                 "paid_templates": 2,
+                     *                 "free_messages": 0,
+                     *                 "ad_window_messages": 0,
+                     *                 "in_window_messages": 0,
+                     *                 "estimate": {
+                     *                   "amount": 170,
+                     *                   "currency": "CLP"
+                     *                 },
+                     *                 "when_not_emailed": null,
+                     *                 "sentence": "Costo por persona si no responde: hasta 2 plantillas de WhatsApp, a lo más $170 sin IVA (dólar del 23-12-2026). Las cobra Meta, hasta $85 cada una."
+                     *               }
                      *             },
                      *             "messages_customer": true,
                      *             "missing": [
@@ -322427,7 +322507,7 @@ export interface operations {
                      *             ],
                      *             "held_past_window": false,
                      *             "held_note": null,
-                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una."
+                     *             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                      *           }
                      *         },
                      *         "message_costs": {
