@@ -362759,7 +362759,9 @@ export interface operations {
                      *           ],
                      *           "excluded_makes": [
                      *             "Chery"
-                     *           ]
+                     *           ],
+                     *           "purchase_max_km": 120000,
+                     *           "purchase_min_year": null
                      *         },
                      *         "responsables": {
                      *           "user_ids": [
@@ -362815,6 +362817,8 @@ export interface operations {
                                 max_km: number | null;
                                 zone_region_codes: string[];
                                 excluded_makes: string[];
+                                purchase_max_km: number | null;
+                                purchase_min_year: number | null;
                             };
                             responsables: {
                                 /** @description As configured. */
@@ -363060,7 +363064,9 @@ export interface operations {
                      *           ],
                      *           "excluded_makes": [
                      *             "Chery"
-                     *           ]
+                     *           ],
+                     *           "purchase_max_km": 120000,
+                     *           "purchase_min_year": null
                      *         },
                      *         "responsables": {
                      *           "user_ids": [
@@ -363116,6 +363122,8 @@ export interface operations {
                                 max_km: number | null;
                                 zone_region_codes: string[];
                                 excluded_makes: string[];
+                                purchase_max_km: number | null;
+                                purchase_min_year: number | null;
                             };
                             responsables: {
                                 /** @description As configured. */
@@ -363241,7 +363249,9 @@ export interface operations {
                  *       ],
                  *       "excluded_makes": [
                  *         "Chery"
-                 *       ]
+                 *       ],
+                 *       "purchase_max_km": 120000,
+                 *       "purchase_min_year": null
                  *     }
                  */
                 "application/json": {
@@ -363257,6 +363267,10 @@ export interface operations {
                      * @default []
                      */
                     excluded_makes?: string[];
+                    /** @description Highest km the dealer buys outright. Above it the car is still taken, in consignment only. Counts only while compra_inmediata is on. null = no limit. Omitted = unchanged. */
+                    purchase_max_km?: number | null;
+                    /** @description Oldest model year the dealer buys outright. Below it the car is still taken, in consignment only. Counts only while compra_inmediata is on. null = no limit. Omitted = unchanged. */
+                    purchase_min_year?: number | null;
                 };
             };
         };
@@ -363330,7 +363344,9 @@ export interface operations {
                      *           ],
                      *           "excluded_makes": [
                      *             "Chery"
-                     *           ]
+                     *           ],
+                     *           "purchase_max_km": 120000,
+                     *           "purchase_min_year": null
                      *         },
                      *         "responsables": {
                      *           "user_ids": [
@@ -363386,6 +363402,8 @@ export interface operations {
                                 max_km: number | null;
                                 zone_region_codes: string[];
                                 excluded_makes: string[];
+                                purchase_max_km: number | null;
+                                purchase_min_year: number | null;
                             };
                             responsables: {
                                 /** @description As configured. */
@@ -363585,7 +363603,9 @@ export interface operations {
                      *           ],
                      *           "excluded_makes": [
                      *             "Chery"
-                     *           ]
+                     *           ],
+                     *           "purchase_max_km": 120000,
+                     *           "purchase_min_year": null
                      *         },
                      *         "responsables": {
                      *           "user_ids": [
@@ -363641,6 +363661,8 @@ export interface operations {
                                 max_km: number | null;
                                 zone_region_codes: string[];
                                 excluded_makes: string[];
+                                purchase_max_km: number | null;
+                                purchase_min_year: number | null;
                             };
                             responsables: {
                                 /** @description As configured. */
@@ -363838,7 +363860,9 @@ export interface operations {
                      *           ],
                      *           "excluded_makes": [
                      *             "Chery"
-                     *           ]
+                     *           ],
+                     *           "purchase_max_km": 120000,
+                     *           "purchase_min_year": null
                      *         },
                      *         "responsables": {
                      *           "user_ids": [
@@ -363894,6 +363918,8 @@ export interface operations {
                                 max_km: number | null;
                                 zone_region_codes: string[];
                                 excluded_makes: string[];
+                                purchase_max_km: number | null;
+                                purchase_min_year: number | null;
                             };
                             responsables: {
                                 /** @description As configured. */

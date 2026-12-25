@@ -563992,13 +563992,27 @@
                               "items": {
                                 "type": "string"
                               }
+                            },
+                            "purchase_max_km": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "purchase_min_year": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "min_year",
                             "max_km",
                             "zone_region_codes",
-                            "excluded_makes"
+                            "excluded_makes",
+                            "purchase_max_km",
+                            "purchase_min_year"
                           ],
                           "description": "The Condiciones de captación. null / empty = no limit on that axis."
                         },
@@ -564124,7 +564138,9 @@
                       ],
                       "excluded_makes": [
                         "Chery"
-                      ]
+                      ],
+                      "purchase_max_km": 120000,
+                      "purchase_min_year": null
                     },
                     "responsables": {
                       "user_ids": [
@@ -564557,13 +564573,27 @@
                               "items": {
                                 "type": "string"
                               }
+                            },
+                            "purchase_max_km": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "purchase_min_year": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "min_year",
                             "max_km",
                             "zone_region_codes",
-                            "excluded_makes"
+                            "excluded_makes",
+                            "purchase_max_km",
+                            "purchase_min_year"
                           ],
                           "description": "The Condiciones de captación. null / empty = no limit on that axis."
                         },
@@ -564689,7 +564719,9 @@
                       ],
                       "excluded_makes": [
                         "Chery"
-                      ]
+                      ],
+                      "purchase_max_km": 120000,
+                      "purchase_min_year": null
                     },
                     "responsables": {
                       "user_ids": [
@@ -564864,6 +564896,24 @@
                     "maxItems": 100,
                     "default": [],
                     "description": "Makes the dealer does not take. Matched ignoring case, accents and spaces."
+                  },
+                  "purchase_max_km": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 2000000,
+                    "description": "Highest km the dealer buys outright. Above it the car is still taken, in consignment only. Counts only while compra_inmediata is on. null = no limit. Omitted = unchanged."
+                  },
+                  "purchase_min_year": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1950,
+                    "maximum": 2100,
+                    "description": "Oldest model year the dealer buys outright. Below it the car is still taken, in consignment only. Counts only while compra_inmediata is on. null = no limit. Omitted = unchanged."
                   }
                 },
                 "required": [
@@ -564880,7 +564930,9 @@
                 ],
                 "excluded_makes": [
                   "Chery"
-                ]
+                ],
+                "purchase_max_km": 120000,
+                "purchase_min_year": null
               }
             }
           }
@@ -565065,13 +565117,27 @@
                               "items": {
                                 "type": "string"
                               }
+                            },
+                            "purchase_max_km": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "purchase_min_year": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "min_year",
                             "max_km",
                             "zone_region_codes",
-                            "excluded_makes"
+                            "excluded_makes",
+                            "purchase_max_km",
+                            "purchase_min_year"
                           ],
                           "description": "The Condiciones de captación. null / empty = no limit on that axis."
                         },
@@ -565197,7 +565263,9 @@
                       ],
                       "excluded_makes": [
                         "Chery"
-                      ]
+                      ],
+                      "purchase_max_km": 120000,
+                      "purchase_min_year": null
                     },
                     "responsables": {
                       "user_ids": [
@@ -565538,13 +565606,27 @@
                               "items": {
                                 "type": "string"
                               }
+                            },
+                            "purchase_max_km": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "purchase_min_year": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "min_year",
                             "max_km",
                             "zone_region_codes",
-                            "excluded_makes"
+                            "excluded_makes",
+                            "purchase_max_km",
+                            "purchase_min_year"
                           ],
                           "description": "The Condiciones de captación. null / empty = no limit on that axis."
                         },
@@ -565670,7 +565752,9 @@
                       ],
                       "excluded_makes": [
                         "Chery"
-                      ]
+                      ],
+                      "purchase_max_km": 120000,
+                      "purchase_min_year": null
                     },
                     "responsables": {
                       "user_ids": [
@@ -566009,13 +566093,27 @@
                               "items": {
                                 "type": "string"
                               }
+                            },
+                            "purchase_max_km": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "purchase_min_year": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
                             }
                           },
                           "required": [
                             "min_year",
                             "max_km",
                             "zone_region_codes",
-                            "excluded_makes"
+                            "excluded_makes",
+                            "purchase_max_km",
+                            "purchase_min_year"
                           ],
                           "description": "The Condiciones de captación. null / empty = no limit on that axis."
                         },
@@ -566141,7 +566239,9 @@
                       ],
                       "excluded_makes": [
                         "Chery"
-                      ]
+                      ],
+                      "purchase_max_km": 120000,
+                      "purchase_min_year": null
                     },
                     "responsables": {
                       "user_ids": [
