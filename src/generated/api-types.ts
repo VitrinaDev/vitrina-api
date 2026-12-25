@@ -22189,7 +22189,7 @@ export interface paths {
         put?: never;
         /**
          * Carry out a registered export or erasure
-         * @description Runs the export or the erasure on the row Recepción entered, keeping its clock and its requester. An erasure inside the retention window comes back `refused` with the date: that is its lawful answer. An erasure that would delete the record while the patient has an open copy or export request is `409` `open_access_request` (`details.blocking`: `[{ id, kind }]`). An export is claimed under the row lock: while a run holds it, `409` `run_in_progress`; a failed export is `409` `retry_instead`. When an export ran, the answer also carries `download_url_path` and `token`, the same download `POST /clinic/patients/{id}/export` hands back (both `null` otherwise). Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description Runs the export or the erasure on the row Recepción entered, keeping its clock and its requester. An erasure inside the retention window comes back `refused` with the date: that is its lawful answer. An erasure that would delete the record while the patient has an open copy or export request is `409` `open_access_request` (`details.blocking`: `[{ id, kind }]`). An export is claimed under the row lock: while a run holds it, `409` `run_in_progress`; a failed export is `409` `retry_instead`. When an export ran, the answer also carries `download_url_path` and `token`, the same download `POST /clinic/patients/{id}/export` hands back (both `null` otherwise). An `Idempotency-Key` replay answers with both `null`. Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -22211,11 +22211,33 @@ export interface paths {
         put?: never;
         /**
          * Retry a failed patient-data export
-         * @description Runs an export that `failed` again on the same row: `received_on` and `due_on` stay the ones from the day the patient asked. The run is claimed under the request's row lock, so only one of any number of simultaneous callers (a retry, a carry-out) starts it: the others get `409` `run_in_progress`. An export left `running` by a run that died (more than 15 minutes) is rerun the same way. The same checks as `POST /clinic/patients/{id}/export` apply: a merged ficha is read from its survivor (the request keeps naming the ficha it was made about), an erased one is `409` `patient_erased` (answer the request in writing), a seat that may not read patient contact is refused, and `author_only_fichas` applies. A request that is not a failed export (or a dead run) is a validation error `not_a_failed_export`. `409` `answer_in_progress`: another answer holds the request, nothing was changed. A claim that follows a failure keeps a trail in `result` (`retries`, `last_error`, `last_failed_at`); there is no rate limit. When it ran, the answer carries `download_url_path` and `token` like a first export, to fetch the file with `GET /clinic/privacy-requests/{id}/download`. The row's `actions.retry` says when to offer it. A failed export counts as open until it is completed or answered in writing. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description Runs an export that `failed` again on the same row: `received_on` and `due_on` stay the ones from the day the patient asked. The run is claimed under the request's row lock, so only one of any number of simultaneous callers (a retry, a carry-out) starts it: the others get `409` `run_in_progress`. An export left `running` by a run that died (more than 15 minutes) is rerun the same way. The same checks as `POST /clinic/patients/{id}/export` apply: a merged ficha is read from its survivor (the request keeps naming the ficha it was made about), an erased one is `409` `patient_erased` (answer the request in writing), a seat that may not read patient contact is refused, and `author_only_fichas` applies. A request that is not a failed export (or a dead run) is a validation error `not_a_failed_export`. `409` `answer_in_progress`: another answer holds the request, nothing was changed. A claim that follows a failure keeps a trail in `result` (`retries`, `last_error`, `last_failed_at`); there is no rate limit. When it ran, the answer carries `download_url_path` and `token` like a first export, to fetch the file with `GET /clinic/privacy-requests/{id}/download`. The row's `actions.retry` says when to offer it. A failed export counts as open until it is completed or answered in writing. An `Idempotency-Key` replay answers with `download_url_path` and `token` `null`: a link is never handed out again without the checks and the audit. Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
         post: operations["clinic_privacy_request_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/privacy-requests/{id}/download-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Download a ready patient-data export again
+         * @description Hands back a fresh download for an export that is `ready` and whose archive still exists: `download_url_path` and `token`, the same fields the run returned, valid for 15 minutes or what is left of the archive's window, whichever is shorter (the window itself is not extended). An earlier token is not revoked; it expires on its own. The same checks as `POST /clinic/patients/{id}/export` apply: a merged ficha is read from its survivor, an erased one is `409` `patient_erased`, a seat that may not read patient contact is refused, `author_only_fichas` applies. `409` `export_not_ready` (pending, running or failed) and `409` `export_expired` (the window closed or the archive was removed: ask for a new export). Each call is audited and written to the patient's access log. The row's `actions.download` says when to offer it. This call is never replayed from an `Idempotency-Key`: a repeat runs the checks and the audit again. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         *
+         *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
+         */
+        post: operations["clinic_privacy_request_download_link_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -22255,7 +22277,7 @@ export interface paths {
         put?: never;
         /**
          * Export one patient’s whole clinical record
-         * @description Assembles the ficha, its fichas filled, consents, clinical images and documents — with the documents’ own bytes inline — into one JSON archive, stores it, and returns a download path with a 7-day token. JSON and not a bundle of PDFs because Ley 21.719’s portability right is about the DATA; a rendered PDF is a picture of the data. Recorded as `export` in the PHI access log. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description Assembles the ficha, its fichas filled, consents, clinical images and documents — with the documents’ own bytes inline — into one JSON archive, stores it, and returns a download path with a 7-day token. JSON and not a bundle of PDFs because Ley 21.719’s portability right is about the DATA; a rendered PDF is a picture of the data. Recorded as `export` in the PHI access log. An `Idempotency-Key` replay answers with `download_url_path` and `token` `null`. Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -244069,7 +244091,8 @@ export interface operations {
                      *           "retry": false,
                      *           "issue_copy": false,
                      *           "extend": true,
-                     *           "mark_told": false
+                     *           "mark_told": false,
+                     *           "download": false
                      *         },
                      *         "earlier_recipients": [
                      *           {
@@ -244234,7 +244257,8 @@ export interface operations {
                      *           "retry": false,
                      *           "issue_copy": false,
                      *           "extend": false,
-                     *           "mark_told": false
+                     *           "mark_told": false,
+                     *           "download": false
                      *         },
                      *         "earlier_recipients": [
                      *           {
@@ -244411,7 +244435,8 @@ export interface operations {
                      *           "retry": false,
                      *           "issue_copy": false,
                      *           "extend": false,
-                     *           "mark_told": false
+                     *           "mark_told": false,
+                     *           "download": false
                      *         },
                      *         "earlier_recipients": [
                      *           {
@@ -244578,7 +244603,8 @@ export interface operations {
                      *           "retry": false,
                      *           "issue_copy": false,
                      *           "extend": false,
-                     *           "mark_told": false
+                     *           "mark_told": false,
+                     *           "download": true
                      *         },
                      *         "earlier_recipients": [],
                      *         "record_gate": "allowed",
@@ -244738,7 +244764,169 @@ export interface operations {
                      *           "retry": false,
                      *           "issue_copy": false,
                      *           "extend": false,
-                     *           "mark_told": false
+                     *           "mark_told": false,
+                     *           "download": true
+                     *         },
+                     *         "earlier_recipients": [],
+                     *         "record_gate": "allowed",
+                     *         "download_url_path": "/api/v1/clinic/privacy-requests/e1a1b013-0000-4000-8000-000000000013/download?token=example-token",
+                     *         "token": "example-token"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data?: unknown;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_privacy_request_download_link_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Privacy request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "e1a1b013-0000-4000-8000-000000000013",
+                     *         "tenant_id": "e1a1b002-0000-4000-8000-000000000002",
+                     *         "clinic_patient_id": "e1a1b003-0000-4000-8000-000000000003",
+                     *         "kind": "export",
+                     *         "status": "ready",
+                     *         "kind_label": "Portabilidad (JSON)",
+                     *         "requested_by_user_id": "e1a1b005-0000-4000-8000-000000000005",
+                     *         "requested_reason": null,
+                     *         "started_at": "2026-11-07T05:22:19.585Z",
+                     *         "completed_at": "2026-11-07T05:22:19.595Z",
+                     *         "storage_key": null,
+                     *         "size_bytes": 14910,
+                     *         "token_expires_at": "2026-11-14T05:22:19.595Z",
+                     *         "result": {
+                     *           "flags": 0,
+                     *           "forms": 0,
+                     *           "notes": 0,
+                     *           "photos": 0,
+                     *           "consents": 0,
+                     *           "documents": 0,
+                     *           "access_log": 18,
+                     *           "encounters": 0,
+                     *           "antecedentes": 0,
+                     *           "prescriptions": 0,
+                     *           "record_copies": 1,
+                     *           "relationships": 1
+                     *         },
+                     *         "retention_until": null,
+                     *         "refusal_reason": null,
+                     *         "error": null,
+                     *         "requester_kind": "patient",
+                     *         "requester_name": null,
+                     *         "reply_to": null,
+                     *         "detail": null,
+                     *         "received_on": "2026-11-07",
+                     *         "due_on": "2026-12-07",
+                     *         "extended_until": null,
+                     *         "extension_reason": null,
+                     *         "extended_by_user_id": null,
+                     *         "blocks_request_id": null,
+                     *         "answered_at": null,
+                     *         "answered_by_user_id": null,
+                     *         "answer_text": null,
+                     *         "answer_channel": null,
+                     *         "answer_sent_to": null,
+                     *         "proof_document_id": null,
+                     *         "complaint_until": null,
+                     *         "recipients_told": [],
+                     *         "created_at": "2026-11-07T05:22:19.577Z",
+                     *         "updated_at": "2026-11-07T05:22:19.595Z",
+                     *         "effective_due_on": "2026-12-07",
+                     *         "overdue": false,
+                     *         "open": false,
+                     *         "actions": {
+                     *           "answer": null,
+                     *           "carry_out": false,
+                     *           "retry": false,
+                     *           "issue_copy": false,
+                     *           "extend": false,
+                     *           "mark_told": false,
+                     *           "download": true
                      *         },
                      *         "earlier_recipients": [],
                      *         "record_gate": "allowed",
@@ -244904,7 +245092,8 @@ export interface operations {
                      *           "retry": false,
                      *           "issue_copy": false,
                      *           "extend": false,
-                     *           "mark_told": false
+                     *           "mark_told": false,
+                     *           "download": false
                      *         },
                      *         "earlier_recipients": [
                      *           {
