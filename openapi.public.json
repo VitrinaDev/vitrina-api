@@ -338,6 +338,8 @@
                   "OUTBOUND_BLOCKED",
                   "OUTBOUND_WARNING",
                   "PAID_TEMPLATE_CAP_REACHED",
+                  "PAID_TEMPLATE_CAP_UNCHECKED",
+                  "PAID_TEMPLATE_CAP_NOT_SAVED",
                   "dpa_acceptance_required",
                   "EMAIL_SENDER_UNRESOLVED",
                   "CAMPAIGN_FROM_CONNECTED_MAILBOX",
@@ -683,6 +685,7 @@
                   "settings.team",
                   "settings.billing",
                   "settings.seguimientos",
+                  "settings.sending_rules",
                   "settings.templates",
                   "settings.marketplaces",
                   "settings.notifications",
@@ -991,6 +994,7 @@
                           "settings.team",
                           "settings.billing",
                           "settings.seguimientos",
+                          "settings.sending_rules",
                           "settings.templates",
                           "settings.marketplaces",
                           "settings.notifications",
@@ -1169,6 +1173,7 @@
                           "settings.team",
                           "settings.billing",
                           "settings.seguimientos",
+                          "settings.sending_rules",
                           "settings.templates",
                           "settings.marketplaces",
                           "settings.notifications",
@@ -189452,6 +189457,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "`PAID_TEMPLATE_CAP_UNCHECKED`: the workspace has a daily cap on paid templates that could not be read, so nothing was sent or approved. Repeat the same request a moment later. Only for a template Meta charges; a workspace with no cap never gets it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "x-vitrina-tier": "beta",
@@ -364202,7 +364217,7 @@
       "post": {
         "operationId": "campaign_pause_create",
         "summary": "Pause the campaign",
-        "description": "Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: undeliverable 131026 + withheld 131049 failures passed 10% of the sends, after 50), `pilot`, `schedule_exhausted`, `config_error` and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.",
+        "description": "Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: undeliverable 131026 + withheld 131049 failures passed 10% of the sends, after 50), `pilot`, `schedule_exhausted`, `config_error`, `paid_cap_unread` (the daily cap on paid templates could not be read for 24 hours; a person resumes it) and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.",
         "security": [
           {
             "BearerAuth": []
@@ -365740,6 +365755,16 @@
           },
           "429": {
             "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`PAID_TEMPLATE_CAP_UNCHECKED`: the workspace has a daily cap on paid templates that could not be read, so nothing was sent or approved. Repeat the same request a moment later. Only for a template Meta charges; a workspace with no cap never gets it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -443948,6 +443973,16 @@
           },
           "429": {
             "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`PAID_TEMPLATE_CAP_UNCHECKED`: the workspace has a daily cap on paid templates that could not be read, so nothing was sent or approved. Repeat the same request a moment later. Only for a template Meta charges; a workspace with no cap never gets it.",
             "content": {
               "application/json": {
                 "schema": {
@@ -680221,6 +680256,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "`PAID_TEMPLATE_CAP_UNCHECKED`: the workspace has a daily cap on paid templates that could not be read, so nothing was sent or approved. Repeat the same request a moment later. Only for a template Meta charges; a workspace with no cap never gets it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "x-vitrina-tier": "beta",
@@ -681146,6 +681191,16 @@
           },
           "429": {
             "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`PAID_TEMPLATE_CAP_UNCHECKED`: the workspace has a daily cap on paid templates that could not be read, so nothing was sent or approved. Repeat the same request a moment later. Only for a template Meta charges; a workspace with no cap never gets it.",
             "content": {
               "application/json": {
                 "schema": {
