@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "25.12.2",
+    "version": "25.15.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -19320,6 +19320,168 @@
           "created_at",
           "edited_at",
           "can_edit"
+        ]
+      },
+      "WorkflowChecklistItem": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "description": "Two to four words for the pill on a step («Canal sin conectar»); `label` is the full sentence."
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "issue",
+              "readiness",
+              "connect"
+            ],
+            "description": "`issue`: a blocking issue of the draft · `readiness`: what a step still needs (a template in review, a connection to test, the 24-hour rule) · `connect`: something the workspace has not connected or no longer has (a channel, the team’s WhatsApp, a connection, an AI agent, a form, a template, a file), with `connect`."
+          },
+          "node_id": {
+            "type": "string",
+            "description": "The step it belongs to: a node id, or `entry:<path key>` for a camino’s start. Absent = the automation as a whole."
+          },
+          "path": {
+            "type": "string",
+            "description": "The camino (path key) it belongs to. Absent = the whole automation (its settings, an included automation’s own choice)."
+          },
+          "detail": {
+            "type": "string",
+            "description": "One plain sentence: what cannot happen until it is fixed."
+          },
+          "blocking": {
+            "type": "boolean",
+            "description": "Activation answers 422 `WORKFLOW_HAS_ISSUES` while it is open (`connect` and `readiness` items alike: the same rule as the activation preview’s `missing`). An included automation’s own choice (`kind: readiness`, «Falta elegir…») is one of these."
+          },
+          "attention_when_on": {
+            "type": "boolean",
+            "description": "A blocking `readiness` item that, on an automation already on, is also an attention row (as a `connect` item is): e.g. `first_contact_no_sender:no_number|number_gone`, fixed in the step («Desde qué WhatsApp», `action.field`)."
+          },
+          "part_key": {
+            "type": "string",
+            "description": "A choice made in the automation’s settings: the key of that part (`GET /workflows/{id}/settings` → `parts[].key`), to land the person on it."
+          },
+          "connect": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "type": "string",
+                "enum": [
+                  "channel",
+                  "whatsapp",
+                  "instagram",
+                  "messenger",
+                  "email",
+                  "sms",
+                  "voice",
+                  "team_whatsapp",
+                  "connection",
+                  "ai_agent",
+                  "whatsapp_form",
+                  "whatsapp_template",
+                  "list",
+                  "form",
+                  "media_asset",
+                  "webhook_key",
+                  "app_limit",
+                  "app"
+                ]
+              },
+              "href": {
+                "type": "string",
+                "description": "The app page that connects it, workspace-relative (prefix `/w/<workspace>`)."
+              },
+              "label": {
+                "type": "string",
+                "description": "The button: «Conectar WhatsApp»."
+              },
+              "app": {
+                "type": "string",
+                "description": "Target `app` only (ADR 0207): the app key to connect with `POST /workflows/apps/{app}/connect`."
+              }
+            },
+            "required": [
+              "target",
+              "href",
+              "label"
+            ],
+            "description": "`connect` items: what to connect and the page that does it."
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "The WhatsApp template’s name."
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "approved",
+                    "pending",
+                    "rejected",
+                    "paused",
+                    "disabled",
+                    "not_on_number"
+                  ],
+                  "description": "Its state on the number the step sends from: `pending` = in Meta’s review; `not_on_number` = no such template on that number."
+                },
+                "approved_elsewhere": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ],
+                  "description": "`not_on_number` only: the template is approved on another number of the workspace (the sentence names the sending number)."
+                }
+              },
+              "required": [
+                "name",
+                "state"
+              ]
+            },
+            "description": "Template items (`connect.target = whatsapp_template`): each template the step sends, in its order, with its state on the sending number. The sentence in `label` / `detail` says the same in words."
+          },
+          "action": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "open_card",
+                  "open_node",
+                  "open_settings"
+                ]
+              },
+              "ref": {
+                "type": "string"
+              },
+              "field": {
+                "type": "string",
+                "description": "`open_node` only: the param of that step to focus (its key, e.g. `account_id` = «Desde qué WhatsApp»)."
+              }
+            },
+            "required": [
+              "type",
+              "ref"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "done"
         ]
       },
       "ClinicLinea": {
@@ -60496,168 +60658,6 @@
           "marks",
           "busiest_path",
           "href"
-        ]
-      },
-      "WorkflowChecklistItem": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string",
-            "description": "Two to four words for the pill on a step («Canal sin conectar»); `label` is the full sentence."
-          },
-          "done": {
-            "type": "boolean"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "issue",
-              "readiness",
-              "connect"
-            ],
-            "description": "`issue`: a blocking issue of the draft · `readiness`: what a step still needs (a template in review, a connection to test, the 24-hour rule) · `connect`: something the workspace has not connected or no longer has (a channel, the team’s WhatsApp, a connection, an AI agent, a form, a template, a file), with `connect`."
-          },
-          "node_id": {
-            "type": "string",
-            "description": "The step it belongs to: a node id, or `entry:<path key>` for a camino’s start. Absent = the automation as a whole."
-          },
-          "path": {
-            "type": "string",
-            "description": "The camino (path key) it belongs to. Absent = the whole automation (its settings, an included automation’s own choice)."
-          },
-          "detail": {
-            "type": "string",
-            "description": "One plain sentence: what cannot happen until it is fixed."
-          },
-          "blocking": {
-            "type": "boolean",
-            "description": "Activation answers 422 `WORKFLOW_HAS_ISSUES` while it is open (`connect` and `readiness` items alike: the same rule as the activation preview’s `missing`). An included automation’s own choice (`kind: readiness`, «Falta elegir…») is one of these."
-          },
-          "attention_when_on": {
-            "type": "boolean",
-            "description": "A blocking `readiness` item that, on an automation already on, is also an attention row (as a `connect` item is): e.g. `first_contact_no_sender:no_number|number_gone`, fixed in the step («Desde qué WhatsApp», `action.field`)."
-          },
-          "part_key": {
-            "type": "string",
-            "description": "A choice made in the automation’s settings: the key of that part (`GET /workflows/{id}/settings` → `parts[].key`), to land the person on it."
-          },
-          "connect": {
-            "type": "object",
-            "properties": {
-              "target": {
-                "type": "string",
-                "enum": [
-                  "channel",
-                  "whatsapp",
-                  "instagram",
-                  "messenger",
-                  "email",
-                  "sms",
-                  "voice",
-                  "team_whatsapp",
-                  "connection",
-                  "ai_agent",
-                  "whatsapp_form",
-                  "whatsapp_template",
-                  "list",
-                  "form",
-                  "media_asset",
-                  "webhook_key",
-                  "app_limit",
-                  "app"
-                ]
-              },
-              "href": {
-                "type": "string",
-                "description": "The app page that connects it, workspace-relative (prefix `/w/<workspace>`)."
-              },
-              "label": {
-                "type": "string",
-                "description": "The button: «Conectar WhatsApp»."
-              },
-              "app": {
-                "type": "string",
-                "description": "Target `app` only (ADR 0207): the app key to connect with `POST /workflows/apps/{app}/connect`."
-              }
-            },
-            "required": [
-              "target",
-              "href",
-              "label"
-            ],
-            "description": "`connect` items: what to connect and the page that does it."
-          },
-          "templates": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "description": "The WhatsApp template’s name."
-                },
-                "state": {
-                  "type": "string",
-                  "enum": [
-                    "approved",
-                    "pending",
-                    "rejected",
-                    "paused",
-                    "disabled",
-                    "not_on_number"
-                  ],
-                  "description": "Its state on the number the step sends from: `pending` = in Meta’s review; `not_on_number` = no such template on that number."
-                },
-                "approved_elsewhere": {
-                  "type": "boolean",
-                  "enum": [
-                    true
-                  ],
-                  "description": "`not_on_number` only: the template is approved on another number of the workspace (the sentence names the sending number)."
-                }
-              },
-              "required": [
-                "name",
-                "state"
-              ]
-            },
-            "description": "Template items (`connect.target = whatsapp_template`): each template the step sends, in its order, with its state on the sending number. The sentence in `label` / `detail` says the same in words."
-          },
-          "action": {
-            "type": "object",
-            "properties": {
-              "type": {
-                "type": "string",
-                "enum": [
-                  "open_card",
-                  "open_node",
-                  "open_settings"
-                ]
-              },
-              "ref": {
-                "type": "string"
-              },
-              "field": {
-                "type": "string",
-                "description": "`open_node` only: the param of that step to focus (its key, e.g. `account_id` = «Desde qué WhatsApp»)."
-              }
-            },
-            "required": [
-              "type",
-              "ref"
-            ]
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "done"
         ]
       },
       "WorkflowHomeReadiness": {

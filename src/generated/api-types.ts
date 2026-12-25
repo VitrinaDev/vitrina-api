@@ -50194,6 +50194,63 @@ export interface components {
             edited_at: string | null;
             can_edit: boolean;
         };
+        WorkflowChecklistItem: {
+            key: string;
+            label: string;
+            /** @description Two to four words for the pill on a step («Canal sin conectar»); `label` is the full sentence. */
+            title?: string;
+            done: boolean;
+            /**
+             * @description `issue`: a blocking issue of the draft · `readiness`: what a step still needs (a template in review, a connection to test, the 24-hour rule) · `connect`: something the workspace has not connected or no longer has (a channel, the team’s WhatsApp, a connection, an AI agent, a form, a template, a file), with `connect`.
+             * @enum {string}
+             */
+            kind?: "issue" | "readiness" | "connect";
+            /** @description The step it belongs to: a node id, or `entry:<path key>` for a camino’s start. Absent = the automation as a whole. */
+            node_id?: string;
+            /** @description The camino (path key) it belongs to. Absent = the whole automation (its settings, an included automation’s own choice). */
+            path?: string;
+            /** @description One plain sentence: what cannot happen until it is fixed. */
+            detail?: string;
+            /** @description Activation answers 422 `WORKFLOW_HAS_ISSUES` while it is open (`connect` and `readiness` items alike: the same rule as the activation preview’s `missing`). An included automation’s own choice (`kind: readiness`, «Falta elegir…») is one of these. */
+            blocking?: boolean;
+            /** @description A blocking `readiness` item that, on an automation already on, is also an attention row (as a `connect` item is): e.g. `first_contact_no_sender:no_number|number_gone`, fixed in the step («Desde qué WhatsApp», `action.field`). */
+            attention_when_on?: boolean;
+            /** @description A choice made in the automation’s settings: the key of that part (`GET /workflows/{id}/settings` → `parts[].key`), to land the person on it. */
+            part_key?: string;
+            /** @description `connect` items: what to connect and the page that does it. */
+            connect?: {
+                /** @enum {string} */
+                target: "channel" | "whatsapp" | "instagram" | "messenger" | "email" | "sms" | "voice" | "team_whatsapp" | "connection" | "ai_agent" | "whatsapp_form" | "whatsapp_template" | "list" | "form" | "media_asset" | "webhook_key" | "app_limit" | "app";
+                /** @description The app page that connects it, workspace-relative (prefix `/w/<workspace>`). */
+                href: string;
+                /** @description The button: «Conectar WhatsApp». */
+                label: string;
+                /** @description Target `app` only (ADR 0207): the app key to connect with `POST /workflows/apps/{app}/connect`. */
+                app?: string;
+            };
+            /** @description Template items (`connect.target = whatsapp_template`): each template the step sends, in its order, with its state on the sending number. The sentence in `label` / `detail` says the same in words. */
+            templates?: {
+                /** @description The WhatsApp template’s name. */
+                name: string;
+                /**
+                 * @description Its state on the number the step sends from: `pending` = in Meta’s review; `not_on_number` = no such template on that number.
+                 * @enum {string}
+                 */
+                state: "approved" | "pending" | "rejected" | "paused" | "disabled" | "not_on_number";
+                /**
+                 * @description `not_on_number` only: the template is approved on another number of the workspace (the sentence names the sending number).
+                 * @enum {boolean}
+                 */
+                approved_elsewhere?: true;
+            }[];
+            action?: {
+                /** @enum {string} */
+                type: "open_card" | "open_node" | "open_settings";
+                ref: string;
+                /** @description `open_node` only: the param of that step to focus (its key, e.g. `account_id` = «Desde qué WhatsApp»). */
+                field?: string;
+            };
+        };
         ClinicLinea: {
             /** Format: uuid */
             id: string;
@@ -60697,63 +60754,6 @@ export interface components {
             } | null;
             /** @description Workspace-relative: the automation’s «Resumen». */
             href: string;
-        };
-        WorkflowChecklistItem: {
-            key: string;
-            label: string;
-            /** @description Two to four words for the pill on a step («Canal sin conectar»); `label` is the full sentence. */
-            title?: string;
-            done: boolean;
-            /**
-             * @description `issue`: a blocking issue of the draft · `readiness`: what a step still needs (a template in review, a connection to test, the 24-hour rule) · `connect`: something the workspace has not connected or no longer has (a channel, the team’s WhatsApp, a connection, an AI agent, a form, a template, a file), with `connect`.
-             * @enum {string}
-             */
-            kind?: "issue" | "readiness" | "connect";
-            /** @description The step it belongs to: a node id, or `entry:<path key>` for a camino’s start. Absent = the automation as a whole. */
-            node_id?: string;
-            /** @description The camino (path key) it belongs to. Absent = the whole automation (its settings, an included automation’s own choice). */
-            path?: string;
-            /** @description One plain sentence: what cannot happen until it is fixed. */
-            detail?: string;
-            /** @description Activation answers 422 `WORKFLOW_HAS_ISSUES` while it is open (`connect` and `readiness` items alike: the same rule as the activation preview’s `missing`). An included automation’s own choice (`kind: readiness`, «Falta elegir…») is one of these. */
-            blocking?: boolean;
-            /** @description A blocking `readiness` item that, on an automation already on, is also an attention row (as a `connect` item is): e.g. `first_contact_no_sender:no_number|number_gone`, fixed in the step («Desde qué WhatsApp», `action.field`). */
-            attention_when_on?: boolean;
-            /** @description A choice made in the automation’s settings: the key of that part (`GET /workflows/{id}/settings` → `parts[].key`), to land the person on it. */
-            part_key?: string;
-            /** @description `connect` items: what to connect and the page that does it. */
-            connect?: {
-                /** @enum {string} */
-                target: "channel" | "whatsapp" | "instagram" | "messenger" | "email" | "sms" | "voice" | "team_whatsapp" | "connection" | "ai_agent" | "whatsapp_form" | "whatsapp_template" | "list" | "form" | "media_asset" | "webhook_key" | "app_limit" | "app";
-                /** @description The app page that connects it, workspace-relative (prefix `/w/<workspace>`). */
-                href: string;
-                /** @description The button: «Conectar WhatsApp». */
-                label: string;
-                /** @description Target `app` only (ADR 0207): the app key to connect with `POST /workflows/apps/{app}/connect`. */
-                app?: string;
-            };
-            /** @description Template items (`connect.target = whatsapp_template`): each template the step sends, in its order, with its state on the sending number. The sentence in `label` / `detail` says the same in words. */
-            templates?: {
-                /** @description The WhatsApp template’s name. */
-                name: string;
-                /**
-                 * @description Its state on the number the step sends from: `pending` = in Meta’s review; `not_on_number` = no such template on that number.
-                 * @enum {string}
-                 */
-                state: "approved" | "pending" | "rejected" | "paused" | "disabled" | "not_on_number";
-                /**
-                 * @description `not_on_number` only: the template is approved on another number of the workspace (the sentence names the sending number).
-                 * @enum {boolean}
-                 */
-                approved_elsewhere?: true;
-            }[];
-            action?: {
-                /** @enum {string} */
-                type: "open_card" | "open_node" | "open_settings";
-                ref: string;
-                /** @description `open_node` only: the param of that step to focus (its key, e.g. `account_id` = «Desde qué WhatsApp»). */
-                field?: string;
-            };
         };
         WorkflowHomeReadiness: {
             /** @enum {string} */
