@@ -22119,6 +22119,8 @@ export interface paths {
          *
          *     An erasure’s `result.engine` is the attribution-data half: `status` `owed` → `queued` → `confirming` → `done` (or `skipped` / `failed`; `done` only once the attribution engine confirms it); `ficha` `erased` | `retained` (retained by law, marketing data erased); `marketing_blocked`; `scrubbed {outbox_rows, threads}` (Vitrina’s own copies of the marketing identifiers removed); `skipped` `no_self_contact` (the ficha has no contact of its own — a guardian is never erased for the patient) or `no_engine_profile`; `receipts[]` `{erasure_id, engine_status, completed_at}`. Say «datos de marketing eliminados» only at `done`. `engine_skipped_no_self_contact` counts the requests that skipped for lack of a contact of their own.
          *
+         *     An erasure’s `engine_subject` is the attribution engine’s half for the patient’s marketing reference: `null` until it ran; `state` `done` | `skipped` | `owner_managed` | `failed`; `reason` (for `skipped`: `never_sent`, `no_engine_profile`, `no_subject_ref`; for `failed`: the engine’s code); `payments_unlinked` (at `done`: how many payments the engine unlinked from the reference, `0` when it held nothing; `null` when the engine did not say). At `failed`, tell the clinic the attribution engine could not complete it. Every seat that lists the request sees it.
+         *
          *     `kind_label` names the kind in the clinic’s words (the same labels as the register options); render it instead of mapping `kind`.
          *
          *     Every row carries its legal clock: `due_on`, `extended_until`, `effective_due_on` and `overdue`. `detail`, `answer_text` and `refusal_reason` are null for a seat that does not read this patient’s record: Recepción sees the clock, not the words.
@@ -244789,7 +244791,8 @@ export interface operations {
                      *             "told_at": null
                      *           }
                      *         ],
-                     *         "record_gate": "allowed"
+                     *         "record_gate": "allowed",
+                     *         "engine_subject": null
                      *       }
                      *     }
                      */
@@ -244955,7 +244958,8 @@ export interface operations {
                      *             "told_at": null
                      *           }
                      *         ],
-                     *         "record_gate": "allowed"
+                     *         "record_gate": "allowed",
+                     *         "engine_subject": null
                      *       }
                      *     }
                      */
@@ -245133,7 +245137,8 @@ export interface operations {
                      *             "told_at": null
                      *           }
                      *         ],
-                     *         "record_gate": "allowed"
+                     *         "record_gate": "allowed",
+                     *         "engine_subject": null
                      *       }
                      *     }
                      */
@@ -245293,6 +245298,7 @@ export interface operations {
                      *         },
                      *         "earlier_recipients": [],
                      *         "record_gate": "allowed",
+                     *         "engine_subject": null,
                      *         "download_url_path": "/api/v1/clinic/privacy-requests/e1a1b013-0000-4000-8000-000000000013/download?token=example-token",
                      *         "token": "example-token"
                      *       }
@@ -245454,6 +245460,7 @@ export interface operations {
                      *         },
                      *         "earlier_recipients": [],
                      *         "record_gate": "allowed",
+                     *         "engine_subject": null,
                      *         "download_url_path": "/api/v1/clinic/privacy-requests/e1a1b013-0000-4000-8000-000000000013/download?token=example-token",
                      *         "token": "example-token"
                      *       }
@@ -245615,6 +245622,7 @@ export interface operations {
                      *         },
                      *         "earlier_recipients": [],
                      *         "record_gate": "allowed",
+                     *         "engine_subject": null,
                      *         "download_url_path": "/api/v1/clinic/privacy-requests/e1a1b013-0000-4000-8000-000000000013/download?token=example-token",
                      *         "token": "example-token"
                      *       }
@@ -245790,7 +245798,8 @@ export interface operations {
                      *             "told_at": "2026-11-07T05:22:19.608Z"
                      *           }
                      *         ],
-                     *         "record_gate": "allowed"
+                     *         "record_gate": "allowed",
+                     *         "engine_subject": null
                      *       }
                      *     }
                      */
