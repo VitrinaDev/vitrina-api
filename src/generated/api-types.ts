@@ -758,7 +758,7 @@ export interface paths {
         put?: never;
         /**
          * Create pipeline
-         * @description Creates an EMPTY board — a board with no stages accepts no cards, so follow it with `POST /stages/bulk`, or start from a shipped template with `POST /pipeline-templates/{key}/apply` instead. A workspace holds exactly one FALLBACK board per kind — the board a card lands on when nobody named one. `is_fallback: true` promotes this board and demotes the current holder of that kind; `false` is ignored (promote the other board instead, so there is never a moment with no fallback). `direction` says who the board's customers are: `sell_to_customer` (we sell to the contact; the default) or `buy_from_customer` (we buy from, or consign for, the contact: acquisition, consignación, buyback). The conversation-driven stage mover picks its qualification questions from it; the board's name never decides it. Boards applied from a template take the template's direction.
+         * @description Creates an EMPTY board — a board with no stages accepts no cards, so follow it with `POST /stages/bulk`, or start from a shipped template with `POST /pipeline-templates/{key}/apply` instead. A workspace holds exactly one FALLBACK board per kind — the board a card lands on when nobody named one. `is_fallback: true` promotes this board and demotes the current holder of that kind; `false` is ignored (promote the other board instead, so there is never a moment with no fallback). `direction` says who the board's customers are: `sell_to_customer` (we sell to the contact; the default) or `buy_from_customer` (we buy from, or consign for, the contact: acquisition, consignación, buyback). The conversation-driven stage mover picks its qualification questions from it; the board's name never decides it. Boards applied from a template take the template's direction. Reads add `purpose`, what the board is for, computed from `kind` and `direction`: `sell`, `buy`, `support` (tickets) or `stock` (vehicles). It decides which meanings its stages may carry (`outcome`).
          */
         post: operations["pipelines_create"];
         delete?: never;
@@ -901,7 +901,7 @@ export interface paths {
         get: operations["pipeline_get"];
         /**
          * Update pipeline
-         * @description Only the fields present in the body are written. `kind` is editable only for a non-fallback, EMPTY board that is not the last of its kind — otherwise 409. A workspace holds exactly one FALLBACK board per kind — the board a card lands on when nobody named one. `is_fallback: true` promotes this board and demotes the current holder of that kind; `false` is ignored (promote the other board instead, so there is never a moment with no fallback). `direction` says who the board's customers are: `sell_to_customer` (we sell to the contact; the default) or `buy_from_customer` (we buy from, or consign for, the contact: acquisition, consignación, buyback). The conversation-driven stage mover picks its qualification questions from it; the board's name never decides it. Boards applied from a template take the template's direction.
+         * @description Only the fields present in the body are written. `kind` is editable only for a non-fallback, EMPTY board that is not the last of its kind — otherwise 409. A workspace holds exactly one FALLBACK board per kind — the board a card lands on when nobody named one. `is_fallback: true` promotes this board and demotes the current holder of that kind; `false` is ignored (promote the other board instead, so there is never a moment with no fallback). `direction` says who the board's customers are: `sell_to_customer` (we sell to the contact; the default) or `buy_from_customer` (we buy from, or consign for, the contact: acquisition, consignación, buyback). The conversation-driven stage mover picks its qualification questions from it; the board's name never decides it. Boards applied from a template take the template's direction. Reads add `purpose`, what the board is for, computed from `kind` and `direction`: `sell`, `buy`, `support` (tickets) or `stock` (vehicles). It decides which meanings its stages may carry (`outcome`).
          */
         put: operations["pipeline_replace"];
         post?: never;
@@ -989,12 +989,12 @@ export interface paths {
         get: operations["stages_list"];
         /**
          * Update stages in bulk
-         * @description Reordering a board: an array of `{ id, …fields }`, up to 100. This is the endpoint a drag-and-drop save uses, because positions have to move together. Only the fields present on an element are written; the body is strict, so an unknown or derived key is a 400. `is_terminal` and `won_state` are DERIVED from `category` and are rejected as input (both bodies are strict, so sending either is a 400 naming the key). `sla_days` is the per-stage ageing threshold in days: an integer of at least 1, or `null` for "no limit" — omitting the key leaves the current value alone, sending `null` clears it, and those are different requests. `funnel_step_key` places the stage in one of its board's Pasos del embudo (`GET /pipelines/{id}/funnel-steps` lists them); a lost or unqualified stage goes to a `lost` step, every other stage to a `progress` step, else 400 naming the legal keys. On create, omitting it takes the template's default for the category; on update, omitting it leaves it alone, `null` un-places the stage, and a category change that puts the current step on the wrong side re-defaults it. `qualifies_lead` (default `false`) marks the column whose arrival makes the contact a qualified lead for Meta: a lead moved onto it sends `lead_qualified` (`QualifiedLead`, once per contact, no value); on a board that buys from its contacts (`direction: buy_from_customer`) it sends `seller_qualified` instead, and that board's visit step and won column send `seller_visit_booked` / `seller_deal_closed`, never a buyer event. Only an `open` stage of a `sales` board may carry it, else 422 `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`; a category change to an outcome drops it. `driver` says what may move a lead INTO the stage: `fact` (an operational fact such as a confirmed cita in the agenda, a payment, an order or a sale note, a person, or the API; an AI writer only leaves a suggestion), `conversation` (the conversation may move it) or `manual` (a person or the API only; never offered to the AI). Omitted on create = inferred: on a sales board a won stage, or an open one named like «agendada», «reservado», «vendido», «pagado», «firmado», «escritura», «promesa» or «entregado», is `fact`, anything else `conversation`. `moved_by_fact` («Se mueve sola cuando…») names the platform fact that moves a lead INTO the stage: `price_delivered`, `appointment_booked`, `customer_coming` (the customer confirmed they are coming: a confirmed appointment or an expected visit; no template default), `quote_sent`, `payment_received`, or `never`; `null` = nobody decided (a template stage keeps its template's default, a hand-built one moves on no fact; `GET /pipelines/{id}/stage-facts` shows the effect). A fact another stage of the board holds MOVES here. Only an open stage of a sales board, not `driver: manual`, and `price_delivered` never on a stage whose entry qualifies the lead or sends an ads outcome (or after one, or after a visit) nor on a board that buys from its contacts, else 422 `STAGE_MOVED_BY_FACT_NOT_ALLOWED`; a category change to an outcome or the driver set to `manual` drops it. `outcome` (default: `lost` on a lost stage, `not_qualified` on an unqualified one, else `none`) is the outcome the stage means (the business result it stands for, used by Vitrina Ads measurement and reports): `lead`, `contacted`, `qualified`, `booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted`, `paid`, `lost`, `not_qualified` or `none`. Declarative: it moves no lead. Only a sales stage may carry anything but `none`; `lost` / `not_qualified` only a lost / unqualified stage; else 422 `STAGE_OUTCOME_NOT_ALLOWED`. The outcomes a fact moves a lead to (`booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted`, `paid`) belong to one stage per pipeline: choosing one another stage holds MOVES it here. On update, omitting it leaves it alone. `customer_message` (default `null`) is the message the customer of a post-venta caso gets when a ticket moves INTO the stage (variables `{caso}`, `{fecha_visita}`, `{contratista}`; sent through the system-outbound gate); on update, omitting it leaves it alone and `null` clears it.
+         * @description Reordering a board: an array of `{ id, …fields }`, up to 100. This is the endpoint a drag-and-drop save uses, because positions have to move together. Only the fields present on an element are written; the body is strict, so an unknown or derived key is a 400. `is_terminal` and `won_state` are DERIVED from `category` and are rejected as input (both bodies are strict, so sending either is a 400 naming the key). `sla_days` is the per-stage ageing threshold in days: an integer of at least 1, or `null` for "no limit" — omitting the key leaves the current value alone, sending `null` clears it, and those are different requests. `funnel_step_key` places the stage in one of its board's Pasos del embudo (`GET /pipelines/{id}/funnel-steps` lists them); a lost or unqualified stage goes to a `lost` step, every other stage to a `progress` step, else 400 naming the legal keys. On create, omitting it takes the template's default for the category; on update, omitting it leaves it alone, `null` un-places the stage, and a category change that puts the current step on the wrong side re-defaults it. `qualifies_lead` (default `false`) marks the column whose arrival makes the contact a qualified lead for Meta: a lead moved onto it sends `lead_qualified` (`QualifiedLead`, once per contact, no value); on a board that buys from its contacts (`direction: buy_from_customer`) it sends `seller_qualified` instead, and that board's visit step and won column send `seller_visit_booked` / `seller_deal_closed`, never a buyer event. Only an `open` stage of a `sales` board may carry it, else 422 `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`; a category change to an outcome drops it. One stage per board: marking one MOVES the mark here, and omitting it lets the board's first stage given the meaning `qualified` take it. `driver` says what may move a lead INTO the stage: `fact` (an operational fact such as a confirmed cita in the agenda, a payment, an order or a sale note, a person, or the API; an AI writer only leaves a suggestion), `conversation` (the conversation may move it) or `manual` (a person or the API only; never offered to the AI). Omitted on create = what the stage means says it, never its name: on a sales board a won stage, or one that means `booked`, `no_show`, `attended`, `quote_accepted`, `fulfilment` or `paid`, is `fact` (`quote_sent` too where a quote is a document: clinics and real estate), anything else `conversation`. `moved_by_fact` («Se mueve sola cuando…») names the platform fact that moves a lead INTO the stage: `price_delivered`, `appointment_booked`, `customer_coming` (the customer confirmed they are coming: a confirmed appointment or an expected visit; no template default), `quote_sent`, `payment_received`, or `never`; `null` = nobody decided (a template stage keeps its template's default, a hand-built one moves on no fact; `GET /pipelines/{id}/stage-facts` shows the effect). A fact another stage of the board holds MOVES here. Only an open stage of a sales board, not `driver: manual`, and `price_delivered` never on a stage whose entry qualifies the lead or sends an ads outcome (or after one, or after a visit) nor on a board that buys from its contacts, else 422 `STAGE_MOVED_BY_FACT_NOT_ALLOWED`; a category change to an outcome or the driver set to `manual` drops it. `outcome` is the Stage meaning: what arriving at the stage means, used by Vitrina Ads measurement and reports (default: `lost` on a lost stage, `not_qualified` on an unqualified one, `resolved` / `ready` on a resolved ticket / vehicle stage, else `none`). The list depends on the pipeline's `purpose`. `sell` and `buy`: `lead`, `contacted`, `qualified`, `booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted`, `negotiation`, `committed`, `fulfilment`, `paid`, `lost`, `not_qualified`. `support`: `triage`, `in_progress`, `waiting_customer`, `resolved`. `stock`: `intake`, `preparation`, `ready`. Any: `none`, only for ordering. Declarative: it moves no lead. It must agree with the category and with `moved_by_fact`, else 422 `STAGE_OUTCOME_NOT_ALLOWED` with `error.details.reason` (`other_purpose`, `category_mismatch`, `fact_mismatch`). `booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted` and `paid` belong to one stage per pipeline: choosing one another stage holds MOVES it here. On update, omitting it leaves it alone, and sending it (the same value included) confirms it. Reads add `outcome_source`, who said it (`template`, `owner`, `inferred`, `guessed`), and `outcome_confirmed`, `false` while it is a guess nobody confirmed; both are read-only. `customer_message` (default `null`) is the message the customer of a post-venta caso gets when a ticket moves INTO the stage (variables `{caso}`, `{fecha_visita}`, `{contratista}`; sent through the system-outbound gate); on update, omitting it leaves it alone and `null` clears it.
          */
         put: operations["stages_replace"];
         /**
          * Create stage
-         * @description Adds one column to a board. `slug` is generated from the name when omitted; `category` defaults to `open`. `is_terminal` and `won_state` are DERIVED from `category` and are rejected as input (both bodies are strict, so sending either is a 400 naming the key). `sla_days` is the per-stage ageing threshold in days: an integer of at least 1, or `null` for "no limit" — omitting the key leaves the current value alone, sending `null` clears it, and those are different requests. `funnel_step_key` places the stage in one of its board's Pasos del embudo (`GET /pipelines/{id}/funnel-steps` lists them); a lost or unqualified stage goes to a `lost` step, every other stage to a `progress` step, else 400 naming the legal keys. On create, omitting it takes the template's default for the category; on update, omitting it leaves it alone, `null` un-places the stage, and a category change that puts the current step on the wrong side re-defaults it. `qualifies_lead` (default `false`) marks the column whose arrival makes the contact a qualified lead for Meta: a lead moved onto it sends `lead_qualified` (`QualifiedLead`, once per contact, no value); on a board that buys from its contacts (`direction: buy_from_customer`) it sends `seller_qualified` instead, and that board's visit step and won column send `seller_visit_booked` / `seller_deal_closed`, never a buyer event. Only an `open` stage of a `sales` board may carry it, else 422 `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`; a category change to an outcome drops it. `driver` says what may move a lead INTO the stage: `fact` (an operational fact such as a confirmed cita in the agenda, a payment, an order or a sale note, a person, or the API; an AI writer only leaves a suggestion), `conversation` (the conversation may move it) or `manual` (a person or the API only; never offered to the AI). Omitted on create = inferred: on a sales board a won stage, or an open one named like «agendada», «reservado», «vendido», «pagado», «firmado», «escritura», «promesa» or «entregado», is `fact`, anything else `conversation`. `moved_by_fact` («Se mueve sola cuando…») names the platform fact that moves a lead INTO the stage: `price_delivered`, `appointment_booked`, `customer_coming` (the customer confirmed they are coming: a confirmed appointment or an expected visit; no template default), `quote_sent`, `payment_received`, or `never`; `null` = nobody decided (a template stage keeps its template's default, a hand-built one moves on no fact; `GET /pipelines/{id}/stage-facts` shows the effect). A fact another stage of the board holds MOVES here. Only an open stage of a sales board, not `driver: manual`, and `price_delivered` never on a stage whose entry qualifies the lead or sends an ads outcome (or after one, or after a visit) nor on a board that buys from its contacts, else 422 `STAGE_MOVED_BY_FACT_NOT_ALLOWED`; a category change to an outcome or the driver set to `manual` drops it. `outcome` (default: `lost` on a lost stage, `not_qualified` on an unqualified one, else `none`) is the outcome the stage means (the business result it stands for, used by Vitrina Ads measurement and reports): `lead`, `contacted`, `qualified`, `booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted`, `paid`, `lost`, `not_qualified` or `none`. Declarative: it moves no lead. Only a sales stage may carry anything but `none`; `lost` / `not_qualified` only a lost / unqualified stage; else 422 `STAGE_OUTCOME_NOT_ALLOWED`. The outcomes a fact moves a lead to (`booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted`, `paid`) belong to one stage per pipeline: choosing one another stage holds MOVES it here. On update, omitting it leaves it alone. `customer_message` (default `null`) is the message the customer of a post-venta caso gets when a ticket moves INTO the stage (variables `{caso}`, `{fecha_visita}`, `{contratista}`; sent through the system-outbound gate); on update, omitting it leaves it alone and `null` clears it.
+         * @description Adds one column to a board. `slug` is generated from the name when omitted; `category` defaults to `open`. `is_terminal` and `won_state` are DERIVED from `category` and are rejected as input (both bodies are strict, so sending either is a 400 naming the key). `sla_days` is the per-stage ageing threshold in days: an integer of at least 1, or `null` for "no limit" — omitting the key leaves the current value alone, sending `null` clears it, and those are different requests. `funnel_step_key` places the stage in one of its board's Pasos del embudo (`GET /pipelines/{id}/funnel-steps` lists them); a lost or unqualified stage goes to a `lost` step, every other stage to a `progress` step, else 400 naming the legal keys. On create, omitting it takes the template's default for the category; on update, omitting it leaves it alone, `null` un-places the stage, and a category change that puts the current step on the wrong side re-defaults it. `qualifies_lead` (default `false`) marks the column whose arrival makes the contact a qualified lead for Meta: a lead moved onto it sends `lead_qualified` (`QualifiedLead`, once per contact, no value); on a board that buys from its contacts (`direction: buy_from_customer`) it sends `seller_qualified` instead, and that board's visit step and won column send `seller_visit_booked` / `seller_deal_closed`, never a buyer event. Only an `open` stage of a `sales` board may carry it, else 422 `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`; a category change to an outcome drops it. One stage per board: marking one MOVES the mark here, and omitting it lets the board's first stage given the meaning `qualified` take it. `driver` says what may move a lead INTO the stage: `fact` (an operational fact such as a confirmed cita in the agenda, a payment, an order or a sale note, a person, or the API; an AI writer only leaves a suggestion), `conversation` (the conversation may move it) or `manual` (a person or the API only; never offered to the AI). Omitted on create = what the stage means says it, never its name: on a sales board a won stage, or one that means `booked`, `no_show`, `attended`, `quote_accepted`, `fulfilment` or `paid`, is `fact` (`quote_sent` too where a quote is a document: clinics and real estate), anything else `conversation`. `moved_by_fact` («Se mueve sola cuando…») names the platform fact that moves a lead INTO the stage: `price_delivered`, `appointment_booked`, `customer_coming` (the customer confirmed they are coming: a confirmed appointment or an expected visit; no template default), `quote_sent`, `payment_received`, or `never`; `null` = nobody decided (a template stage keeps its template's default, a hand-built one moves on no fact; `GET /pipelines/{id}/stage-facts` shows the effect). A fact another stage of the board holds MOVES here. Only an open stage of a sales board, not `driver: manual`, and `price_delivered` never on a stage whose entry qualifies the lead or sends an ads outcome (or after one, or after a visit) nor on a board that buys from its contacts, else 422 `STAGE_MOVED_BY_FACT_NOT_ALLOWED`; a category change to an outcome or the driver set to `manual` drops it. `outcome` is the Stage meaning: what arriving at the stage means, used by Vitrina Ads measurement and reports (default: `lost` on a lost stage, `not_qualified` on an unqualified one, `resolved` / `ready` on a resolved ticket / vehicle stage, else `none`). The list depends on the pipeline's `purpose`. `sell` and `buy`: `lead`, `contacted`, `qualified`, `booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted`, `negotiation`, `committed`, `fulfilment`, `paid`, `lost`, `not_qualified`. `support`: `triage`, `in_progress`, `waiting_customer`, `resolved`. `stock`: `intake`, `preparation`, `ready`. Any: `none`, only for ordering. Declarative: it moves no lead. It must agree with the category and with `moved_by_fact`, else 422 `STAGE_OUTCOME_NOT_ALLOWED` with `error.details.reason` (`other_purpose`, `category_mismatch`, `fact_mismatch`). `booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted` and `paid` belong to one stage per pipeline: choosing one another stage holds MOVES it here. On update, omitting it leaves it alone, and sending it (the same value included) confirms it. Reads add `outcome_source`, who said it (`template`, `owner`, `inferred`, `guessed`), and `outcome_confirmed`, `false` while it is a guess nobody confirmed; both are read-only. `customer_message` (default `null`) is the message the customer of a post-venta caso gets when a ticket moves INTO the stage (variables `{caso}`, `{fecha_visita}`, `{contratista}`; sent through the system-outbound gate); on update, omitting it leaves it alone and `null` clears it.
          */
         post: operations["stages_create"];
         delete?: never;
@@ -1037,7 +1037,7 @@ export interface paths {
         get: operations["stage_get"];
         /**
          * Update stage
-         * @description Only the fields present in the body are written. `is_terminal` and `won_state` are DERIVED from `category` and are rejected as input (both bodies are strict, so sending either is a 400 naming the key). `sla_days` is the per-stage ageing threshold in days: an integer of at least 1, or `null` for "no limit" — omitting the key leaves the current value alone, sending `null` clears it, and those are different requests. `funnel_step_key` places the stage in one of its board's Pasos del embudo (`GET /pipelines/{id}/funnel-steps` lists them); a lost or unqualified stage goes to a `lost` step, every other stage to a `progress` step, else 400 naming the legal keys. On create, omitting it takes the template's default for the category; on update, omitting it leaves it alone, `null` un-places the stage, and a category change that puts the current step on the wrong side re-defaults it. `qualifies_lead` (default `false`) marks the column whose arrival makes the contact a qualified lead for Meta: a lead moved onto it sends `lead_qualified` (`QualifiedLead`, once per contact, no value); on a board that buys from its contacts (`direction: buy_from_customer`) it sends `seller_qualified` instead, and that board's visit step and won column send `seller_visit_booked` / `seller_deal_closed`, never a buyer event. Only an `open` stage of a `sales` board may carry it, else 422 `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`; a category change to an outcome drops it. `driver` says what may move a lead INTO the stage: `fact` (an operational fact such as a confirmed cita in the agenda, a payment, an order or a sale note, a person, or the API; an AI writer only leaves a suggestion), `conversation` (the conversation may move it) or `manual` (a person or the API only; never offered to the AI). Omitted on create = inferred: on a sales board a won stage, or an open one named like «agendada», «reservado», «vendido», «pagado», «firmado», «escritura», «promesa» or «entregado», is `fact`, anything else `conversation`. `moved_by_fact` («Se mueve sola cuando…») names the platform fact that moves a lead INTO the stage: `price_delivered`, `appointment_booked`, `customer_coming` (the customer confirmed they are coming: a confirmed appointment or an expected visit; no template default), `quote_sent`, `payment_received`, or `never`; `null` = nobody decided (a template stage keeps its template's default, a hand-built one moves on no fact; `GET /pipelines/{id}/stage-facts` shows the effect). A fact another stage of the board holds MOVES here. Only an open stage of a sales board, not `driver: manual`, and `price_delivered` never on a stage whose entry qualifies the lead or sends an ads outcome (or after one, or after a visit) nor on a board that buys from its contacts, else 422 `STAGE_MOVED_BY_FACT_NOT_ALLOWED`; a category change to an outcome or the driver set to `manual` drops it. `outcome` (default: `lost` on a lost stage, `not_qualified` on an unqualified one, else `none`) is the outcome the stage means (the business result it stands for, used by Vitrina Ads measurement and reports): `lead`, `contacted`, `qualified`, `booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted`, `paid`, `lost`, `not_qualified` or `none`. Declarative: it moves no lead. Only a sales stage may carry anything but `none`; `lost` / `not_qualified` only a lost / unqualified stage; else 422 `STAGE_OUTCOME_NOT_ALLOWED`. The outcomes a fact moves a lead to (`booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted`, `paid`) belong to one stage per pipeline: choosing one another stage holds MOVES it here. On update, omitting it leaves it alone. `customer_message` (default `null`) is the message the customer of a post-venta caso gets when a ticket moves INTO the stage (variables `{caso}`, `{fecha_visita}`, `{contratista}`; sent through the system-outbound gate); on update, omitting it leaves it alone and `null` clears it.
+         * @description Only the fields present in the body are written. `is_terminal` and `won_state` are DERIVED from `category` and are rejected as input (both bodies are strict, so sending either is a 400 naming the key). `sla_days` is the per-stage ageing threshold in days: an integer of at least 1, or `null` for "no limit" — omitting the key leaves the current value alone, sending `null` clears it, and those are different requests. `funnel_step_key` places the stage in one of its board's Pasos del embudo (`GET /pipelines/{id}/funnel-steps` lists them); a lost or unqualified stage goes to a `lost` step, every other stage to a `progress` step, else 400 naming the legal keys. On create, omitting it takes the template's default for the category; on update, omitting it leaves it alone, `null` un-places the stage, and a category change that puts the current step on the wrong side re-defaults it. `qualifies_lead` (default `false`) marks the column whose arrival makes the contact a qualified lead for Meta: a lead moved onto it sends `lead_qualified` (`QualifiedLead`, once per contact, no value); on a board that buys from its contacts (`direction: buy_from_customer`) it sends `seller_qualified` instead, and that board's visit step and won column send `seller_visit_booked` / `seller_deal_closed`, never a buyer event. Only an `open` stage of a `sales` board may carry it, else 422 `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`; a category change to an outcome drops it. One stage per board: marking one MOVES the mark here, and omitting it lets the board's first stage given the meaning `qualified` take it. `driver` says what may move a lead INTO the stage: `fact` (an operational fact such as a confirmed cita in the agenda, a payment, an order or a sale note, a person, or the API; an AI writer only leaves a suggestion), `conversation` (the conversation may move it) or `manual` (a person or the API only; never offered to the AI). Omitted on create = what the stage means says it, never its name: on a sales board a won stage, or one that means `booked`, `no_show`, `attended`, `quote_accepted`, `fulfilment` or `paid`, is `fact` (`quote_sent` too where a quote is a document: clinics and real estate), anything else `conversation`. `moved_by_fact` («Se mueve sola cuando…») names the platform fact that moves a lead INTO the stage: `price_delivered`, `appointment_booked`, `customer_coming` (the customer confirmed they are coming: a confirmed appointment or an expected visit; no template default), `quote_sent`, `payment_received`, or `never`; `null` = nobody decided (a template stage keeps its template's default, a hand-built one moves on no fact; `GET /pipelines/{id}/stage-facts` shows the effect). A fact another stage of the board holds MOVES here. Only an open stage of a sales board, not `driver: manual`, and `price_delivered` never on a stage whose entry qualifies the lead or sends an ads outcome (or after one, or after a visit) nor on a board that buys from its contacts, else 422 `STAGE_MOVED_BY_FACT_NOT_ALLOWED`; a category change to an outcome or the driver set to `manual` drops it. `outcome` is the Stage meaning: what arriving at the stage means, used by Vitrina Ads measurement and reports (default: `lost` on a lost stage, `not_qualified` on an unqualified one, `resolved` / `ready` on a resolved ticket / vehicle stage, else `none`). The list depends on the pipeline's `purpose`. `sell` and `buy`: `lead`, `contacted`, `qualified`, `booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted`, `negotiation`, `committed`, `fulfilment`, `paid`, `lost`, `not_qualified`. `support`: `triage`, `in_progress`, `waiting_customer`, `resolved`. `stock`: `intake`, `preparation`, `ready`. Any: `none`, only for ordering. Declarative: it moves no lead. It must agree with the category and with `moved_by_fact`, else 422 `STAGE_OUTCOME_NOT_ALLOWED` with `error.details.reason` (`other_purpose`, `category_mismatch`, `fact_mismatch`). `booked`, `no_show`, `attended`, `quote_sent`, `quote_accepted` and `paid` belong to one stage per pipeline: choosing one another stage holds MOVES it here. On update, omitting it leaves it alone, and sending it (the same value included) confirms it. Reads add `outcome_source`, who said it (`template`, `owner`, `inferred`, `guessed`), and `outcome_confirmed`, `false` while it is a guess nobody confirmed; both are read-only. `customer_message` (default `null`) is the message the customer of a post-venta caso gets when a ticket moves INTO the stage (variables `{caso}`, `{fecha_visita}`, `{contratista}`; sent through the system-outbound gate); on update, omitting it leaves it alone and `null` clears it.
          */
         put: operations["stage_replace"];
         post?: never;
@@ -87077,6 +87077,7 @@ export interface operations {
                      *           "kind": "sales",
                      *           "is_fallback": true,
                      *           "direction": "sell_to_customer",
+                     *           "purpose": "sell",
                      *           "template_key": "generic_sales",
                      *           "template_version": 1,
                      *           "template_locale": "es",
@@ -87093,6 +87094,7 @@ export interface operations {
                      *           "kind": "ticket",
                      *           "is_fallback": true,
                      *           "direction": "sell_to_customer",
+                     *           "purpose": "support",
                      *           "template_key": "generic_support",
                      *           "template_version": 1,
                      *           "template_locale": "es",
@@ -87216,6 +87218,7 @@ export interface operations {
                      *         "kind": "sales",
                      *         "is_fallback": false,
                      *         "direction": "sell_to_customer",
+                     *         "purpose": "sell",
                      *         "template_key": null,
                      *         "template_version": null,
                      *         "template_locale": null,
@@ -87615,6 +87618,7 @@ export interface operations {
                      *           "kind": "sales",
                      *           "is_fallback": true,
                      *           "direction": "sell_to_customer",
+                     *           "purpose": "sell",
                      *           "template_key": "generic_sales",
                      *           "template_version": 1,
                      *           "template_locale": "es",
@@ -87649,6 +87653,8 @@ export interface operations {
                      *             "driver": "conversation",
                      *             "moved_by_fact": null,
                      *             "outcome": "lead",
+                     *             "outcome_source": "template",
+                     *             "outcome_confirmed": true,
                      *             "customer_message": null,
                      *             "created_at": "2026-09-04T19:07:05.226Z"
                      *           },
@@ -87679,6 +87685,8 @@ export interface operations {
                      *             "driver": "conversation",
                      *             "moved_by_fact": null,
                      *             "outcome": "contacted",
+                     *             "outcome_source": "template",
+                     *             "outcome_confirmed": true,
                      *             "customer_message": null,
                      *             "created_at": "2026-09-04T19:07:05.226Z"
                      *           },
@@ -87705,6 +87713,8 @@ export interface operations {
                      *             "driver": "conversation",
                      *             "moved_by_fact": null,
                      *             "outcome": "none",
+                     *             "outcome_source": "template",
+                     *             "outcome_confirmed": true,
                      *             "customer_message": null,
                      *             "created_at": "2026-09-04T19:07:05.226Z"
                      *           }
@@ -88238,6 +88248,7 @@ export interface operations {
                      *         "kind": "sales",
                      *         "is_fallback": true,
                      *         "direction": "sell_to_customer",
+                     *         "purpose": "sell",
                      *         "template_key": "generic_sales",
                      *         "template_version": 1,
                      *         "template_locale": "es",
@@ -88271,6 +88282,8 @@ export interface operations {
                      *             "driver": "conversation",
                      *             "moved_by_fact": null,
                      *             "outcome": "lead",
+                     *             "outcome_source": "template",
+                     *             "outcome_confirmed": true,
                      *             "customer_message": null,
                      *             "created_at": "2026-09-04T19:07:05.226Z",
                      *             "ai_agent": null
@@ -88302,6 +88315,8 @@ export interface operations {
                      *             "driver": "conversation",
                      *             "moved_by_fact": null,
                      *             "outcome": "contacted",
+                     *             "outcome_source": "template",
+                     *             "outcome_confirmed": true,
                      *             "customer_message": null,
                      *             "created_at": "2026-09-04T19:07:05.226Z",
                      *             "ai_agent": null
@@ -88329,6 +88344,8 @@ export interface operations {
                      *             "driver": "conversation",
                      *             "moved_by_fact": null,
                      *             "outcome": "none",
+                     *             "outcome_source": "template",
+                     *             "outcome_confirmed": true,
                      *             "customer_message": null,
                      *             "created_at": "2026-09-04T19:07:05.226Z",
                      *             "ai_agent": null
@@ -88440,6 +88457,7 @@ export interface operations {
                      *         "kind": "sales",
                      *         "is_fallback": false,
                      *         "direction": "sell_to_customer",
+                     *         "purpose": "sell",
                      *         "template_key": null,
                      *         "template_version": null,
                      *         "template_locale": null,
@@ -89098,6 +89116,8 @@ export interface operations {
                      *           "driver": "conversation",
                      *           "moved_by_fact": null,
                      *           "outcome": "lead",
+                     *           "outcome_source": "template",
+                     *           "outcome_confirmed": true,
                      *           "customer_message": null,
                      *           "created_at": "2026-09-04T19:07:05.226Z"
                      *         },
@@ -89128,6 +89148,8 @@ export interface operations {
                      *           "driver": "conversation",
                      *           "moved_by_fact": null,
                      *           "outcome": "contacted",
+                     *           "outcome_source": "template",
+                     *           "outcome_confirmed": true,
                      *           "customer_message": null,
                      *           "created_at": "2026-09-04T19:07:05.226Z"
                      *         },
@@ -89154,6 +89176,8 @@ export interface operations {
                      *           "driver": "conversation",
                      *           "moved_by_fact": null,
                      *           "outcome": "none",
+                     *           "outcome_source": "template",
+                     *           "outcome_confirmed": true,
                      *           "customer_message": null,
                      *           "created_at": "2026-09-04T19:07:05.226Z"
                      *         }
@@ -89260,7 +89284,7 @@ export interface operations {
                     /** @enum {string|null} */
                     moved_by_fact?: "price_delivered" | "appointment_booked" | "customer_coming" | "quote_sent" | "payment_received" | "never" | null;
                     /** @enum {string} */
-                    outcome?: "none" | "lead" | "contacted" | "qualified" | "booked" | "no_show" | "attended" | "quote_sent" | "quote_accepted" | "paid" | "lost" | "not_qualified";
+                    outcome?: "none" | "lead" | "contacted" | "qualified" | "booked" | "no_show" | "attended" | "quote_sent" | "quote_accepted" | "negotiation" | "committed" | "fulfilment" | "paid" | "lost" | "not_qualified" | "triage" | "in_progress" | "waiting_customer" | "resolved" | "intake" | "preparation" | "ready";
                     /** @description Message to the customer when a post-venta caso moves into this stage. Variables: {caso}, {fecha_visita}, {contratista}. */
                     customer_message?: string | null;
                 }[];
@@ -89303,6 +89327,8 @@ export interface operations {
                      *           "driver": "conversation",
                      *           "moved_by_fact": null,
                      *           "outcome": "lead",
+                     *           "outcome_source": "template",
+                     *           "outcome_confirmed": true,
                      *           "customer_message": null,
                      *           "created_at": "2026-09-04T19:07:05.226Z"
                      *         },
@@ -89333,6 +89359,8 @@ export interface operations {
                      *           "driver": "conversation",
                      *           "moved_by_fact": null,
                      *           "outcome": "contacted",
+                     *           "outcome_source": "template",
+                     *           "outcome_confirmed": true,
                      *           "customer_message": null,
                      *           "created_at": "2026-09-04T19:07:05.226Z"
                      *         }
@@ -89395,7 +89423,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`: `qualifies_lead: true` on a stage that is not an open stage of a sales pipeline. `STAGE_MOVED_BY_FACT_NOT_ALLOWED`: a `moved_by_fact` the stage cannot carry (see the field), or one fact on two stages of one board in one batch; `error.field_errors.moved_by_fact` carries the message to show. `STAGE_OUTCOME_NOT_ALLOWED`: an `outcome` the stage cannot carry (see the field), or one fact outcome on two stages of one board in one batch; `error.field_errors.outcome` carries the message. Nothing is written. */
+            /** @description `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`: `qualifies_lead: true` on a stage that is not an open stage of a sales pipeline, or on two stages of one board in one batch. `STAGE_MOVED_BY_FACT_NOT_ALLOWED`: a `moved_by_fact` the stage cannot carry (see the field), or one fact on two stages of one board in one batch; `error.field_errors.moved_by_fact` carries the message to show. `STAGE_OUTCOME_NOT_ALLOWED`: an `outcome` the stage cannot carry (see the field; `error.details.reason` says why), or one fact outcome on two stages of one board in one batch; `error.field_errors.outcome` carries the message. Nothing is written. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -89465,7 +89493,7 @@ export interface operations {
                     /** @enum {string} */
                     driver?: "fact" | "conversation" | "manual";
                     /** @enum {string} */
-                    outcome?: "none" | "lead" | "contacted" | "qualified" | "booked" | "no_show" | "attended" | "quote_sent" | "quote_accepted" | "paid" | "lost" | "not_qualified";
+                    outcome?: "none" | "lead" | "contacted" | "qualified" | "booked" | "no_show" | "attended" | "quote_sent" | "quote_accepted" | "negotiation" | "committed" | "fulfilment" | "paid" | "lost" | "not_qualified" | "triage" | "in_progress" | "waiting_customer" | "resolved" | "intake" | "preparation" | "ready";
                     /** @enum {string|null} */
                     moved_by_fact?: "price_delivered" | "appointment_booked" | "customer_coming" | "quote_sent" | "payment_received" | "never" | null;
                     /** @description Message to the customer when a post-venta caso moves into this stage. Variables: {caso}, {fecha_visita}, {contratista}. */
@@ -89509,6 +89537,8 @@ export interface operations {
                      *         "driver": "conversation",
                      *         "moved_by_fact": null,
                      *         "outcome": "contacted",
+                     *         "outcome_source": "template",
+                     *         "outcome_confirmed": true,
                      *         "customer_message": null,
                      *         "created_at": "2026-09-04T19:07:05.226Z"
                      *       }
@@ -89564,7 +89594,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`: `qualifies_lead: true` on a stage that is not an open stage of a sales pipeline. `STAGE_MOVED_BY_FACT_NOT_ALLOWED`: a `moved_by_fact` the stage cannot carry (see the field), or one fact on two stages of one board in one batch; `error.field_errors.moved_by_fact` carries the message to show. `STAGE_OUTCOME_NOT_ALLOWED`: an `outcome` the stage cannot carry (see the field), or one fact outcome on two stages of one board in one batch; `error.field_errors.outcome` carries the message. Nothing is written. */
+            /** @description `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`: `qualifies_lead: true` on a stage that is not an open stage of a sales pipeline, or on two stages of one board in one batch. `STAGE_MOVED_BY_FACT_NOT_ALLOWED`: a `moved_by_fact` the stage cannot carry (see the field), or one fact on two stages of one board in one batch; `error.field_errors.moved_by_fact` carries the message to show. `STAGE_OUTCOME_NOT_ALLOWED`: an `outcome` the stage cannot carry (see the field; `error.details.reason` says why), or one fact outcome on two stages of one board in one batch; `error.field_errors.outcome` carries the message. Nothing is written. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -89634,7 +89664,7 @@ export interface operations {
                     /** @enum {string} */
                     driver?: "fact" | "conversation" | "manual";
                     /** @enum {string} */
-                    outcome?: "none" | "lead" | "contacted" | "qualified" | "booked" | "no_show" | "attended" | "quote_sent" | "quote_accepted" | "paid" | "lost" | "not_qualified";
+                    outcome?: "none" | "lead" | "contacted" | "qualified" | "booked" | "no_show" | "attended" | "quote_sent" | "quote_accepted" | "negotiation" | "committed" | "fulfilment" | "paid" | "lost" | "not_qualified" | "triage" | "in_progress" | "waiting_customer" | "resolved" | "intake" | "preparation" | "ready";
                     /** @enum {string|null} */
                     moved_by_fact?: "price_delivered" | "appointment_booked" | "customer_coming" | "quote_sent" | "payment_received" | "never" | null;
                     /** @description Message to the customer when a post-venta caso moves into this stage. Variables: {caso}, {fecha_visita}, {contratista}. */
@@ -89679,6 +89709,8 @@ export interface operations {
                      *           "driver": "conversation",
                      *           "moved_by_fact": null,
                      *           "outcome": "lead",
+                     *           "outcome_source": "template",
+                     *           "outcome_confirmed": true,
                      *           "customer_message": null,
                      *           "created_at": "2026-09-04T19:07:05.226Z"
                      *         },
@@ -89705,6 +89737,8 @@ export interface operations {
                      *           "driver": "conversation",
                      *           "moved_by_fact": null,
                      *           "outcome": "none",
+                     *           "outcome_source": "template",
+                     *           "outcome_confirmed": true,
                      *           "customer_message": null,
                      *           "created_at": "2026-09-04T19:07:05.226Z"
                      *         }
@@ -89764,7 +89798,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`: `qualifies_lead: true` on a stage that is not an open stage of a sales pipeline. `STAGE_MOVED_BY_FACT_NOT_ALLOWED`: a `moved_by_fact` the stage cannot carry (see the field), or one fact on two stages of one board in one batch; `error.field_errors.moved_by_fact` carries the message to show. `STAGE_OUTCOME_NOT_ALLOWED`: an `outcome` the stage cannot carry (see the field), or one fact outcome on two stages of one board in one batch; `error.field_errors.outcome` carries the message. Nothing is written. */
+            /** @description `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`: `qualifies_lead: true` on a stage that is not an open stage of a sales pipeline, or on two stages of one board in one batch. `STAGE_MOVED_BY_FACT_NOT_ALLOWED`: a `moved_by_fact` the stage cannot carry (see the field), or one fact on two stages of one board in one batch; `error.field_errors.moved_by_fact` carries the message to show. `STAGE_OUTCOME_NOT_ALLOWED`: an `outcome` the stage cannot carry (see the field; `error.details.reason` says why), or one fact outcome on two stages of one board in one batch; `error.field_errors.outcome` carries the message. Nothing is written. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -89830,6 +89864,8 @@ export interface operations {
                      *         "driver": "conversation",
                      *         "moved_by_fact": null,
                      *         "outcome": "lead",
+                     *         "outcome_source": "template",
+                     *         "outcome_confirmed": true,
                      *         "customer_message": null,
                      *         "created_at": "2026-09-04T19:07:05.226Z"
                      *       }
@@ -89924,7 +89960,7 @@ export interface operations {
                     /** @enum {string} */
                     driver?: "fact" | "conversation" | "manual";
                     /** @enum {string} */
-                    outcome?: "none" | "lead" | "contacted" | "qualified" | "booked" | "no_show" | "attended" | "quote_sent" | "quote_accepted" | "paid" | "lost" | "not_qualified";
+                    outcome?: "none" | "lead" | "contacted" | "qualified" | "booked" | "no_show" | "attended" | "quote_sent" | "quote_accepted" | "negotiation" | "committed" | "fulfilment" | "paid" | "lost" | "not_qualified" | "triage" | "in_progress" | "waiting_customer" | "resolved" | "intake" | "preparation" | "ready";
                     /** @enum {string|null} */
                     moved_by_fact?: "price_delivered" | "appointment_booked" | "customer_coming" | "quote_sent" | "payment_received" | "never" | null;
                     /** @description Message to the customer when a post-venta caso moves into this stage. Variables: {caso}, {fecha_visita}, {contratista}. */
@@ -89968,6 +90004,8 @@ export interface operations {
                      *         "driver": "conversation",
                      *         "moved_by_fact": null,
                      *         "outcome": "contacted",
+                     *         "outcome_source": "template",
+                     *         "outcome_confirmed": true,
                      *         "customer_message": null,
                      *         "created_at": "2026-09-04T19:07:05.226Z"
                      *       }
@@ -90026,7 +90064,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`: `qualifies_lead: true` on a stage that is not an open stage of a sales pipeline. `STAGE_MOVED_BY_FACT_NOT_ALLOWED`: a `moved_by_fact` the stage cannot carry (see the field), or one fact on two stages of one board in one batch; `error.field_errors.moved_by_fact` carries the message to show. `STAGE_OUTCOME_NOT_ALLOWED`: an `outcome` the stage cannot carry (see the field), or one fact outcome on two stages of one board in one batch; `error.field_errors.outcome` carries the message. Nothing is written. */
+            /** @description `STAGE_QUALIFIES_LEAD_NOT_ALLOWED`: `qualifies_lead: true` on a stage that is not an open stage of a sales pipeline, or on two stages of one board in one batch. `STAGE_MOVED_BY_FACT_NOT_ALLOWED`: a `moved_by_fact` the stage cannot carry (see the field), or one fact on two stages of one board in one batch; `error.field_errors.moved_by_fact` carries the message to show. `STAGE_OUTCOME_NOT_ALLOWED`: an `outcome` the stage cannot carry (see the field; `error.details.reason` says why), or one fact outcome on two stages of one board in one batch; `error.field_errors.outcome` carries the message. Nothing is written. */
             422: {
                 headers: {
                     [name: string]: unknown;
