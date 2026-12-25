@@ -83377,6 +83377,10 @@
             ],
             "description": "That, in one sentence, served as written."
           },
+          "ends_on_reply": {
+            "type": "boolean",
+            "description": "Whether a reply before this message stops it: who replies first does not get it. False: its path goes on after a reply, or the message can come after a reply the path waits for. Added 2026-12."
+          },
           "sentence": {
             "type": "string",
             "description": "What it costs and why, served as written."
@@ -83387,6 +83391,7 @@
           "stretches",
           "held_past_window",
           "held_note",
+          "ends_on_reply",
           "sentence"
         ]
       },
@@ -84979,7 +84984,7 @@
         "properties": {
           "horizon_days": {
             "type": "integer",
-            "description": "The days the cost covers when nobody replies: 7, or more when a message goes later. Every message is counted."
+            "description": "The days the cost covers: 7, or more when a message goes later. Every message is counted."
           },
           "paid_templates": {
             "type": "integer",
@@ -85052,6 +85057,10 @@
             ],
             "description": "The maximum in the workspace's currency (CLP at the cached dólar observado), else US$, at Meta's list rates for Chile and without VAT. Rounded UP, once, on this total, to the peso or the cent. The dólar is the one of `dollar_date`, up to 14 days old. It counts the messages inside the 24 hours as charged even when the number has free ones left. Null = «sin costo estimado» (nothing is paid, or the workspace is outside Chile)."
           },
+          "ends_on_reply": {
+            "type": "boolean",
+            "description": "Whether a reply ends the automation (it stops when the person replies, or the reply is its goal). True: the figure is what it costs when nobody replies, and somebody who replies stops receiving. False: the figure also counts messages only somebody who replies gets, because the automation goes on after a reply or a counted message comes after a reply its path waits for, and `sentence` says «Costo máximo». With several paths on, one like that makes it false for the whole automation; each path has its own. Added 2026-12."
+          },
           "sentence": {
             "type": "string",
             "description": "The cost in one sentence, served as written."
@@ -85108,6 +85117,10 @@
                 ],
                 "description": "The most for a person who has no e-mail address that works, or who asked for no e-mails: their e-mail messages go by WhatsApp and Meta charges them. `sentence` says it too. Null when it is the same as `estimate`."
               },
+              "ends_on_reply": {
+                "type": "boolean",
+                "description": "Whether a reply ends the automation (it stops when the person replies, or the reply is its goal). True: the figure is what it costs when nobody replies, and somebody who replies stops receiving. False: the figure also counts messages only somebody who replies gets, because the automation goes on after a reply or a counted message comes after a reply its path waits for, and `sentence` says «Costo máximo». With several paths on, one like that makes it false for the whole automation; each path has its own. Added 2026-12."
+              },
               "sentence": {
                 "type": "string"
               }
@@ -85119,9 +85132,10 @@
               "in_window_messages",
               "estimate",
               "when_not_emailed",
+              "ends_on_reply",
               "sentence"
             ],
-            "description": "The same maximum for ONE person who enters now without an ad window, by the dearest channel the start lets in and the workspace has connected today, also when nobody would enter today. In the total, the dearest automation path that is on."
+            "description": "The same maximum for ONE person each time they enter, without an ad window, at whatever hour they enter and however long ago they wrote, by the dearest channel the start lets in and the workspace has connected today, also when nobody would enter today. In the total, the dearest automation path that is on, or all of them together when they run side by side for the same person (`paths_exclusive: false`)."
           }
         },
         "required": [
@@ -85132,6 +85146,7 @@
           "in_window_messages",
           "unit_price",
           "estimate",
+          "ends_on_reply",
           "sentence",
           "per_person"
         ],
@@ -85237,6 +85252,10 @@
                 ],
                 "description": "The most for a person who has no e-mail address that works, or who asked for no e-mails: their e-mail messages go by WhatsApp and Meta charges them. `sentence` says it too. Null when it is the same as `estimate`."
               },
+              "ends_on_reply": {
+                "type": "boolean",
+                "description": "Whether a reply ends the automation (it stops when the person replies, or the reply is its goal). True: the figure is what it costs when nobody replies, and somebody who replies stops receiving. False: the figure also counts messages only somebody who replies gets, because the automation goes on after a reply or a counted message comes after a reply its path waits for, and `sentence` says «Costo máximo». With several paths on, one like that makes it false for the whole automation; each path has its own. Added 2026-12."
+              },
               "sentence": {
                 "type": "string"
               }
@@ -85248,9 +85267,10 @@
               "in_window_messages",
               "estimate",
               "when_not_emailed",
+              "ends_on_reply",
               "sentence"
             ],
-            "description": "What ONE person who enters now and never replies costs at most, by the dearest channel the start lets in and the workspace has connected today (connecting another one can change it), with every message of the dearest branch of the path, served also when `cost` is null. Null when it sends no message, or when one of them cannot be priced beforehand (`incomplete`)."
+            "description": "What ONE person who enters costs at most, at whatever hour they enter (a message held until contact hours open can need a paid template by then), by the dearest channel the start lets in and the workspace has connected today (connecting another one can change it), with every message of the dearest branch of the path, served also when `cost` is null. Null when it sends no message, or when one of them cannot be priced beforehand (`incomplete`)."
           }
         },
         "required": [
@@ -85367,6 +85387,10 @@
                 ],
                 "description": "The most for a person who has no e-mail address that works, or who asked for no e-mails: their e-mail messages go by WhatsApp and Meta charges them. `sentence` says it too. Null when it is the same as `estimate`."
               },
+              "ends_on_reply": {
+                "type": "boolean",
+                "description": "Whether a reply ends the automation (it stops when the person replies, or the reply is its goal). True: the figure is what it costs when nobody replies, and somebody who replies stops receiving. False: the figure also counts messages only somebody who replies gets, because the automation goes on after a reply or a counted message comes after a reply its path waits for, and `sentence` says «Costo máximo». With several paths on, one like that makes it false for the whole automation; each path has its own. Added 2026-12."
+              },
               "sentence": {
                 "type": "string"
               }
@@ -85378,6 +85402,7 @@
               "in_window_messages",
               "estimate",
               "when_not_emailed",
+              "ends_on_reply",
               "sentence"
             ],
             "description": "The dearest `per_person` of the paths that are on, served also when `cost` is null; null when none sends a message, or when one of them cannot be priced beforehand."
@@ -489635,6 +489660,7 @@
                         ],
                         "held_past_window": false,
                         "held_note": null,
+                        "ends_on_reply": true,
                         "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                       }
                     },
@@ -490290,6 +490316,7 @@
                         ],
                         "held_past_window": false,
                         "held_note": null,
+                        "ends_on_reply": true,
                         "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                       }
                     },
@@ -490944,6 +490971,7 @@
                         ],
                         "held_past_window": false,
                         "held_note": null,
+                        "ends_on_reply": true,
                         "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                       }
                     },
@@ -491415,6 +491443,7 @@
                             ],
                             "held_past_window": false,
                             "held_note": null,
+                            "ends_on_reply": true,
                             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                           }
                         },
@@ -493752,6 +493781,7 @@
                         ],
                         "held_past_window": false,
                         "held_note": null,
+                        "ends_on_reply": true,
                         "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                       }
                     },
@@ -494223,6 +494253,7 @@
                             ],
                             "held_past_window": false,
                             "held_note": null,
+                            "ends_on_reply": true,
                             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                           }
                         },
@@ -494725,6 +494756,7 @@
                         ],
                         "held_past_window": false,
                         "held_note": null,
+                        "ends_on_reply": true,
                         "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                       }
                     },
@@ -495196,6 +495228,7 @@
                             ],
                             "held_past_window": false,
                             "held_note": null,
+                            "ends_on_reply": true,
                             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                           }
                         },
@@ -495718,6 +495751,7 @@
                         ],
                         "held_past_window": false,
                         "held_note": null,
+                        "ends_on_reply": true,
                         "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                       }
                     },
@@ -496189,6 +496223,7 @@
                             ],
                             "held_past_window": false,
                             "held_note": null,
+                            "ends_on_reply": true,
                             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                           }
                         },
@@ -496729,6 +496764,7 @@
                         ],
                         "held_past_window": false,
                         "held_note": null,
+                        "ends_on_reply": true,
                         "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                       }
                     },
@@ -497200,6 +497236,7 @@
                             ],
                             "held_past_window": false,
                             "held_note": null,
+                            "ends_on_reply": true,
                             "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                           }
                         },
@@ -497789,6 +497826,7 @@
                           "amount": 1105,
                           "currency": "CLP"
                         },
+                        "ends_on_reply": true,
                         "sentence": "Costo en 7 días si nadie responde: hasta 13 plantillas de WhatsApp, a lo más $1.105 sin IVA (dólar del 23-12-2026). Las cobra Meta, hasta $85 cada una. Los mensajes por Instagram o por correo y a quien llegó por un anuncio de WhatsApp no tienen costo.",
                         "per_person": {
                           "paid_templates": 2,
@@ -497800,6 +497838,7 @@
                             "currency": "CLP"
                           },
                           "when_not_emailed": null,
+                          "ends_on_reply": true,
                           "sentence": "Costo por persona si no responde: hasta 2 plantillas de WhatsApp, a lo más $170 sin IVA (dólar del 23-12-2026). Las cobra Meta, hasta $85 cada una."
                         }
                       },
@@ -497814,6 +497853,7 @@
                           "currency": "CLP"
                         },
                         "when_not_emailed": null,
+                        "ends_on_reply": true,
                         "sentence": "Costo por persona si no responde: hasta 2 plantillas de WhatsApp, a lo más $170 sin IVA (dólar del 23-12-2026). Las cobra Meta, hasta $85 cada una."
                       },
                       "dollar_date": "2026-12-23",
@@ -497903,6 +497943,7 @@
                               "currency": "CLP"
                             },
                             "when_not_emailed": null,
+                            "ends_on_reply": true,
                             "sentence": "Costo por persona si no responde: hasta 2 plantillas de WhatsApp, a lo más $170 sin IVA (dólar del 23-12-2026). Las cobra Meta, hasta $85 cada una."
                           }
                         },
@@ -498792,6 +498833,7 @@
                         ],
                         "held_past_window": false,
                         "held_note": null,
+                        "ends_on_reply": true,
                         "sentence": "Es una plantilla y Meta la cobra, ~$90 cada una, sin IVA."
                       }
                     },
