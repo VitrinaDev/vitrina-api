@@ -255,6 +255,7 @@
                   "ADS_READ_BUSY",
                   "AUDIENCE_READ_TIMEOUT",
                   "SETTINGS_SAVE_BUSY",
+                  "OPT_OUT_UNREAD",
                   "GTM_NOT_CONFIGURED",
                   "GTM_NOT_CONNECTED",
                   "GTM_CONSENT_REQUIRED",
@@ -365747,7 +365748,7 @@
       "post": {
         "operationId": "campaign_pause_create",
         "summary": "Pause the campaign",
-        "description": "Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: undeliverable 131026 + withheld 131049 failures passed 10% of the sends, after 50), `pilot`, `schedule_exhausted`, `config_error`, `audience_timeout` (the audience did not finish computing on any try: nobody was written to, and a resume tries again), `audience_over_cap` (the audience grew past the recipient cap after it was scheduled: nobody was written to; `paused_detail.max` is the cap), `paid_cap_unread` (the daily cap on paid templates could not be read for 24 hours; a person resumes it) and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.",
+        "description": "Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: undeliverable 131026 + withheld 131049 failures passed 10% of the sends, after 50), `pilot`, `schedule_exhausted`, `config_error`, `audience_timeout` (the audience did not finish computing on any try: nobody was written to, and a resume tries again), `audience_over_cap` (the audience grew past the recipient cap after it was scheduled: nobody was written to; `paused_detail.max` is the cap), `paid_cap_unread` (the daily cap on paid templates could not be read for 24 hours; a person resumes it), `opt_out_unread` (who opted out could not be read on any try; whoever was left was not written to) and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.",
         "security": [
           {
             "BearerAuth": []
@@ -367294,7 +367295,7 @@
             }
           },
           "503": {
-            "description": "`PAID_TEMPLATE_CAP_UNCHECKED`: the workspace has a daily cap on paid templates that could not be read, so nothing was sent or approved. Repeat the same request a moment later. Only for a template Meta charges; a workspace with no cap never gets it.",
+            "description": "`PAID_TEMPLATE_CAP_UNCHECKED`: the workspace has a daily cap on paid templates that could not be read, so nothing was sent or approved. Repeat the same request a moment later. Only for a template Meta charges; a workspace with no cap never gets it. `OPT_OUT_UNREAD`: who asked not to get messages could not be read, so nobody got the test. The same request can be repeated.",
             "content": {
               "application/json": {
                 "schema": {
