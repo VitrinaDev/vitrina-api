@@ -4122,11 +4122,13 @@ export interface paths {
          * First-touch status for one lead source
          * @description Health and recent outcomes of the proactive first message for one lead source (`chileautos`, `yapo`, `mercadolibre`, `website`, …): which rail it uses, whether its account is usable, sends today, and the latest outcomes with the reason a lead was skipped.
          *
-         *     `automations`: who writes this source’s first message (`written_by`: `automations` when its «Al llegar» camino, found by its start, is on the new engine; else `first_contact_settings`), the active caminos on «Le toca su primer mensaje» that take it (`caminos`), and `none_sentence` when automations write it and none does. When automations write it, the health below is the first camino’s message (its ladder and number), not the old settings.
+         *     `automations`: who writes this source’s first message (`written_by`: `automations` when its «Al llegar» camino, found by its start, is on the new engine; else `first_contact_settings`), the active caminos on «Le toca su primer mensaje» that take it (`caminos`), and `none_sentence` when automations write it and none does. When automations write it, the health below is the first camino’s message (its ladder and number), not the old settings. While that camino belongs to the included «Al llegar», its message is sent from the first-contact settings, so the values and `config_origin` are theirs.
+         *
+         *     `settings_block`: what the first-contact settings resolve to for this source, in the shape they are stored in (its own block, or the default written out: number, every template with its fields, e-mail fallback). Saving it unchanged keeps what is sent today; `from_default: true` in it says it is the default, and goes only with an unchanged block. Null when a normal automation states them (`edited_in_automation` is then set) or when they could not be read. Only the Vitrina app’s own session reads it; never for `clinic_form`.
          *
          *     `edited_in_automation`: null while the first-contact settings run «Al llegar»; once it is a normal automation, the automation that holds them (`workflow_id`, `name`) or `none_sentence`. A `recent` row an automation sent itself reads `status: sent`, `by_automation: true`.
          *
-         *     `website` is ON by default for every workspace, and a portal (`chileautos`, `mercadolibre`, `yapo`) is ON by default once the workspace has an enabled marketplace account for it. With no block of its own such a source borrows the account and template chain of the first enabled source (`config_origin: inherited`, named in `inherited_from`), or uses the partner WhatsApp account and Vitrina's own templates — for a portal, the workspace's own first-contact templates first, then Vitrina's fallback ones (`platform_default`). An explicit block, `enabled: false` included, always wins. `templates` lists the WhatsApp ladder in send order with each template's state on that account: only `APPROVED` templates are ever sent; a `PENDING` or `REJECTED` one is shown so it is not silently skipped, and `status: null` means it is not on that account. When no template can be sent the first message goes by email, from the workspace mailbox. Each `recent` row carries its lead’s `contact_id` (one row per person on screen) and, on an `error` row, the classified `error_code` (`undeliverable` is Meta 131026; `provider_frequency_capped` and `recipient_experiment` are Meta holding marketing back), never the provider’s message.
+         *     `website` is ON by default for every workspace, and a portal (`chileautos`, `mercadolibre`, `yapo`) is ON by default once the workspace has an enabled marketplace account for it. With no block of its own such a source borrows the account and template chain of the first enabled source (`config_origin: inherited`, named in `inherited_from`), or uses the partner WhatsApp account and Vitrina's own templates — for a portal, the workspace's own first-contact templates first, then Vitrina's fallback ones (`platform_default`). An explicit block, `enabled: false` included, always wins. `templates` lists the WhatsApp ladder in send order with each template's state on that account: only `APPROVED` templates are ever sent; a `PENDING` or `REJECTED` one is shown so it is not silently skipped, and `status: null` means it is not on that account. When no template can be sent the first message goes by email, from the workspace mailbox. When no WhatsApp number is set for the source and its default has none to write from (only a partner WhatsApp account serves a default), `without_number` says what happens: `email` (it reads `contact_method: email`, the mailbox as its `account` and no `templates`; a lead without an e-mail gets nothing) or `nothing` (no mailbox either). Each `recent` row carries its lead’s `contact_id` (one row per person on screen) and, on an `error` row, the classified `error_code` (`undeliverable` is Meta 131026; `provider_frequency_capped` and `recipient_experiment` are Meta holding marketing back), never the provider’s message.
          *
          *     `clinic_form` (the clinic form first contact, configured at `/clinic-form-source`) is OFF until the workspace turns it on; its `templates` are the first message’s ladder, and the answer adds `clinic_form`: whether the intake URL exists, `enabled_at`, the number of mapped forms, the second message’s ladder (`follow_up_templates`, each with its state on the number) and the newest submissions with what the intake decided for each (`recent_submissions`). For the last `days` days (1 to 30, default 7; form submissions are purged after 30 days) it also returns `period_days`, `outcome_counts` (submissions per intake outcome) and `unmapped_forms` (`[{ form_id, count, last_seen_at }]`, forms that arrived without a treatment mapping, most recent first).
          *
@@ -113180,6 +113182,7 @@ export interface operations {
                      *           "enabled": true
                      *         },
                      *         "account_ok": true,
+                     *         "without_number": null,
                      *         "config_origin": "platform_default",
                      *         "inherited_from": null,
                      *         "templates": [
@@ -113265,7 +113268,41 @@ export interface operations {
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
+                        data: {
+                            /**
+                             * @description An enabled source with no WhatsApp number that can send its first message: `email` (it writes from the mailbox; a lead without an e-mail gets nothing) or `nothing` (no mailbox either). Null otherwise, a number that was set and then disconnected included.
+                             * @enum {string|null}
+                             */
+                            without_number?: "email" | "nothing" | null;
+                            /** @description What the first-contact settings resolve to for this source, in the shape they are stored in. Absent for a connected app and for `clinic_form`; null when a normal automation states them or they could not be read. */
+                            settings_block?: {
+                                enabled: boolean;
+                                /** @enum {string} */
+                                contact_method: "whatsapp" | "email";
+                                account_id: string | null;
+                                templates: {
+                                    name: string;
+                                    language: string;
+                                    params: string[];
+                                    header_param: string | null;
+                                    requires?: string[];
+                                }[];
+                                templates_by_intent: {
+                                    [key: string]: {
+                                        name: string;
+                                        language: string;
+                                        params: string[];
+                                        header_param: string | null;
+                                        requires?: string[];
+                                    }[];
+                                };
+                                email_account_id: string | null;
+                                email_subject: string | null;
+                                email_body: string | null;
+                                /** @enum {boolean} */
+                                from_default?: true;
+                            } | null;
+                        };
                         meta?: {
                             [key: string]: unknown;
                         };
