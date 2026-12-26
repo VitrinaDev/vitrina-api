@@ -50584,7 +50584,7 @@
               },
               "previous_not_cancelled": {
                 "type": "boolean",
-                "description": "A move on an agenda that moves by booking a new cita and cancelling the old one (Consultorio.me): `true` when the new cita exists but the clinic system did NOT cancel the previous one, so the patient holds both until a person cancels it there."
+                "description": "A move on an agenda that moves by booking a new cita and cancelling the old one (Consultorio.me, Dentalink, Medilink, Reservo): `true` when the new cita exists but the clinic system did NOT cancel the previous one, so the patient holds both until a person cancels it there."
               }
             },
             "required": [

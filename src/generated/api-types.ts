@@ -58229,7 +58229,7 @@ export interface components {
             plan_item_linked?: boolean;
             /** @description `{ sent, reason, channel, call }` when a notice was asked for; `{ sent: false, withheld, message }` when it was asked for and not sent. */
             patient_notice?: unknown;
-            /** @description A move on an agenda that moves by booking a new cita and cancelling the old one (Consultorio.me): `true` when the new cita exists but the clinic system did NOT cancel the previous one, so the patient holds both until a person cancels it there. */
+            /** @description A move on an agenda that moves by booking a new cita and cancelling the old one (Consultorio.me, Dentalink, Medilink, Reservo): `true` when the new cita exists but the clinic system did NOT cancel the previous one, so the patient holds both until a person cancels it there. */
             previous_not_cancelled?: boolean;
         };
         ClinicLastReminderSent: {
