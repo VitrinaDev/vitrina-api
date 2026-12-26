@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.6.2",
+    "version": "26.6.3",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -15343,6 +15343,18 @@
                       "to": {
                         "type": "string"
                       },
+                      "not_measured": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "outcomes",
+                            "quotes",
+                            "payments"
+                          ]
+                        },
+                        "description": "What the clinic software cannot report and nothing here shows. The figures of that kind are unknown, not zero: show «no medido». `outcomes` = attendance and no-shows; `quotes` = presupuestos; `payments` = money received. Absent = measured."
+                      },
                       "clinic": {
                         "type": "object",
                         "properties": {
@@ -15529,6 +15541,18 @@
                       },
                       "to": {
                         "type": "string"
+                      },
+                      "not_measured": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "outcomes",
+                            "quotes",
+                            "payments"
+                          ]
+                        },
+                        "description": "What the clinic software cannot report and nothing here shows. The figures of that kind are unknown, not zero: show «no medido». `outcomes` = attendance and no-shows; `quotes` = presupuestos; `payments` = money received. Absent = measured."
                       },
                       "clinic": {
                         "type": "object",
@@ -52148,6 +52172,18 @@
       "ClinicProduccionReport": {
         "type": "object",
         "properties": {
+          "not_measured": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "outcomes",
+                "quotes",
+                "payments"
+              ]
+            },
+            "description": "What the clinic software cannot report and nothing here shows. The figures of that kind are unknown, not zero: show «no medido». `outcomes` = attendance and no-shows; `quotes` = presupuestos; `payments` = money received. Absent = measured."
+          },
           "from": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -54891,6 +54927,18 @@
           },
           "truncated": {
             "type": "boolean"
+          },
+          "not_measured": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "outcomes",
+                "quotes",
+                "payments"
+              ]
+            },
+            "description": "What the clinic software cannot report and this workspace never recorded. With `outcomes`, attended and no-show figures are unknown, not zero; with `payments`, so is money paid and who paid: show «no medido». Absent = nothing to mark."
           }
         },
         "required": [
@@ -55285,6 +55333,18 @@
       "ClinicComercialReport": {
         "type": "object",
         "properties": {
+          "not_measured": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "outcomes",
+                "quotes",
+                "payments"
+              ]
+            },
+            "description": "What the clinic software cannot report and nothing here shows. The figures of that kind are unknown, not zero: show «no medido». `outcomes` = attendance and no-shows; `quotes` = presupuestos; `payments` = money received. Absent = measured."
+          },
           "from": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
@@ -88111,6 +88171,10 @@
           "accepted_recorded": {
             "type": "boolean",
             "description": "Whether the workspace has ever recorded an accepted quote / closed sale. `false` = the accepted-quotes return is a MISSING measurement: «—», never «0×» or «$0»."
+          },
+          "attendance_recorded": {
+            "type": "boolean",
+            "description": "`false` = the clinic software reports no attendance: «asistieron» and «no asistieron» are `null` — show «—», never 0. Absent = measured."
           },
           "start_unknown": {
             "type": "boolean",

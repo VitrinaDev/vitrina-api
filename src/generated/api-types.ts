@@ -49308,6 +49308,8 @@ export interface components {
                     "7d": {
                         from: string;
                         to: string;
+                        /** @description What the clinic software cannot report and nothing here shows. The figures of that kind are unknown, not zero: show «no medido». `outcomes` = attendance and no-shows; `quotes` = presupuestos; `payments` = money received. Absent = measured. */
+                        not_measured?: ("outcomes" | "quotes" | "payments")[];
                         /** @description The clinic’s whole agenda. */
                         clinic: {
                             /** @description Past citas of the window, moved ones included. */
@@ -49358,6 +49360,8 @@ export interface components {
                     "30d": {
                         from: string;
                         to: string;
+                        /** @description What the clinic software cannot report and nothing here shows. The figures of that kind are unknown, not zero: show «no medido». `outcomes` = attendance and no-shows; `quotes` = presupuestos; `payments` = money received. Absent = measured. */
+                        not_measured?: ("outcomes" | "quotes" | "payments")[];
                         /** @description The clinic’s whole agenda. */
                         clinic: {
                             /** @description Past citas of the window, moved ones included. */
@@ -58612,6 +58616,8 @@ export interface components {
             updated_at: string;
         };
         ClinicProduccionReport: {
+            /** @description What the clinic software cannot report and nothing here shows. The figures of that kind are unknown, not zero: show «no medido». `outcomes` = attendance and no-shows; `quotes` = presupuestos; `payments` = money received. Absent = measured. */
+            not_measured?: ("outcomes" | "quotes" | "payments")[];
             from: string;
             to: string;
             /** @description Set when the asked window began before the period of a migration with a period: the report starts at `from`; before it the imported rows are only the migrated patients, never a clinic total. Absent / null otherwise. */
@@ -59340,6 +59346,8 @@ export interface components {
             };
             treatments_started: components["schemas"]["AgendaTreatmentsStarted"];
             truncated: boolean;
+            /** @description What the clinic software cannot report and this workspace never recorded. With `outcomes`, attended and no-show figures are unknown, not zero; with `payments`, so is money paid and who paid: show «no medido». Absent = nothing to mark. */
+            not_measured?: ("outcomes" | "quotes" | "payments")[];
         };
         AgendaResultsPeople: {
             /** @enum {string} */
@@ -59438,6 +59446,8 @@ export interface components {
             people_state: "ready" | "unavailable";
         };
         ClinicComercialReport: {
+            /** @description What the clinic software cannot report and nothing here shows. The figures of that kind are unknown, not zero: show «no medido». `outcomes` = attendance and no-shows; `quotes` = presupuestos; `payments` = money received. Absent = measured. */
+            not_measured?: ("outcomes" | "quotes" | "payments")[];
             from: string;
             to: string;
             /** @description Set when the asked window began before the period of a migration with a period: the report starts at `from`; before it the imported rows are only the migrated patients, never a clinic total. Absent / null otherwise. */
@@ -67773,6 +67783,8 @@ export interface components {
             ad_payments_recorded?: boolean;
             /** @description Whether the workspace has ever recorded an accepted quote / closed sale. `false` = the accepted-quotes return is a MISSING measurement: «—», never «0×» or «$0». */
             accepted_recorded?: boolean;
+            /** @description `false` = the clinic software reports no attendance: «asistieron» and «no asistieron» are `null` — show «—», never 0. Absent = measured. */
+            attendance_recorded?: boolean;
             /** @description `true` when the measurement start could not be read: every ratio (return, primer pago, MER, accepted plans) is unknown — show «—», never a return over days nobody measured. */
             start_unknown?: boolean;
         };
