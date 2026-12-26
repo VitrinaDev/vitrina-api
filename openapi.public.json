@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.5.1",
+    "version": "26.6.2",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -46841,6 +46841,13 @@
                     "status": {
                       "type": "string"
                     },
+                    "paused_reason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Why it is paused; null when it is not."
+                    },
                     "scheduled_at": {
                       "type": [
                         "string",
@@ -46852,6 +46859,7 @@
                     "id",
                     "name",
                     "status",
+                    "paused_reason",
                     "scheduled_at"
                   ]
                 }
@@ -362023,6 +362031,7 @@
                           "id": "7a7a7a7a-0000-4000-8000-0000000000c1",
                           "name": "Recordatorio de control",
                           "status": "sending",
+                          "paused_reason": null,
                           "scheduled_at": null
                         }
                       ]
@@ -362702,6 +362711,7 @@
                           "id": "7a7a7a7a-0000-4000-8000-0000000000c1",
                           "name": "Recordatorio de control",
                           "status": "sending",
+                          "paused_reason": null,
                           "scheduled_at": null
                         }
                       ]
@@ -364482,7 +364492,7 @@
       "get": {
         "operationId": "campaign_get",
         "summary": "Fetch one campaign with its stats",
-        "description": "The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause. `reply_automations: { count, active_count }` is how many automations its replies start.",
+        "description": "The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `audience_missing`, `template_missing`, `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause. `reply_automations: { count, active_count }` is how many automations its replies start.",
         "security": [
           {
             "BearerAuth": []
@@ -365420,7 +365430,7 @@
             }
           },
           "409": {
-            "description": "Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED.",
+            "description": "Nothing changed. `error.details.reason` says why: `not_sendable` (`/send`), `not_schedulable` (`/schedule`) or `not_paused` (`/resume`) when the state of the campaign does not allow it, `email_sending_blocked` on resume while the email of the workspace is blocked for bounces or complaints, or `preflight_blocked`, where `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -365640,7 +365650,7 @@
             }
           },
           "409": {
-            "description": "Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED.",
+            "description": "Nothing changed. `error.details.reason` says why: `not_sendable` (`/send`), `not_schedulable` (`/schedule`) or `not_paused` (`/resume`) when the state of the campaign does not allow it, `email_sending_blocked` on resume while the email of the workspace is blocked for bounces or complaints, or `preflight_blocked`, where `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -366035,7 +366045,7 @@
       "post": {
         "operationId": "campaign_resume_create",
         "summary": "Resume a paused campaign",
-        "description": "**Where it resumes to depends on whether it had started.** A campaign paused mid-send returns to `sending` and continues from where it got to; one paused before the recipient list was ever materialised returns to `scheduled` with the schedule reset to now. So the same call produces two different statuses, and neither is an error.\n\nAn optional body `{ send_mode }` switches how the rest is sent — e.g. an `asap` campaign the messaging-limit budget paused (`budget_exhausted`) resumed as `paced` continues by itself across the following days. A pilot (`paused_reason: pilot`) resumes into the full send.\n\n**A WhatsApp number whose quality is not GREEN asks for confirmation.** When the stored quality of the campaign's number is YELLOW or RED (or unknown after a `number_quality` pause), a resume without `acknowledge_quality: true` answers 409 with `details: { reason: \"number_quality_not_green\", quality_rating: \"RED\" | \"YELLOW\" | null }` and leaves it paused; with it, the campaign resumes. Nothing resumes a `number_quality` pause automatically.\n\nA campaign with no recipient list yet, whose audience has a rule this version cannot apply, stays paused: 400 with `details: { reason: \"unknown_audience_rules\", rules: string[] }`. One whose audience is over the recipient cap stays paused too: the same 409 `preflight_blocked` as `/send`, with the `recipients` check.\n\nA 409 if the campaign is not paused. An EMAIL campaign is re-checked against the connected-mailbox rule before it resumes (a mailbox may have been connected, or the sending domain removed, while it was paused): a 422 `CAMPAIGN_FROM_CONNECTED_MAILBOX` leaves it paused.",
+        "description": "**Where it resumes to depends on whether it had started.** A campaign paused mid-send returns to `sending` and continues from where it got to; one paused before the recipient list was ever materialised returns to `scheduled` with the schedule reset to now. So the same call produces two different statuses, and neither is an error.\n\nAn optional body `{ send_mode }` switches how the rest is sent — e.g. an `asap` campaign the messaging-limit budget paused (`budget_exhausted`) resumed as `paced` continues by itself across the following days. A pilot (`paused_reason: pilot`) resumes into the full send.\n\n**A WhatsApp number whose quality is not GREEN asks for confirmation.** When the stored quality of the campaign's number is YELLOW or RED (or unknown after a `number_quality` pause), a resume without `acknowledge_quality: true` answers 409 with `details: { reason: \"number_quality_not_green\", quality_rating: \"RED\" | \"YELLOW\" | null }` and leaves it paused; with it, the campaign resumes. Nothing resumes a `number_quality` pause automatically.\n\nA campaign with no recipient list yet, whose audience has a rule this version cannot apply, stays paused: 400 with `details: { reason: \"unknown_audience_rules\", rules: string[] }`. One whose audience is over the recipient cap stays paused too: the same 409 `preflight_blocked` as `/send`, with the `recipients` check.\n\nA 409 `not_paused` if the campaign is not paused, and a 409 `email_sending_blocked` for an EMAIL campaign while the email of the workspace is blocked. An EMAIL campaign is re-checked against the connected-mailbox rule before it resumes (a mailbox may have been connected, or the sending domain removed, while it was paused): a 422 `CAMPAIGN_FROM_CONNECTED_MAILBOX` leaves it paused.",
         "security": [
           {
             "BearerAuth": []
@@ -366185,7 +366195,7 @@
             }
           },
           "409": {
-            "description": "Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED.",
+            "description": "Nothing changed. `error.details.reason` says why: `not_sendable` (`/send`), `not_schedulable` (`/schedule`) or `not_paused` (`/resume`) when the state of the campaign does not allow it, `email_sending_blocked` on resume while the email of the workspace is blocked for bounces or complaints, or `preflight_blocked`, where `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED.",
             "content": {
               "application/json": {
                 "schema": {

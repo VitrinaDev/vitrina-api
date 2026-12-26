@@ -19377,7 +19377,7 @@ export interface paths {
         };
         /**
          * Fetch one campaign with its stats
-         * @description The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause. `reply_automations: { count, active_count }` is how many automations its replies start.
+         * @description The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `audience_missing`, `template_missing`, `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause. `reply_automations: { count, active_count }` is how many automations its replies start.
          */
         get: operations["campaign_get"];
         put?: never;
@@ -19539,7 +19539,7 @@ export interface paths {
          *
          *     A campaign with no recipient list yet, whose audience has a rule this version cannot apply, stays paused: 400 with `details: { reason: "unknown_audience_rules", rules: string[] }`. One whose audience is over the recipient cap stays paused too: the same 409 `preflight_blocked` as `/send`, with the `recipients` check.
          *
-         *     A 409 if the campaign is not paused. An EMAIL campaign is re-checked against the connected-mailbox rule before it resumes (a mailbox may have been connected, or the sending domain removed, while it was paused): a 422 `CAMPAIGN_FROM_CONNECTED_MAILBOX` leaves it paused.
+         *     A 409 `not_paused` if the campaign is not paused, and a 409 `email_sending_blocked` for an EMAIL campaign while the email of the workspace is blocked. An EMAIL campaign is re-checked against the connected-mailbox rule before it resumes (a mailbox may have been connected, or the sending domain removed, while it was paused): a 422 `CAMPAIGN_FROM_CONNECTED_MAILBOX` leaves it paused.
          */
         post: operations["campaign_resume_create"];
         delete?: never;
@@ -57261,6 +57261,8 @@ export interface components {
                     id: string;
                     name: string;
                     status: string;
+                    /** @description Why it is paused; null when it is not. */
+                    paused_reason: string | null;
                     scheduled_at: string | null;
                 }[];
             };
@@ -223875,6 +223877,7 @@ export interface operations {
                      *               "id": "7a7a7a7a-0000-4000-8000-0000000000c1",
                      *               "name": "Recordatorio de control",
                      *               "status": "sending",
+                     *               "paused_reason": null,
                      *               "scheduled_at": null
                      *             }
                      *           ]
@@ -224177,6 +224180,7 @@ export interface operations {
                      *               "id": "7a7a7a7a-0000-4000-8000-0000000000c1",
                      *               "name": "Recordatorio de control",
                      *               "status": "sending",
+                     *               "paused_reason": null,
                      *               "scheduled_at": null
                      *             }
                      *           ]
@@ -226077,7 +226081,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED. */
+            /** @description Nothing changed. `error.details.reason` says why: `not_sendable` (`/send`), `not_schedulable` (`/schedule`) or `not_paused` (`/resume`) when the state of the campaign does not allow it, `email_sending_blocked` on resume while the email of the workspace is blocked for bounces or complaints, or `preflight_blocked`, where `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -226241,7 +226245,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED. */
+            /** @description Nothing changed. `error.details.reason` says why: `not_sendable` (`/send`), `not_schedulable` (`/schedule`) or `not_paused` (`/resume`) when the state of the campaign does not allow it, `email_sending_blocked` on resume while the email of the workspace is blocked for bounces or complaints, or `preflight_blocked`, where `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -226667,7 +226671,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Nothing changed. Either the campaign is in a state that does not allow it, or `error.details.reason` is `preflight_blocked` and `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED. */
+            /** @description Nothing changed. `error.details.reason` says why: `not_sendable` (`/send`), `not_schedulable` (`/schedule`) or `not_paused` (`/resume`) when the state of the campaign does not allow it, `email_sending_blocked` on resume while the email of the workspace is blocked for bounces or complaints, or `preflight_blocked`, where `error.details.checks` lists what blocks it: `recipients` when the audience is over the recipient cap, `number_quality` when the number is RED. */
             409: {
                 headers: {
                     [name: string]: unknown;
