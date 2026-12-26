@@ -11851,7 +11851,7 @@ export interface paths {
         };
         /**
          * Gift cards
-         * @description With balance and state. `contact_id` filters to cards a contact bought or received. Requires `payments:read`.
+         * @description Newest first, with balance, state, design, buyer and last send. Filters: `state`, `q`, `sold_via`, `attention`, `contact_id`. Page with `cursor` = `meta.pagination.nextCursor`; `total` counts every card that matches. An online order that was never paid and was cancelled appears only when searched with `q`. Requires `payments:read`.
          */
         get: operations["gift_cards_list"];
         put?: never;
@@ -11862,6 +11862,26 @@ export interface paths {
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
         post: operations["gift_cards_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gift card figures
+         * @description `outstanding`: the balance customers can still spend (paid, not voided, not expired). `sold` and `redeemed`: in the month; courtesy, migrated and transferred cards are not sales. `counts.used` is the state `empty`. `attention`: cards whose payment was reversed after they were used, and cards bought online that reached nobody. Requires `payments:read`.
+         */
+        get: operations["gift_cards_summary_list"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -11897,7 +11917,7 @@ export interface paths {
         };
         /**
          * One gift card with its history
-         * @description The card, its state and every movement on its balance (issue, redeem, reversal, transfer, void). Requires `payments:read`.
+         * @description The card, its state, its sends, the payments of its sale and every movement on its balance (issue, redeem, reversal, transfer, void). Requires `payments:read`.
          */
         get: operations["gift_card_get"];
         put?: never;
@@ -11905,7 +11925,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change how a gift card looks and reads
+         * @description The design and the dedication, in any state; a field left out is unchanged, null clears it. Any other field (value, code, expiry, how it was sold) is refused with 422. On a clinic, a member without `clinic_patient_contact:read` leaves `recipient_email` and `recipient_phone` as they are by sending them blank, and gets 403 (`details.code: patient_contact_withheld`) for a new value over a stored one; a credential that reads patients as pseudonyms gets that 403 for any change to either, so it leaves them out. Sends nothing. Requires `payments:write`.
+         */
+        patch: operations["gift_card_update"];
         trace?: never;
     };
     "/gift-cards/{id}/transfer": {
@@ -11919,7 +11943,7 @@ export interface paths {
         put?: never;
         /**
          * Move a gift card's balance to a new card («Traspasar saldo»)
-         * @description A new code for the new recipient; the old code ends at $0. Requires `payments:write`.
+         * @description A new code for the new recipient, with the same design, «De» and message; the old code ends at $0. Requires `payments:write`.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -11941,7 +11965,7 @@ export interface paths {
         put?: never;
         /**
          * Void a gift card
-         * @description It stops working. An unpaid sale's cobro is cancelled; a paid one is refunded through the ledger, never here. Requires `payments:write`.
+         * @description It stops working. An unpaid sale's cobro is cancelled and its payment link closed; a paid one is refunded through the ledger, never here. Requires `payments:write`.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -11960,15 +11984,287 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Gift card tax timing and validity
-         * @description When a gift card is taxed (`redemption` or `sale`) and how many months a new card is valid for (null = it never expires). Requires `payments:read`.
+         * Gift card tax timing, validity and terms
+         * @description When a gift card is taxed (`redemption` or `sale`), how many months a new card is valid for (null = it never expires) and the line printed on every card (null = the default sentence). Requires `payments:read`.
          */
         get: operations["redemption_settings_list"];
         /**
-         * Set gift card tax timing and validity
+         * Set gift card tax timing, validity and terms
          * @description Requires `promo_codes:write`. Cards already sold keep the rule they were sold under.
          */
         put: operations["redemption_settings_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-card-designs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gift card designs of the workspace
+         * @description «Marca» first (`id: null`, `builtin: true`): the design every workspace has, drawn from its logo and colour. `is_default` is what a new card gets when none is chosen; it never changes a card already sold. `cards` is how many are drawn with it (for «Marca», the ones that name none). `artwork_available: false` = the image was deleted and its cards are drawn with «Marca». `preview_url` needs the same credentials. Requires `payments:read`.
+         */
+        get: operations["gift_card_designs_list"];
+        put?: never;
+        /**
+         * Add a gift card design
+         * @description `artwork` needs `artwork_media_id`, whose bytes must be a JPG, PNG or WebP of up to 24 megapixels; `brand` may carry a `color`. Requires `promo_codes:write`.
+         */
+        post: operations["gift_card_designs_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-card-designs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a gift card design
+         * @description Its name, its colour (`brand`) or its image (`artwork`); the kind never changes. Cards already sold with it are drawn with the change. Requires `promo_codes:write`.
+         */
+        patch: operations["gift_card_design_update"];
+        trace?: never;
+    };
+    "/gift-card-designs/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a gift card design
+         * @description It can no longer be chosen and stops being the default. Cards already sold with it keep it. Requires `promo_codes:write`.
+         */
+        post: operations["gift_card_design_archive_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-card-designs/{id}/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a gift card design the default
+         * @description What a new card gets when none is chosen; the previous default stops being it. Cards already sold do not change. `brand` as the id goes back to «Marca». Requires `promo_codes:write`.
+         */
+        post: operations["gift_card_design_default_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/{id}/delivery-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How a gift card can be sent to a person now
+         * @description What sending would do at this moment, by e-mail and by WhatsApp, with the exact words and the price when it would be a template. Sends nothing. For a caller who may not read a patient’s contact, both addresses, `click_to_chat_url` and `order_check.contact` are null. It answers what the card and the phone allow, not what the caller may do: sending by WhatsApp also needs `messages:send`, so without it in the session disable «Enviar por WhatsApp» and leave the e-mail and `click_to_chat_url`. `address` and `name` are personal data in a URL: call this when the person leaves the field, not on each keystroke, and keep the URL out of your own telemetry. For an `address` that is typed, it tells whether that phone wrote to the business in the last 24 hours or asked not to be written to. `Cache-Control: no-store`. Requires `payments:read`.
+         */
+        get: operations["gift_card_delivery_options_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a gift card
+         * @description Sends the card by e-mail or WhatsApp to one person and records the attempt. A send the provider did not take is a 201 whose `status` is `failed` or `refused`. A 409 or a 422 sent nothing: `error.message` is a sentence in Spanish and `error.details.reason` says which. `gift_card_unpaid`, `gift_card_expired`, `gift_card_voided`, `gift_card_empty`: the card cannot be used. `whatsapp_unavailable`: read the options again. `delivery_mode_changed`: the `mode` sent no longer holds, or none was sent and it would go as a template; `error.details.options` has the options of now (read them again when a channel in it is null). `delivery_in_progress`: the same card is being sent to that address at this moment. Send an `Idempotency-Key`, one for each send a person confirms, and repeat it on every retry of that request: the first answer comes back, also when it was `failed` or `unconfirmed`, and nothing is sent again. By WhatsApp it also needs `messages:send`: without it, 403 with `error.details.reason` `messages_send_required`; `click_to_chat` and e-mail do not. A caller that reads patients as pseudonyms is refused with 403. Requires `payments:write`.
+         */
+        post: operations["gift_card_deliveries_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/whatsapp-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The WhatsApp template of the gift cards
+         * @description Where it is on each WhatsApp number of the workspace. Without it approved, a gift card goes by WhatsApp only inside the 24 hours. Requires `payments:read`.
+         */
+        get: operations["gift_cards_whatsapp_template_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/whatsapp-template/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Meta to approve the template of the gift cards
+         * @description Takes no body: asks for each `missing` or `rejected` template of every number. Sends nothing to any customer. Answers the same as the read, after asking. Requires `promo_codes:write`.
+         */
+        post: operations["gift_cards_whatsapp_template_request_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-card-storefront": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The online sale of gift cards
+         * @description Whether the public page sells, what it lacks to be turned on, its address and its texts. Its address exists before it is on. Requires `payments:read`.
+         */
+        get: operations["gift_card_storefront_list"];
+        /**
+         * Turn the online sale of gift cards on or off, or change its texts
+         * @description A field left out does not change. Turning it on while something is missing is a 409 (`error.details.reason` is `cannot_enable`, `error.details.missing` lists it) and saves nothing of the body. Turning it off, or sending `enabled: true` when it is already on, is never refused. Requires `promo_codes:write`.
+         */
+        put: operations["gift_card_storefront_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-card-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the public page of gift cards sells
+         * @description Every offer that is not archived, active or not, in the order the page shows them. Requires `payments:read`.
+         */
+        get: operations["gift_card_offers_list"];
+        put?: never;
+        /**
+         * Add a gift card offer
+         * @description `amount` and `service` need `amount_clp`; `open_amount` needs `min_clp` and `max_clp`; `service` needs `target`. A field of another kind is a 422 that names it. It goes after the last one. `error.message` is a sentence in Spanish and `error.details.reason` says which refusal it is. Requires `promo_codes:write`.
+         */
+        post: operations["gift_card_offers_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-card-offers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a gift card offer
+         * @description A field left out does not change, and the kind never does. The offer after the change must follow the rules of its kind. `amount` and `service` need `amount_clp`; `open_amount` needs `min_clp` and `max_clp`; `service` needs `target`. A field of another kind is a 422 that names it. An archived design is refused unless the offer already has it. Cards already sold do not change. `error.message` is a sentence in Spanish and `error.details.reason` says which refusal it is. Requires `promo_codes:write`.
+         */
+        patch: operations["gift_card_offer_update"];
+        trace?: never;
+    };
+    "/gift-card-offers/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a gift card offer
+         * @description It stops being sold and leaves the list. Cards already sold do not change. Archiving it again answers the same. Requires `promo_codes:write`.
+         */
+        post: operations["gift_card_offer_archive_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-card-offers/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Order the gift card offers
+         * @description The offers listed go first, in that order; any other that is not archived keeps its place after them. Requires `promo_codes:write`.
+         */
+        put: operations["gift_card_offers_order_replace"];
         post?: never;
         delete?: never;
         options?: never;
@@ -22215,7 +22511,7 @@ export interface paths {
         put?: never;
         /**
          * Record the reply to a privacy request
-         * @description Records where the reply went, when, and its whole text, which is what art. 11 asks to be able to prove. Vitrina sends nothing here. A refusal adds the 30 business days to complain to the Agency to the text and fixes `complaint_until`. An export, an erasure or a copy is answered by carrying it out, not by writing: `409` `carry_out_instead`; an export that `failed` is the exception and can be answered in writing. Refusing an erasure needs `refusal_ground` (validation error `refusal_ground_required`); only `retention` also deletes the person's form answers, any other ground deletes nothing. `409` `answer_in_progress`: another answer holds the request, nothing was saved. Every call writes a `access_event` row; a call that cannot write its access event fails.
+         * @description Records where the reply went, when, and its whole text, which is what art. 11 asks to be able to prove. Vitrina sends nothing here. A refusal adds the 30 business days to complain to the Agency to the text and fixes `complaint_until`. An export, an erasure or a copy is answered by carrying it out, not by writing: `409` `carry_out_instead`; an export that `failed` is the exception and can be answered in writing. Refusing an erasure needs `refusal_ground` (validation error `refusal_ground_required`); only `retention` also deletes the person's form answers and clears them from their gift cards, and the text says so when there was any; any other ground deletes nothing. `409` `answer_in_progress`: another answer holds the request, nothing was saved. Every call writes a `access_event` row; a call that cannot write its access event fails.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -45382,7 +45678,7 @@ export interface components {
                  * @description The contract: a stable machine code naming the refusal (ADR 0174 §7). Branch on it, never on `message`.
                  * @enum {string}
                  */
-                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "sitio_changed_while_publishing" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "OUTSIDE_HOURS" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "AUDIENCE_READ_TIMEOUT" | "SETTINGS_SAVE_BUSY" | "OPT_OUT_UNREAD" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "PAID_TEMPLATE_CAP_REACHED" | "PAID_TEMPLATE_CAP_UNCHECKED" | "PAID_TEMPLATE_CAP_NOT_SAVED" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "TRIAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "PERIOD_APPROVED" | "SHIFT_EXISTS" | "NO_SHIFT_RULE" | "SHIFT_RULE_OVERLAP" | "RULE_TYPE_LOCKED" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "CLINIC_PAY_HIDDEN" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
+                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "captcha_failed" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "sitio_changed_while_publishing" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "OUTSIDE_HOURS" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "GIFT_CARD_IMAGE_BUSY" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "AUDIENCE_READ_TIMEOUT" | "SETTINGS_SAVE_BUSY" | "OPT_OUT_UNREAD" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "PAID_TEMPLATE_CAP_REACHED" | "PAID_TEMPLATE_CAP_UNCHECKED" | "PAID_TEMPLATE_CAP_NOT_SAVED" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "TRIAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "PERIOD_APPROVED" | "SHIFT_EXISTS" | "NO_SHIFT_RULE" | "SHIFT_RULE_OVERLAP" | "RULE_TYPE_LOCKED" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "CLINIC_PAY_HIDDEN" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
                 /** @description For a human developer; may change without notice. */
                 message: string;
                 details?: unknown;
@@ -45442,7 +45738,7 @@ export interface components {
             /** @enum {string} */
             kind: "page";
             /** @enum {string} */
-            page: "settings.channels" | "settings.channel" | "settings.webhooks" | "finanzas.bancos" | "finanzas.flujo_de_caja" | "finanzas.f29" | "finanzas.contraparte" | "settings.api_keys" | "settings.team" | "settings.billing" | "settings.seguimientos" | "settings.sending_rules" | "settings.templates" | "settings.marketplaces" | "settings.notifications" | "settings.payment_methods" | "settings.bank_accounts" | "settings.clinic_retention" | "settings.clinic_ai" | "settings.document_whatsapp" | "ai_agents" | "ads" | "onboarding" | "vehicles.marketplaces" | "calendar" | "settings.google_calendar";
+            page: "settings.channels" | "settings.channel" | "settings.webhooks" | "finanzas.bancos" | "finanzas.flujo_de_caja" | "finanzas.f29" | "finanzas.contraparte" | "settings.api_keys" | "settings.team" | "settings.billing" | "settings.seguimientos" | "settings.sending_rules" | "settings.templates" | "settings.marketplaces" | "settings.notifications" | "settings.payment_methods" | "settings.gift_cards" | "settings.bank_accounts" | "settings.clinic_retention" | "settings.clinic_ai" | "settings.document_whatsapp" | "ai_agents" | "ads" | "onboarding" | "vehicles.marketplaces" | "calendar" | "settings.google_calendar";
             params?: {
                 [key: string]: string | number | boolean;
             };
@@ -45516,7 +45812,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "page";
                 /** @enum {string} */
-                page: "settings.channels" | "settings.channel" | "settings.webhooks" | "finanzas.bancos" | "finanzas.flujo_de_caja" | "finanzas.f29" | "finanzas.contraparte" | "settings.api_keys" | "settings.team" | "settings.billing" | "settings.seguimientos" | "settings.sending_rules" | "settings.templates" | "settings.marketplaces" | "settings.notifications" | "settings.payment_methods" | "settings.bank_accounts" | "settings.clinic_retention" | "settings.clinic_ai" | "settings.document_whatsapp" | "ai_agents" | "ads" | "onboarding" | "vehicles.marketplaces" | "calendar" | "settings.google_calendar";
+                page: "settings.channels" | "settings.channel" | "settings.webhooks" | "finanzas.bancos" | "finanzas.flujo_de_caja" | "finanzas.f29" | "finanzas.contraparte" | "settings.api_keys" | "settings.team" | "settings.billing" | "settings.seguimientos" | "settings.sending_rules" | "settings.templates" | "settings.marketplaces" | "settings.notifications" | "settings.payment_methods" | "settings.gift_cards" | "settings.bank_accounts" | "settings.clinic_retention" | "settings.clinic_ai" | "settings.document_whatsapp" | "ai_agents" | "ads" | "onboarding" | "vehicles.marketplaces" | "calendar" | "settings.google_calendar";
                 params?: {
                     [key: string]: string | number | boolean;
                 };
@@ -45543,7 +45839,7 @@ export interface components {
                 /** @enum {string} */
                 kind: "page";
                 /** @enum {string} */
-                page: "settings.channels" | "settings.channel" | "settings.webhooks" | "finanzas.bancos" | "finanzas.flujo_de_caja" | "finanzas.f29" | "finanzas.contraparte" | "settings.api_keys" | "settings.team" | "settings.billing" | "settings.seguimientos" | "settings.sending_rules" | "settings.templates" | "settings.marketplaces" | "settings.notifications" | "settings.payment_methods" | "settings.bank_accounts" | "settings.clinic_retention" | "settings.clinic_ai" | "settings.document_whatsapp" | "ai_agents" | "ads" | "onboarding" | "vehicles.marketplaces" | "calendar" | "settings.google_calendar";
+                page: "settings.channels" | "settings.channel" | "settings.webhooks" | "finanzas.bancos" | "finanzas.flujo_de_caja" | "finanzas.f29" | "finanzas.contraparte" | "settings.api_keys" | "settings.team" | "settings.billing" | "settings.seguimientos" | "settings.sending_rules" | "settings.templates" | "settings.marketplaces" | "settings.notifications" | "settings.payment_methods" | "settings.gift_cards" | "settings.bank_accounts" | "settings.clinic_retention" | "settings.clinic_ai" | "settings.document_whatsapp" | "ai_agents" | "ads" | "onboarding" | "vehicles.marketplaces" | "calendar" | "settings.google_calendar";
                 params?: {
                     [key: string]: string | number | boolean;
                 };
@@ -50581,6 +50877,117 @@ export interface components {
             stackable?: boolean;
             active?: boolean;
         };
+        GiftCardView: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            kind: "amount" | "service";
+            initial_clp: number;
+            balance_clp: number;
+            /** @enum {string} */
+            state: "active" | "expired" | "voided" | "unpaid" | "empty";
+            state_message: string | null;
+            target: {
+                kind: string;
+                ref: string;
+                label: string | null;
+            } | null;
+            /** Format: uuid */
+            buyer_contact_id: string | null;
+            buyer: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            /** Format: uuid */
+            recipient_contact_id: string | null;
+            recipient_name: string | null;
+            recipient_email: string | null;
+            recipient_phone: string | null;
+            /** @description «De». */
+            from_name: string | null;
+            message: string | null;
+            design: {
+                /**
+                 * Format: uuid
+                 * @description Null = «Marca», the design every workspace has.
+                 */
+                id: string | null;
+                builtin: boolean;
+                name: string;
+                /** @enum {string} */
+                kind: "brand" | "artwork";
+                preview_url: string;
+            };
+            /** @description The picture of its design; the same for every card of a design. */
+            thumb_url: string;
+            expires_on: string | null;
+            /** Format: uuid */
+            sale_obligation_id: string | null;
+            sale_paid: boolean;
+            /** @enum {string} */
+            sold_via: "staff" | "online";
+            last_delivery: {
+                /** @enum {string} */
+                channel: "email" | "whatsapp";
+                /** @enum {string} */
+                to_kind: "buyer" | "recipient" | "other";
+                /** @enum {string} */
+                status: "sent" | "unconfirmed" | "refused" | "failed" | "opened";
+                at: string;
+            } | null;
+            /**
+             * @description `payment_reversed_after_use`: its payment was undone after it was used. `paid_not_sent`: bought online, usable, and no send reached anybody; never while Vitrina is still e-mailing a card that was just paid. Null = nothing to look at.
+             * @enum {string|null}
+             */
+            attention: "payment_reversed_after_use" | "paid_not_sent" | null;
+            /** @enum {string} */
+            tax_at: "redemption" | "sale";
+            /** @enum {string} */
+            source: "sale" | "courtesy" | "migration" | "transfer";
+            /** Format: uuid */
+            transferred_from_id: string | null;
+            void_reason: string | null;
+            created_at: string;
+        };
+        GiftCardSummary: {
+            outstanding: {
+                clp: number;
+                cards: number;
+            };
+            sold: {
+                clp: number;
+                cards: number;
+                online: number;
+            };
+            redeemed: {
+                clp: number;
+                bills: number;
+            };
+            expiring: {
+                clp: number;
+                cards: number;
+                days: number;
+            };
+            expired_unused_clp: number;
+            counts: {
+                all: number;
+                active: number;
+                used: number;
+                expired: number;
+                unpaid: number;
+                voided: number;
+            };
+            attention: {
+                /** Format: uuid */
+                gift_card_id: string;
+                /** @enum {string} */
+                reason: "payment_reversed_after_use" | "paid_not_sent";
+            }[];
+            /** @description All of them; `attention` carries the first 20. */
+            attention_total: number;
+        };
         SellGiftCardBody: {
             /** Format: uuid */
             buyer_contact_id?: string | null;
@@ -50604,12 +51011,94 @@ export interface components {
             recipient_phone?: string | null;
             message?: string | null;
             /**
-             * @description Omit for the workspace default; null = never expires.
+             * @description Omit for the months of `offer_id`, else the workspace's rule; null = never expires.
              * @example 2026-12-31
              */
             expires_on?: string | null;
+            /** @description «De»: who gives it, as printed on the card. */
+            from_name?: string | null;
+            /**
+             * Format: uuid
+             * @description Absent = the workspace's default design today, kept on the card. Null = «Marca». An archived one is a 422 (`details.reason: design_archived`).
+             */
+            design_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The gift card on sale this one was started from. `amount_clp` is still the price. One that is not a live offer of the workspace is a 422 (`details.reason: unknown_offer`).
+             */
+            offer_id?: string | null;
             /** @description Given away: no cobro to the buyer. Requires `promo_codes:write`. */
             courtesy?: boolean;
+        };
+        GiftCardDetail: components["schemas"]["GiftCardView"] & ({
+            /** @description The card's public page, for a member's own web or phone session. Always null for an API key, a personal token or a connected app, and when no public web address is configured. */
+            public_url: string | null;
+            image_url: string;
+            /** @description Every send, oldest first. */
+            deliveries: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                gift_card_id: string;
+                /** @enum {string} */
+                channel: "email" | "whatsapp";
+                /** @enum {string} */
+                to_kind: "buyer" | "recipient" | "other";
+                to_name: string | null;
+                /** @description E-mail address or E.164 phone. Null once the buyer or the recipient had their data erased, and for a caller who may not read a patient’s contact; left out for one that reads patients as pseudonyms. */
+                to_address: string | null;
+                /**
+                 * @description `person`: somebody pressed send. `api`: an API key or a connected app. `online_payment`: by itself, when an online purchase was paid.
+                 * @enum {string}
+                 */
+                origin: "person" | "online_payment" | "api";
+                /** @enum {string|null} */
+                mode: "free" | "template" | "click_to_chat" | null;
+                /**
+                 * @description `failed` and `refused` were not sent. `unconfirmed`: the provider failed and may have delivered it anyway. `opened`: WhatsApp was opened, and only the person knows if they sent it.
+                 * @enum {string}
+                 */
+                status: "sent" | "unconfirmed" | "refused" | "failed" | "opened";
+                /** @description Null with `sent` and `opened`. `failed`: `provider_refused` (WhatsApp did not take it), `not_delivered` (it took it and did not deliver it), `provider_error` (e-mail only), `not_sent`, `image_busy`, `image_error`. `unconfirmed`: `in_progress`, `provider_error`. `refused`: `approval_required`, `outbound_policy`, `no_chat_link`, `gift_card_expired`, `gift_card_voided`, `gift_card_unpaid`, `gift_card_empty`, or why WhatsApp is not available. More may come: for one you do not know, use `status`. */
+                reason: string | null;
+                message_id: string | null;
+                /** Format: uuid */
+                actor_user_id: string | null;
+                actor_name: string | null;
+                /** Format: date-time */
+                created_at: string;
+            }[];
+            sale_payments: {
+                amount_clp: number;
+                instrument: string;
+                paid_on: string;
+                recorded_at: string;
+            }[];
+            history: {
+                kind: string;
+                amount_clp: number;
+                note: string | null;
+                /** Format: uuid */
+                related_gift_card_id: string | null;
+                bill_label: string | null;
+                actor_name: string | null;
+                created_at: string;
+            }[];
+        } | null);
+        UpdateGiftCardBody: {
+            /**
+             * Format: uuid
+             * @description Null = «Marca». An archived one is a 422 (`details.reason: design_archived`), unless the card already has it.
+             */
+            design_id?: string | null;
+            from_name?: string | null;
+            recipient_name?: string | null;
+            /** Format: email */
+            recipient_email?: string | null;
+            recipient_phone?: string | null;
+            /** Format: uuid */
+            recipient_contact_id?: string | null;
+            message?: string | null;
         };
         TransferGiftCardBody: {
             /** Format: uuid */
@@ -50630,6 +51119,325 @@ export interface components {
              */
             gift_card_tax_at: "redemption" | "sale";
             gift_card_validity_months: number | null;
+            /** @description The line printed on every gift card. Null = the default sentence; absent = unchanged. */
+            gift_card_terms?: string | null;
+        };
+        GiftCardDesign: {
+            /**
+             * Format: uuid
+             * @description Null for «Marca», the design every workspace has.
+             */
+            id: string | null;
+            builtin: boolean;
+            name: string;
+            /** @enum {string} */
+            kind: "brand" | "artwork";
+            /** @description API path of its picture (PNG). Needs the same credentials as this read. */
+            preview_url: string;
+            color: string | null;
+            /** Format: uuid */
+            artwork_media_id: string | null;
+            /** @description False when the image was deleted: its cards are drawn with «Marca». */
+            artwork_available: boolean;
+            is_default: boolean;
+            /** @description Cards drawn with it; for «Marca», the ones that name no design. */
+            cards: number;
+            /** Format: date-time */
+            archived_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        CreateGiftCardDesignBody: {
+            name: string;
+            /**
+             * @description `artwork`: an uploaded image is the whole face. `brand`: the default composition in another colour.
+             * @enum {string}
+             */
+            kind: "brand" | "artwork";
+            /**
+             * @description `brand` only. Null = the workspace brand colour.
+             * @example #a4414f
+             */
+            color?: string | null;
+            /**
+             * Format: uuid
+             * @description A JPG, PNG or WebP image of the workspace's own media (`POST /tenant/media`). Shown untouched on the face, cropped to 1080 × 648.
+             */
+            artwork_media_id?: string | null;
+            is_default?: boolean;
+        };
+        UpdateGiftCardDesignBody: {
+            name?: string;
+            /** @example #a4414f */
+            color?: string | null;
+            /**
+             * Format: uuid
+             * @description A JPG, PNG or WebP image of the workspace's own media (`POST /tenant/media`). Shown untouched on the face, cropped to 1080 × 648.
+             */
+            artwork_media_id?: string;
+        };
+        GiftCardDeliveryOptions: {
+            /** @enum {string} */
+            to: "buyer" | "recipient" | "other";
+            to_name: string | null;
+            email: {
+                available: boolean;
+                address: string | null;
+            };
+            whatsapp: {
+                /**
+                 * @description `free`: the 24 hours are open and the picture goes as a message. `template`: they are not, and the approved template goes instead.
+                 * @enum {string}
+                 */
+                mode: "free" | "template" | "unavailable";
+                /** @description E.164. */
+                address: string | null;
+                /**
+                 * @description Set only with `unavailable`.
+                 * @enum {string|null}
+                 */
+                reason: "template_not_approved" | "no_whatsapp" | "no_phone" | "opted_out" | "no_name" | null;
+                /**
+                 * @description Set only with `template` or `template_not_approved`.
+                 * @enum {string|null}
+                 */
+                template_state: "missing" | "pending" | "approved" | "rejected" | "blocked" | null;
+                /** @description `template` only: the exact words that will go out. */
+                text: string | null;
+                /** @description What one send costs, as a sentence. Always set with `template`, null otherwise. */
+                price_label: string | null;
+                /** @description `wa.me` with the message written, to send it by hand. Null without a phone. */
+                click_to_chat_url: string | null;
+            };
+            /** @description Set only for a card bought online and paid by other means than the link of its order (at the desk, by transfer): whoever ordered it may not be whoever paid. Say so, and which addresses were typed in the order. Null for any other card. */
+            order_check: {
+                /** @description `email.address` was typed in the online order. */
+                email_from_order: boolean;
+                /** @description `whatsapp.address` was typed in the online order. */
+                phone_from_order: boolean;
+                /** @description The contact the sale is on, with their own data: offer it, and send it as `address`. Null when nobody is known, or for a caller who may not read a patient’s contact. */
+                contact: {
+                    name: string | null;
+                    /** @description Null when the only one known was typed in the online order. */
+                    email: string | null;
+                    /** @description E.164. */
+                    phone: string | null;
+                } | null;
+            } | null;
+        };
+        GiftCardDeliveryResult: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            gift_card_id: string;
+            /** @enum {string} */
+            channel: "email" | "whatsapp";
+            /** @enum {string} */
+            to_kind: "buyer" | "recipient" | "other";
+            to_name: string | null;
+            /** @description E-mail address or E.164 phone. Null once the buyer or the recipient had their data erased, and for a caller who may not read a patient’s contact; left out for one that reads patients as pseudonyms. */
+            to_address: string | null;
+            /**
+             * @description `person`: somebody pressed send. `api`: an API key or a connected app. `online_payment`: by itself, when an online purchase was paid.
+             * @enum {string}
+             */
+            origin: "person" | "online_payment" | "api";
+            /** @enum {string|null} */
+            mode: "free" | "template" | "click_to_chat" | null;
+            /**
+             * @description `failed` and `refused` were not sent. `unconfirmed`: the provider failed and may have delivered it anyway. `opened`: WhatsApp was opened, and only the person knows if they sent it.
+             * @enum {string}
+             */
+            status: "sent" | "unconfirmed" | "refused" | "failed" | "opened";
+            /** @description Null with `sent` and `opened`. `failed`: `provider_refused` (WhatsApp did not take it), `not_delivered` (it took it and did not deliver it), `provider_error` (e-mail only), `not_sent`, `image_busy`, `image_error`. `unconfirmed`: `in_progress`, `provider_error`. `refused`: `approval_required`, `outbound_policy`, `no_chat_link`, `gift_card_expired`, `gift_card_voided`, `gift_card_unpaid`, `gift_card_empty`, or why WhatsApp is not available. More may come: for one you do not know, use `status`. */
+            reason: string | null;
+            message_id: string | null;
+            /** Format: uuid */
+            actor_user_id: string | null;
+            actor_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description Always set with `click_to_chat`, and only then. */
+            click_to_chat_url: string | null;
+        };
+        SendGiftCardBody: {
+            /**
+             * @description `buyer` and `recipient` are the ones on the card; `other` needs `address`.
+             * @enum {string}
+             */
+            to: "buyer" | "recipient" | "other";
+            /** @enum {string} */
+            channel: "email" | "whatsapp";
+            /** @description Another e-mail or phone than the one on the card. Its shape says which of the two it is. */
+            address?: string;
+            /** @description Who it greets, with any `to`: asked for when the card has no name (`no_name`). */
+            name?: string;
+            /**
+             * @description WhatsApp only. The mode the person was shown: when it no longer holds, nothing is sent and the answer is a 409 with the new options. Without it only a `free` message is sent: a template is paid, so it needs `template` here. `click_to_chat` records that WhatsApp was opened to send it by hand.
+             * @enum {string}
+             */
+            mode?: "free" | "template" | "click_to_chat";
+        };
+        GiftCardTemplateStatus: {
+            /**
+             * @description Two templates carry a card: this is the least advanced one of every number, in the order `blocked`, `rejected`, `missing`, `pending`, `approved`. Of the copy in the register of now: after a change of register it can be `missing` or `pending` while cards still go out with the approved copy of before; `whatsapp.mode` of `GET /gift-cards/{id}/delivery-options` says whether a card can be sent.
+             * @enum {string}
+             */
+            state: "no_whatsapp" | "missing" | "pending" | "approved" | "rejected" | "blocked";
+            /** @description One per WhatsApp number of the workspace. */
+            numbers: {
+                /** Format: uuid */
+                messaging_account_id: string;
+                label: string;
+                /** @enum {string} */
+                state: "missing" | "pending" | "approved" | "rejected" | "blocked";
+                /** @description Both templates' names on that number. */
+                names: string[];
+            }[];
+            /**
+             * @description How it speaks to the customer. Null = not known yet.
+             * @enum {string|null}
+             */
+            register: "tu" | "usted" | "vos" | null;
+            /** @description What Meta is asked to approve, raw, with its `{{variables}}`: `gift` when somebody gives the card, `own` when nobody does. */
+            texts: {
+                /** @enum {string} */
+                entry: "gift" | "own";
+                text: string;
+            }[] | null;
+            /**
+             * @description The one Meta holds, which sets the price; the dearer of the two.
+             * @enum {string|null}
+             */
+            category: "MARKETING" | "UTILITY" | "AUTHENTICATION" | null;
+            price_label: string | null;
+            /** @description Whether a template of any number is `missing` or `rejected` and can be asked for now. `false` while `state` is `missing`: the workspace has no gift card and its online shop is off, so there is nothing to ask for yet; Meta is asked by itself with the first card. */
+            can_request: boolean;
+        };
+        GiftCardStorefront: {
+            enabled: boolean;
+            /** @description `payment_provider`: none is connected that can make a payment link. `offer`: none is active. A shop that is on and loses one stays `enabled`, with `ok: false`, and sells nothing until it is whole again. */
+            can_enable: {
+                ok: boolean;
+                missing: ("payment_provider" | "offer")[];
+            };
+            /**
+             * Format: uri
+             * @description Null when no public web address is configured.
+             */
+            public_url: string | null;
+            /**
+             * Format: uri
+             * @description The page as it would look on, whether or not it is. Signed, lasts 30 minutes, sells nothing: read it again to show it again.
+             */
+            preview_url: string | null;
+            /** @description The HTML that puts the page inside the business's site. */
+            embed_snippet: string | null;
+            title: string | null;
+            intro: string | null;
+            /** @description Whether each online sale is e-mailed to the team. */
+            notify_email: boolean;
+        };
+        UpdateGiftCardStorefrontBody: {
+            enabled?: boolean;
+            title?: string | null;
+            intro?: string | null;
+            notify_email?: boolean;
+        };
+        GiftCardOffer: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string | null;
+            /** @enum {string} */
+            kind: "amount" | "service" | "open_amount";
+            /** @description The price. Null when the buyer chooses it (`open_amount`). */
+            amount_clp: number | null;
+            min_clp: number | null;
+            max_clp: number | null;
+            /** @description `service` only: what the card is valid for. */
+            target: {
+                /** @enum {string} */
+                kind: "clinic_service" | "clinic_pack" | "product";
+                ref: string;
+                label: string | null;
+            } | null;
+            /**
+             * Format: uuid
+             * @description null = none chosen: each card sold takes the workspace default of that moment
+             */
+            design_id: string | null;
+            /** @description What a card sold now is drawn with: its own design while it is not archived, else the workspace default. */
+            design: {
+                /** Format: uuid */
+                id: string | null;
+                builtin: boolean;
+                name: string;
+                /** @enum {string} */
+                kind: "brand" | "artwork";
+                preview_url: string;
+            };
+            /** @description Null = the workspace rule. */
+            validity_months: number | null;
+            active: boolean;
+            position: number;
+            /** Format: date-time */
+            archived_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreateGiftCardOfferBody: {
+            /** @enum {string} */
+            kind: "amount" | "service" | "open_amount";
+            title: string;
+            description?: string | null;
+            amount_clp?: number;
+            min_clp?: number;
+            max_clp?: number;
+            target?: {
+                /** @enum {string} */
+                kind: "clinic_service" | "clinic_pack" | "product";
+                ref: string;
+                /** @description What the public page says the card is valid for. */
+                label: string;
+            };
+            /**
+             * Format: uuid
+             * @description null = none chosen: each card sold takes the workspace default of that moment
+             */
+            design_id?: string | null;
+            /** @description Null = the workspace rule. */
+            validity_months?: number | null;
+            active?: boolean;
+        };
+        UpdateGiftCardOfferBody: {
+            title?: string;
+            description?: string | null;
+            amount_clp?: number;
+            min_clp?: number;
+            max_clp?: number;
+            target?: {
+                /** @enum {string} */
+                kind: "clinic_service" | "clinic_pack" | "product";
+                ref: string;
+                /** @description What the public page says the card is valid for. */
+                label: string;
+            };
+            /**
+             * Format: uuid
+             * @description null = none chosen: each card sold takes the workspace default of that moment
+             */
+            design_id?: string | null;
+            /** @description Null = the workspace rule. */
+            validity_months?: number | null;
+            active?: boolean;
+        };
+        OrderGiftCardOffersBody: {
+            ids: string[];
         };
         BankFeedSources: {
             email: {
@@ -167338,7 +168146,13 @@ export interface operations {
     gift_cards_list: {
         parameters: {
             query?: {
+                state?: "active" | "expired" | "voided" | "unpaid" | "empty";
+                q?: string;
+                sold_via?: "staff" | "online";
+                attention?: "payment_reversed_after_use" | "paid_not_sent" | "any";
                 contact_id?: string;
+                cursor?: string;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -167367,15 +168181,54 @@ export interface operations {
                      *           "expires_on": "2027-11-09",
                      *           "sale_paid": true,
                      *           "tax_at": "redemption",
-                     *           "source": "sale"
+                     *           "source": "sale",
+                     *           "buyer_contact_id": "01930000-0000-7000-8000-0000000000c1",
+                     *           "buyer": {
+                     *             "id": "01930000-0000-7000-8000-0000000000c1",
+                     *             "name": "Nombre Apellido"
+                     *           },
+                     *           "from_name": "Nombre",
+                     *           "design": {
+                     *             "id": null,
+                     *             "builtin": true,
+                     *             "name": "Marca",
+                     *             "kind": "brand",
+                     *             "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *           },
+                     *           "thumb_url": "/api/v1/gift-card-designs/brand/preview",
+                     *           "sold_via": "staff",
+                     *           "last_delivery": null,
+                     *           "attention": null,
+                     *           "recipient_contact_id": null,
+                     *           "recipient_name": "Nombre Apellido",
+                     *           "recipient_email": null,
+                     *           "recipient_phone": null,
+                     *           "message": "¡Feliz cumpleaños!",
+                     *           "sale_obligation_id": "01930000-0000-7000-8000-0000000000b1",
+                     *           "transferred_from_id": null,
+                     *           "void_reason": null,
+                     *           "created_at": "2026-11-09T14:00:00.000Z"
                      *         }
-                     *       ]
+                     *       ],
+                     *       "meta": {
+                     *         "total": 1,
+                     *         "pagination": {
+                     *           "nextCursor": null,
+                     *           "limit": 200,
+                     *           "total": 1
+                     *         }
+                     *       }
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
+                        data: components["schemas"]["GiftCardView"][];
                         meta?: {
-                            [key: string]: unknown;
+                            total: number;
+                            pagination: {
+                                nextCursor: string | null;
+                                limit: number;
+                                total: number;
+                            };
                         };
                     };
                 };
@@ -167467,14 +168320,30 @@ export interface operations {
                      *           "kind": "amount",
                      *           "initial_clp": 50000,
                      *           "balance_clp": 30000,
-                     *           "state": "active",
-                     *           "state_message": null,
+                     *           "state": "unpaid",
+                     *           "state_message": "Esta gift card todavía no está pagada.",
                      *           "target": null,
                      *           "expires_on": "2027-11-09",
                      *           "sale_paid": false,
                      *           "tax_at": "redemption",
                      *           "source": "sale",
                      *           "buyer_contact_id": "01930000-0000-7000-8000-0000000000c1",
+                     *           "buyer": {
+                     *             "id": "01930000-0000-7000-8000-0000000000c1",
+                     *             "name": "Nombre Apellido"
+                     *           },
+                     *           "from_name": "Nombre",
+                     *           "design": {
+                     *             "id": null,
+                     *             "builtin": true,
+                     *             "name": "Marca",
+                     *             "kind": "brand",
+                     *             "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *           },
+                     *           "thumb_url": "/api/v1/gift-card-designs/brand/preview",
+                     *           "sold_via": "staff",
+                     *           "last_delivery": null,
+                     *           "attention": null,
                      *           "recipient_contact_id": null,
                      *           "recipient_name": "Nombre Apellido",
                      *           "recipient_email": null,
@@ -167490,7 +168359,11 @@ export interface operations {
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
+                        data: {
+                            gift_card: components["schemas"]["GiftCardView"];
+                            /** Format: uuid */
+                            sale_obligation_id: string | null;
+                        };
                     };
                 };
             };
@@ -167550,6 +168423,118 @@ export interface operations {
             };
         };
     };
+    gift_cards_summary_list: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "outstanding": {
+                     *           "clp": 480000,
+                     *           "cards": 9
+                     *         },
+                     *         "sold": {
+                     *           "clp": 350000,
+                     *           "cards": 6,
+                     *           "online": 2
+                     *         },
+                     *         "redeemed": {
+                     *           "clp": 120000,
+                     *           "bills": 4
+                     *         },
+                     *         "expiring": {
+                     *           "clp": 30000,
+                     *           "cards": 1,
+                     *           "days": 30
+                     *         },
+                     *         "expired_unused_clp": 25000,
+                     *         "counts": {
+                     *           "all": 21,
+                     *           "active": 9,
+                     *           "used": 7,
+                     *           "expired": 1,
+                     *           "unpaid": 2,
+                     *           "voided": 2
+                     *         },
+                     *         "attention": [
+                     *           {
+                     *             "gift_card_id": "01930000-0000-7000-8000-000000000001",
+                     *             "reason": "paid_not_sent"
+                     *           }
+                     *         ],
+                     *         "attention_total": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardSummary"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     gift_cards_lookup_list: {
         parameters: {
             query: {
@@ -167582,12 +168567,68 @@ export interface operations {
                      *         "sale_paid": true,
                      *         "tax_at": "redemption",
                      *         "source": "sale",
-                     *         "history": []
+                     *         "buyer_contact_id": "01930000-0000-7000-8000-0000000000c1",
+                     *         "buyer": {
+                     *           "id": "01930000-0000-7000-8000-0000000000c1",
+                     *           "name": "Nombre Apellido"
+                     *         },
+                     *         "from_name": "Nombre",
+                     *         "design": {
+                     *           "id": null,
+                     *           "builtin": true,
+                     *           "name": "Marca",
+                     *           "kind": "brand",
+                     *           "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *         },
+                     *         "thumb_url": "/api/v1/gift-card-designs/brand/preview",
+                     *         "sold_via": "staff",
+                     *         "last_delivery": null,
+                     *         "attention": null,
+                     *         "recipient_contact_id": null,
+                     *         "recipient_name": "Nombre Apellido",
+                     *         "recipient_email": null,
+                     *         "recipient_phone": null,
+                     *         "message": "¡Feliz cumpleaños!",
+                     *         "sale_obligation_id": "01930000-0000-7000-8000-0000000000b1",
+                     *         "transferred_from_id": null,
+                     *         "void_reason": null,
+                     *         "created_at": "2026-11-09T14:00:00.000Z",
+                     *         "public_url": "https://app.example.com/regalo/<token>",
+                     *         "image_url": "/api/v1/gift-cards/01930000-0000-7000-8000-000000000001/artifact?format=png",
+                     *         "deliveries": [],
+                     *         "sale_payments": [
+                     *           {
+                     *             "amount_clp": 50000,
+                     *             "instrument": "transferencia",
+                     *             "paid_on": "2026-11-09",
+                     *             "recorded_at": "2026-11-09T14:02:00.000Z"
+                     *           }
+                     *         ],
+                     *         "history": [
+                     *           {
+                     *             "kind": "issue",
+                     *             "amount_clp": 50000,
+                     *             "note": null,
+                     *             "related_gift_card_id": null,
+                     *             "bill_label": null,
+                     *             "actor_name": "Nombre del equipo",
+                     *             "created_at": "2026-11-09T14:00:00.000Z"
+                     *           },
+                     *           {
+                     *             "kind": "redeem",
+                     *             "amount_clp": -20000,
+                     *             "note": null,
+                     *             "related_gift_card_id": null,
+                     *             "bill_label": "Sesión kinesiología",
+                     *             "actor_name": "Nombre del equipo",
+                     *             "created_at": "2026-11-10T11:30:00.000Z"
+                     *           }
+                     *         ]
                      *       }
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
+                        data: components["schemas"]["GiftCardDetail"];
                         meta?: {
                             [key: string]: unknown;
                         };
@@ -167674,6 +168715,22 @@ export interface operations {
                      *         "tax_at": "redemption",
                      *         "source": "sale",
                      *         "buyer_contact_id": "01930000-0000-7000-8000-0000000000c1",
+                     *         "buyer": {
+                     *           "id": "01930000-0000-7000-8000-0000000000c1",
+                     *           "name": "Nombre Apellido"
+                     *         },
+                     *         "from_name": "Nombre",
+                     *         "design": {
+                     *           "id": null,
+                     *           "builtin": true,
+                     *           "name": "Marca",
+                     *           "kind": "brand",
+                     *           "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *         },
+                     *         "thumb_url": "/api/v1/gift-card-designs/brand/preview",
+                     *         "sold_via": "staff",
+                     *         "last_delivery": null,
+                     *         "attention": null,
                      *         "recipient_contact_id": null,
                      *         "recipient_name": "Nombre Apellido",
                      *         "recipient_email": null,
@@ -167683,12 +168740,25 @@ export interface operations {
                      *         "transferred_from_id": null,
                      *         "void_reason": null,
                      *         "created_at": "2026-11-09T14:00:00.000Z",
+                     *         "public_url": "https://app.example.com/regalo/<token>",
+                     *         "image_url": "/api/v1/gift-cards/01930000-0000-7000-8000-000000000001/artifact?format=png",
+                     *         "deliveries": [],
+                     *         "sale_payments": [
+                     *           {
+                     *             "amount_clp": 50000,
+                     *             "instrument": "transferencia",
+                     *             "paid_on": "2026-11-09",
+                     *             "recorded_at": "2026-11-09T14:02:00.000Z"
+                     *           }
+                     *         ],
                      *         "history": [
                      *           {
                      *             "kind": "issue",
                      *             "amount_clp": 50000,
                      *             "note": null,
                      *             "related_gift_card_id": null,
+                     *             "bill_label": null,
+                     *             "actor_name": "Nombre del equipo",
                      *             "created_at": "2026-11-09T14:00:00.000Z"
                      *           },
                      *           {
@@ -167696,6 +168766,8 @@ export interface operations {
                      *             "amount_clp": -20000,
                      *             "note": null,
                      *             "related_gift_card_id": null,
+                     *             "bill_label": "Sesión kinesiología",
+                     *             "actor_name": "Nombre del equipo",
                      *             "created_at": "2026-11-10T11:30:00.000Z"
                      *           }
                      *         ]
@@ -167703,7 +168775,61 @@ export interface operations {
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
+                        data: components["schemas"]["GiftCardDetail"] & (components["schemas"]["GiftCardView"] & {
+                            /** @description The card's public page, for a member's own web or phone session. Always null for an API key, a personal token or a connected app, and when no public web address is configured. */
+                            public_url: string | null;
+                            image_url: string;
+                            /** @description Every send, oldest first. */
+                            deliveries: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                gift_card_id: string;
+                                /** @enum {string} */
+                                channel: "email" | "whatsapp";
+                                /** @enum {string} */
+                                to_kind: "buyer" | "recipient" | "other";
+                                to_name: string | null;
+                                /** @description E-mail address or E.164 phone. Null once the buyer or the recipient had their data erased, and for a caller who may not read a patient’s contact; left out for one that reads patients as pseudonyms. */
+                                to_address: string | null;
+                                /**
+                                 * @description `person`: somebody pressed send. `api`: an API key or a connected app. `online_payment`: by itself, when an online purchase was paid.
+                                 * @enum {string}
+                                 */
+                                origin: "person" | "online_payment" | "api";
+                                /** @enum {string|null} */
+                                mode: "free" | "template" | "click_to_chat" | null;
+                                /**
+                                 * @description `failed` and `refused` were not sent. `unconfirmed`: the provider failed and may have delivered it anyway. `opened`: WhatsApp was opened, and only the person knows if they sent it.
+                                 * @enum {string}
+                                 */
+                                status: "sent" | "unconfirmed" | "refused" | "failed" | "opened";
+                                /** @description Null with `sent` and `opened`. `failed`: `provider_refused` (WhatsApp did not take it), `not_delivered` (it took it and did not deliver it), `provider_error` (e-mail only), `not_sent`, `image_busy`, `image_error`. `unconfirmed`: `in_progress`, `provider_error`. `refused`: `approval_required`, `outbound_policy`, `no_chat_link`, `gift_card_expired`, `gift_card_voided`, `gift_card_unpaid`, `gift_card_empty`, or why WhatsApp is not available. More may come: for one you do not know, use `status`. */
+                                reason: string | null;
+                                message_id: string | null;
+                                /** Format: uuid */
+                                actor_user_id: string | null;
+                                actor_name: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                            }[];
+                            sale_payments: {
+                                amount_clp: number;
+                                instrument: string;
+                                paid_on: string;
+                                recorded_at: string;
+                            }[];
+                            history: {
+                                kind: string;
+                                amount_clp: number;
+                                note: string | null;
+                                /** Format: uuid */
+                                related_gift_card_id: string | null;
+                                bill_label: string | null;
+                                actor_name: string | null;
+                                created_at: string;
+                            }[];
+                        });
                         meta?: {
                             [key: string]: unknown;
                         };
@@ -167739,6 +168865,227 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "design_id": null,
+                 *       "from_name": "Nombre",
+                 *       "message": "¡Feliz cumpleaños!"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateGiftCardBody"];
+            };
+        };
+        responses: {
+            /** @description The card */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01930000-0000-7000-8000-000000000001",
+                     *         "code": "GC-7KQ2-M9XA",
+                     *         "kind": "amount",
+                     *         "initial_clp": 50000,
+                     *         "balance_clp": 30000,
+                     *         "state": "active",
+                     *         "state_message": null,
+                     *         "target": null,
+                     *         "expires_on": "2027-11-09",
+                     *         "sale_paid": true,
+                     *         "tax_at": "redemption",
+                     *         "source": "sale",
+                     *         "buyer_contact_id": "01930000-0000-7000-8000-0000000000c1",
+                     *         "buyer": {
+                     *           "id": "01930000-0000-7000-8000-0000000000c1",
+                     *           "name": "Nombre Apellido"
+                     *         },
+                     *         "from_name": "Nombre",
+                     *         "design": {
+                     *           "id": null,
+                     *           "builtin": true,
+                     *           "name": "Marca",
+                     *           "kind": "brand",
+                     *           "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *         },
+                     *         "thumb_url": "/api/v1/gift-card-designs/brand/preview",
+                     *         "sold_via": "staff",
+                     *         "last_delivery": null,
+                     *         "attention": null,
+                     *         "recipient_contact_id": null,
+                     *         "recipient_name": "Nombre Apellido",
+                     *         "recipient_email": null,
+                     *         "recipient_phone": null,
+                     *         "message": "¡Feliz cumpleaños!",
+                     *         "sale_obligation_id": "01930000-0000-7000-8000-0000000000b1",
+                     *         "transferred_from_id": null,
+                     *         "void_reason": null,
+                     *         "created_at": "2026-11-09T14:00:00.000Z",
+                     *         "public_url": "https://app.example.com/regalo/<token>",
+                     *         "image_url": "/api/v1/gift-cards/01930000-0000-7000-8000-000000000001/artifact?format=png",
+                     *         "deliveries": [],
+                     *         "sale_payments": [
+                     *           {
+                     *             "amount_clp": 50000,
+                     *             "instrument": "transferencia",
+                     *             "paid_on": "2026-11-09",
+                     *             "recorded_at": "2026-11-09T14:02:00.000Z"
+                     *           }
+                     *         ],
+                     *         "history": [
+                     *           {
+                     *             "kind": "issue",
+                     *             "amount_clp": 50000,
+                     *             "note": null,
+                     *             "related_gift_card_id": null,
+                     *             "bill_label": null,
+                     *             "actor_name": "Nombre del equipo",
+                     *             "created_at": "2026-11-09T14:00:00.000Z"
+                     *           },
+                     *           {
+                     *             "kind": "redeem",
+                     *             "amount_clp": -20000,
+                     *             "note": null,
+                     *             "related_gift_card_id": null,
+                     *             "bill_label": "Sesión kinesiología",
+                     *             "actor_name": "Nombre del equipo",
+                     *             "created_at": "2026-11-10T11:30:00.000Z"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardDetail"] & (components["schemas"]["GiftCardView"] & {
+                            /** @description The card's public page, for a member's own web or phone session. Always null for an API key, a personal token or a connected app, and when no public web address is configured. */
+                            public_url: string | null;
+                            image_url: string;
+                            /** @description Every send, oldest first. */
+                            deliveries: {
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                gift_card_id: string;
+                                /** @enum {string} */
+                                channel: "email" | "whatsapp";
+                                /** @enum {string} */
+                                to_kind: "buyer" | "recipient" | "other";
+                                to_name: string | null;
+                                /** @description E-mail address or E.164 phone. Null once the buyer or the recipient had their data erased, and for a caller who may not read a patient’s contact; left out for one that reads patients as pseudonyms. */
+                                to_address: string | null;
+                                /**
+                                 * @description `person`: somebody pressed send. `api`: an API key or a connected app. `online_payment`: by itself, when an online purchase was paid.
+                                 * @enum {string}
+                                 */
+                                origin: "person" | "online_payment" | "api";
+                                /** @enum {string|null} */
+                                mode: "free" | "template" | "click_to_chat" | null;
+                                /**
+                                 * @description `failed` and `refused` were not sent. `unconfirmed`: the provider failed and may have delivered it anyway. `opened`: WhatsApp was opened, and only the person knows if they sent it.
+                                 * @enum {string}
+                                 */
+                                status: "sent" | "unconfirmed" | "refused" | "failed" | "opened";
+                                /** @description Null with `sent` and `opened`. `failed`: `provider_refused` (WhatsApp did not take it), `not_delivered` (it took it and did not deliver it), `provider_error` (e-mail only), `not_sent`, `image_busy`, `image_error`. `unconfirmed`: `in_progress`, `provider_error`. `refused`: `approval_required`, `outbound_policy`, `no_chat_link`, `gift_card_expired`, `gift_card_voided`, `gift_card_unpaid`, `gift_card_empty`, or why WhatsApp is not available. More may come: for one you do not know, use `status`. */
+                                reason: string | null;
+                                message_id: string | null;
+                                /** Format: uuid */
+                                actor_user_id: string | null;
+                                actor_name: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                            }[];
+                            sale_payments: {
+                                amount_clp: number;
+                                instrument: string;
+                                paid_on: string;
+                                recorded_at: string;
+                            }[];
+                            history: {
+                                kind: string;
+                                amount_clp: number;
+                                note: string | null;
+                                /** Format: uuid */
+                                related_gift_card_id: string | null;
+                                bill_label: string | null;
+                                actor_name: string | null;
+                                created_at: string;
+                            }[];
+                        });
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -167804,29 +169151,36 @@ export interface operations {
                      *         "tax_at": "redemption",
                      *         "source": "transfer",
                      *         "buyer_contact_id": "01930000-0000-7000-8000-0000000000c1",
+                     *         "buyer": {
+                     *           "id": "01930000-0000-7000-8000-0000000000c1",
+                     *           "name": "Nombre Apellido"
+                     *         },
+                     *         "from_name": "Nombre",
+                     *         "design": {
+                     *           "id": null,
+                     *           "builtin": true,
+                     *           "name": "Marca",
+                     *           "kind": "brand",
+                     *           "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *         },
+                     *         "thumb_url": "/api/v1/gift-card-designs/brand/preview",
+                     *         "sold_via": "staff",
+                     *         "last_delivery": null,
+                     *         "attention": null,
                      *         "recipient_contact_id": null,
                      *         "recipient_name": "Otra Persona",
                      *         "recipient_email": "persona@example.com",
                      *         "recipient_phone": null,
-                     *         "message": null,
+                     *         "message": "¡Feliz cumpleaños!",
                      *         "sale_obligation_id": "01930000-0000-7000-8000-0000000000b1",
                      *         "transferred_from_id": "01930000-0000-7000-8000-000000000001",
                      *         "void_reason": null,
-                     *         "created_at": "2026-11-09T14:00:00.000Z",
-                     *         "history": [
-                     *           {
-                     *             "kind": "issue",
-                     *             "amount_clp": 30000,
-                     *             "note": "Se la regaló a su hermana",
-                     *             "related_gift_card_id": "01930000-0000-7000-8000-000000000001",
-                     *             "created_at": "2026-11-11T10:00:00.000Z"
-                     *           }
-                     *         ]
+                     *         "created_at": "2026-11-09T14:00:00.000Z"
                      *       }
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
+                        data: components["schemas"]["GiftCardView"];
                     };
                 };
             };
@@ -167931,6 +169285,22 @@ export interface operations {
                      *         "tax_at": "redemption",
                      *         "source": "sale",
                      *         "buyer_contact_id": "01930000-0000-7000-8000-0000000000c1",
+                     *         "buyer": {
+                     *           "id": "01930000-0000-7000-8000-0000000000c1",
+                     *           "name": "Nombre Apellido"
+                     *         },
+                     *         "from_name": "Nombre",
+                     *         "design": {
+                     *           "id": null,
+                     *           "builtin": true,
+                     *           "name": "Marca",
+                     *           "kind": "brand",
+                     *           "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *         },
+                     *         "thumb_url": "/api/v1/gift-card-designs/brand/preview",
+                     *         "sold_via": "staff",
+                     *         "last_delivery": null,
+                     *         "attention": null,
                      *         "recipient_contact_id": null,
                      *         "recipient_name": "Nombre Apellido",
                      *         "recipient_email": null,
@@ -167939,28 +169309,12 @@ export interface operations {
                      *         "sale_obligation_id": "01930000-0000-7000-8000-0000000000b1",
                      *         "transferred_from_id": null,
                      *         "void_reason": "Vendida por error",
-                     *         "created_at": "2026-11-09T14:00:00.000Z",
-                     *         "history": [
-                     *           {
-                     *             "kind": "issue",
-                     *             "amount_clp": 50000,
-                     *             "note": null,
-                     *             "related_gift_card_id": null,
-                     *             "created_at": "2026-11-09T14:00:00.000Z"
-                     *           },
-                     *           {
-                     *             "kind": "redeem",
-                     *             "amount_clp": -20000,
-                     *             "note": null,
-                     *             "related_gift_card_id": null,
-                     *             "created_at": "2026-11-10T11:30:00.000Z"
-                     *           }
-                     *         ]
+                     *         "created_at": "2026-11-09T14:00:00.000Z"
                      *       }
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
+                        data: components["schemas"]["GiftCardView"];
                         meta?: {
                             [key: string]: unknown;
                         };
@@ -168042,7 +169396,8 @@ export interface operations {
                      * @example {
                      *       "data": {
                      *         "gift_card_tax_at": "redemption",
-                     *         "gift_card_validity_months": 12
+                     *         "gift_card_validity_months": 12,
+                     *         "gift_card_terms": null
                      *       }
                      *     }
                      */
@@ -168113,7 +169468,8 @@ export interface operations {
                 /**
                  * @example {
                  *       "gift_card_tax_at": "redemption",
-                 *       "gift_card_validity_months": 12
+                 *       "gift_card_validity_months": 12,
+                 *       "gift_card_terms": null
                  *     }
                  */
                 "application/json": components["schemas"]["RedemptionSettingsBody"];
@@ -168130,7 +169486,8 @@ export interface operations {
                      * @example {
                      *       "data": {
                      *         "gift_card_tax_at": "redemption",
-                     *         "gift_card_validity_months": 12
+                     *         "gift_card_validity_months": 12,
+                     *         "gift_card_terms": null
                      *       }
                      *     }
                      */
@@ -168180,6 +169537,1784 @@ export interface operations {
             };
             /** @description Conflict (incl. Idempotency-Key reuse with different body) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_designs_list: {
+        parameters: {
+            query?: {
+                include_archived?: "true" | "false";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Designs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": null,
+                     *           "builtin": true,
+                     *           "name": "Marca",
+                     *           "kind": "brand",
+                     *           "preview_url": "/api/v1/gift-card-designs/brand/preview",
+                     *           "color": null,
+                     *           "artwork_media_id": null,
+                     *           "artwork_available": true,
+                     *           "is_default": false,
+                     *           "cards": 30,
+                     *           "archived_at": null,
+                     *           "created_at": null,
+                     *           "updated_at": null
+                     *         },
+                     *         {
+                     *           "id": "01930000-0000-7000-8000-0000000000d1",
+                     *           "builtin": false,
+                     *           "name": "Navidad",
+                     *           "kind": "artwork",
+                     *           "preview_url": "/api/v1/gift-card-designs/01930000-0000-7000-8000-0000000000d1/preview?v=1798070400000",
+                     *           "color": null,
+                     *           "artwork_media_id": "01930000-0000-7000-8000-0000000000e1",
+                     *           "artwork_available": true,
+                     *           "is_default": true,
+                     *           "cards": 12,
+                     *           "archived_at": null,
+                     *           "created_at": "2026-12-01T12:00:00.000Z",
+                     *           "updated_at": "2026-12-24T00:00:00.000Z"
+                     *         }
+                     *       ],
+                     *       "meta": {
+                     *         "total": 2
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardDesign"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_designs_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Navidad",
+                 *       "kind": "artwork",
+                 *       "artwork_media_id": "01930000-0000-7000-8000-0000000000e1",
+                 *       "is_default": true
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateGiftCardDesignBody"];
+            };
+        };
+        responses: {
+            /** @description The design */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01930000-0000-7000-8000-0000000000d1",
+                     *         "builtin": false,
+                     *         "name": "Navidad",
+                     *         "kind": "artwork",
+                     *         "preview_url": "/api/v1/gift-card-designs/01930000-0000-7000-8000-0000000000d1/preview?v=1798070400000",
+                     *         "color": null,
+                     *         "artwork_media_id": "01930000-0000-7000-8000-0000000000e1",
+                     *         "artwork_available": true,
+                     *         "is_default": true,
+                     *         "cards": 12,
+                     *         "archived_at": null,
+                     *         "created_at": "2026-12-01T12:00:00.000Z",
+                     *         "updated_at": "2026-12-24T00:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardDesign"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many cards are being drawn at this moment. `error.code` is `GIFT_CARD_IMAGE_BUSY`; retry after the `Retry-After` header. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_design_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "name": "Navidad 2026"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateGiftCardDesignBody"];
+            };
+        };
+        responses: {
+            /** @description The design */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01930000-0000-7000-8000-0000000000d1",
+                     *         "builtin": false,
+                     *         "name": "Navidad 2026",
+                     *         "kind": "artwork",
+                     *         "preview_url": "/api/v1/gift-card-designs/01930000-0000-7000-8000-0000000000d1/preview?v=1798070400000",
+                     *         "color": null,
+                     *         "artwork_media_id": "01930000-0000-7000-8000-0000000000e1",
+                     *         "artwork_available": true,
+                     *         "is_default": true,
+                     *         "cards": 12,
+                     *         "archived_at": null,
+                     *         "created_at": "2026-12-01T12:00:00.000Z",
+                     *         "updated_at": "2026-12-24T00:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardDesign"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many cards are being drawn at this moment. `error.code` is `GIFT_CARD_IMAGE_BUSY`; retry after the `Retry-After` header. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_design_archive_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The design */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01930000-0000-7000-8000-0000000000d1",
+                     *         "builtin": false,
+                     *         "name": "Navidad",
+                     *         "kind": "artwork",
+                     *         "preview_url": "/api/v1/gift-card-designs/01930000-0000-7000-8000-0000000000d1/preview?v=1798070400000",
+                     *         "color": null,
+                     *         "artwork_media_id": "01930000-0000-7000-8000-0000000000e1",
+                     *         "artwork_available": true,
+                     *         "is_default": false,
+                     *         "cards": 12,
+                     *         "archived_at": "2026-12-27T15:00:00.000Z",
+                     *         "created_at": "2026-12-01T12:00:00.000Z",
+                     *         "updated_at": "2026-12-24T00:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardDesign"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_design_default_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string | "brand";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The design */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01930000-0000-7000-8000-0000000000d1",
+                     *         "builtin": false,
+                     *         "name": "Navidad",
+                     *         "kind": "artwork",
+                     *         "preview_url": "/api/v1/gift-card-designs/01930000-0000-7000-8000-0000000000d1/preview?v=1798070400000",
+                     *         "color": null,
+                     *         "artwork_media_id": "01930000-0000-7000-8000-0000000000e1",
+                     *         "artwork_available": true,
+                     *         "is_default": true,
+                     *         "cards": 12,
+                     *         "archived_at": null,
+                     *         "created_at": "2026-12-01T12:00:00.000Z",
+                     *         "updated_at": "2026-12-24T00:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardDesign"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_delivery_options_list: {
+        parameters: {
+            query: {
+                to: "buyer" | "recipient" | "other";
+                address?: string;
+                name?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The options */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "to": "recipient",
+                     *         "to_name": "Camila",
+                     *         "email": {
+                     *           "available": true,
+                     *           "address": "camila@example.com"
+                     *         },
+                     *         "whatsapp": {
+                     *           "mode": "unavailable",
+                     *           "address": null,
+                     *           "reason": "no_phone",
+                     *           "template_state": null,
+                     *           "text": null,
+                     *           "price_label": null,
+                     *           "click_to_chat_url": null
+                     *         },
+                     *         "order_check": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardDeliveryOptions"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_deliveries_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "to": "recipient",
+                 *       "channel": "email"
+                 *     }
+                 */
+                "application/json": components["schemas"]["SendGiftCardBody"];
+            };
+        };
+        responses: {
+            /** @description The attempt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01930000-0000-7000-8000-0000000000b1",
+                     *         "gift_card_id": "01930000-0000-7000-8000-0000000000c1",
+                     *         "channel": "email",
+                     *         "to_kind": "recipient",
+                     *         "to_name": "Camila",
+                     *         "to_address": "camila@example.com",
+                     *         "origin": "person",
+                     *         "mode": null,
+                     *         "status": "sent",
+                     *         "reason": null,
+                     *         "message_id": null,
+                     *         "actor_user_id": "01930000-0000-7000-8000-0000000000f1",
+                     *         "actor_name": "Recepción",
+                     *         "created_at": "2026-12-24T15:00:00.000Z",
+                     *         "click_to_chat_url": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardDeliveryResult"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Nothing was sent: `delivery_in_progress`, `delivery_mode_changed`, `gift_card_<state>` or `whatsapp_unavailable` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Nothing was sent: `no_address` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not sent, and recorded as `failed`: too many cards are being drawn at this moment. `error.code` is `GIFT_CARD_IMAGE_BUSY`; nothing is queued, so send it again. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_cards_whatsapp_template_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Its state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "state": "missing",
+                     *         "numbers": [
+                     *           {
+                     *             "messaging_account_id": "01930000-0000-7000-8000-0000000000a1",
+                     *             "label": "Recepción",
+                     *             "state": "missing",
+                     *             "names": [
+                     *               "gift_card_regalo_tu",
+                     *               "gift_card_entrega_tu"
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "register": "tu",
+                     *         "texts": [
+                     *           {
+                     *             "entry": "gift",
+                     *             "text": "Hola {{nombre}}, {{de}} te regaló una gift card de *Estudio Lumen*: {{valor}}. Tu código es {{codigo}}, válido {{vigencia}}. Muéstralo al pagar."
+                     *           },
+                     *           {
+                     *             "entry": "own",
+                     *             "text": "Hola {{nombre}}, aquí está tu gift card de *Estudio Lumen*: {{valor}}. Tu código es {{codigo}}, válido {{vigencia}}. Muéstralo al pagar."
+                     *           }
+                     *         ],
+                     *         "category": null,
+                     *         "price_label": null,
+                     *         "can_request": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardTemplateStatus"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_cards_whatsapp_template_request_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Its state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "state": "pending",
+                     *         "numbers": [
+                     *           {
+                     *             "messaging_account_id": "01930000-0000-7000-8000-0000000000a1",
+                     *             "label": "Recepción",
+                     *             "state": "pending",
+                     *             "names": [
+                     *               "gift_card_regalo_tu",
+                     *               "gift_card_entrega_tu"
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "register": "tu",
+                     *         "texts": [
+                     *           {
+                     *             "entry": "gift",
+                     *             "text": "Hola {{nombre}}, {{de}} te regaló una gift card de *Estudio Lumen*: {{valor}}. Tu código es {{codigo}}, válido {{vigencia}}. Muéstralo al pagar."
+                     *           },
+                     *           {
+                     *             "entry": "own",
+                     *             "text": "Hola {{nombre}}, aquí está tu gift card de *Estudio Lumen*: {{valor}}. Tu código es {{codigo}}, válido {{vigencia}}. Muéstralo al pagar."
+                     *           }
+                     *         ],
+                     *         "category": "UTILITY",
+                     *         "price_label": "Cada envío de esta plantilla cuesta cerca de US$0,02, la tarifa de Meta para una plantilla de utilidad a un número de Chile. Meta lo cobra a la cuenta de WhatsApp.",
+                     *         "can_request": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardTemplateStatus"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_storefront_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The online sale */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "enabled": false,
+                     *         "can_enable": {
+                     *           "ok": false,
+                     *           "missing": [
+                     *             "payment_provider"
+                     *           ]
+                     *         },
+                     *         "public_url": "https://app.example.com/gift-cards/ejemplo-ejemplo-ejemplo",
+                     *         "preview_url": "https://app.example.com/gift-cards/ejemplo-ejemplo-ejemplo?preview=1&t=ejemplo",
+                     *         "embed_snippet": "<iframe data-vitrina-gift-cards src=\"https://app.example.com/gift-cards/ejemplo-ejemplo-ejemplo?embed=1\" title=\"Gift cards\" style=\"width:100%;border:0\"></iframe>\n<script src=\"https://app.example.com/gift-cards.js\" async></script>",
+                     *         "title": "Regala un momento",
+                     *         "intro": null,
+                     *         "notify_email": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardStorefront"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_storefront_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Regala un momento"
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateGiftCardStorefrontBody"];
+            };
+        };
+        responses: {
+            /** @description The online sale */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "enabled": false,
+                     *         "can_enable": {
+                     *           "ok": false,
+                     *           "missing": [
+                     *             "payment_provider"
+                     *           ]
+                     *         },
+                     *         "public_url": "https://app.example.com/gift-cards/ejemplo-ejemplo-ejemplo",
+                     *         "preview_url": "https://app.example.com/gift-cards/ejemplo-ejemplo-ejemplo?preview=1&t=ejemplo",
+                     *         "embed_snippet": "<iframe data-vitrina-gift-cards src=\"https://app.example.com/gift-cards/ejemplo-ejemplo-ejemplo?embed=1\" title=\"Gift cards\" style=\"width:100%;border:0\"></iframe>\n<script src=\"https://app.example.com/gift-cards.js\" async></script>",
+                     *         "title": "Regala un momento",
+                     *         "intro": null,
+                     *         "notify_email": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardStorefront"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `cannot_enable`: nothing was saved */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_offers_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Offers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "01930000-0000-7000-8000-0000000000a2",
+                     *           "title": "Gift card $100.000",
+                     *           "description": null,
+                     *           "kind": "amount",
+                     *           "amount_clp": 100000,
+                     *           "min_clp": null,
+                     *           "max_clp": null,
+                     *           "target": null,
+                     *           "design_id": null,
+                     *           "design": {
+                     *             "id": null,
+                     *             "builtin": true,
+                     *             "name": "Marca",
+                     *             "kind": "brand",
+                     *             "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *           },
+                     *           "validity_months": null,
+                     *           "active": true,
+                     *           "position": 0,
+                     *           "archived_at": null,
+                     *           "created_at": "2026-12-24T12:00:00.000Z",
+                     *           "updated_at": "2026-12-24T12:00:00.000Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardOffer"][];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_offers_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "kind": "amount",
+                 *       "title": "Gift card $100.000",
+                 *       "amount_clp": 100000
+                 *     }
+                 */
+                "application/json": components["schemas"]["CreateGiftCardOfferBody"];
+            };
+        };
+        responses: {
+            /** @description The offer */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01930000-0000-7000-8000-0000000000a2",
+                     *         "title": "Gift card $100.000",
+                     *         "description": null,
+                     *         "kind": "amount",
+                     *         "amount_clp": 100000,
+                     *         "min_clp": null,
+                     *         "max_clp": null,
+                     *         "target": null,
+                     *         "design_id": null,
+                     *         "design": {
+                     *           "id": null,
+                     *           "builtin": true,
+                     *           "name": "Marca",
+                     *           "kind": "brand",
+                     *           "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *         },
+                     *         "validity_months": null,
+                     *         "active": true,
+                     *         "position": 0,
+                     *         "archived_at": null,
+                     *         "created_at": "2026-12-24T12:00:00.000Z",
+                     *         "updated_at": "2026-12-24T12:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardOffer"];
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `open_amount_exists`: a workspace has one such offer that is not archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A field its kind does not take or lacks, or `design_archived` (with `error.field_errors.design_id`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_offer_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "active": false
+                 *     }
+                 */
+                "application/json": components["schemas"]["UpdateGiftCardOfferBody"];
+            };
+        };
+        responses: {
+            /** @description The offer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01930000-0000-7000-8000-0000000000a2",
+                     *         "title": "Gift card $100.000",
+                     *         "description": null,
+                     *         "kind": "amount",
+                     *         "amount_clp": 100000,
+                     *         "min_clp": null,
+                     *         "max_clp": null,
+                     *         "target": null,
+                     *         "design_id": null,
+                     *         "design": {
+                     *           "id": null,
+                     *           "builtin": true,
+                     *           "name": "Marca",
+                     *           "kind": "brand",
+                     *           "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *         },
+                     *         "validity_months": null,
+                     *         "active": false,
+                     *         "position": 0,
+                     *         "archived_at": null,
+                     *         "created_at": "2026-12-24T12:00:00.000Z",
+                     *         "updated_at": "2026-12-24T12:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardOffer"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A field its kind does not take or lacks, or `design_archived` (with `error.field_errors.design_id`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_offer_archive_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The offer */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "01930000-0000-7000-8000-0000000000a2",
+                     *         "title": "Gift card $100.000",
+                     *         "description": null,
+                     *         "kind": "amount",
+                     *         "amount_clp": 100000,
+                     *         "min_clp": null,
+                     *         "max_clp": null,
+                     *         "target": null,
+                     *         "design_id": null,
+                     *         "design": {
+                     *           "id": null,
+                     *           "builtin": true,
+                     *           "name": "Marca",
+                     *           "kind": "brand",
+                     *           "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *         },
+                     *         "validity_months": null,
+                     *         "active": false,
+                     *         "position": 0,
+                     *         "archived_at": "2026-12-27T15:00:00.000Z",
+                     *         "created_at": "2026-12-24T12:00:00.000Z",
+                     *         "updated_at": "2026-12-24T12:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardOffer"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    gift_card_offers_order_replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "ids": [
+                 *         "01930000-0000-7000-8000-0000000000a2"
+                 *       ]
+                 *     }
+                 */
+                "application/json": components["schemas"]["OrderGiftCardOffersBody"];
+            };
+        };
+        responses: {
+            /** @description Every offer, in the new order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "01930000-0000-7000-8000-0000000000a2",
+                     *           "title": "Gift card $100.000",
+                     *           "description": null,
+                     *           "kind": "amount",
+                     *           "amount_clp": 100000,
+                     *           "min_clp": null,
+                     *           "max_clp": null,
+                     *           "target": null,
+                     *           "design_id": null,
+                     *           "design": {
+                     *             "id": null,
+                     *             "builtin": true,
+                     *             "name": "Marca",
+                     *             "kind": "brand",
+                     *             "preview_url": "/api/v1/gift-card-designs/brand/preview"
+                     *           },
+                     *           "validity_months": null,
+                     *           "active": true,
+                     *           "position": 0,
+                     *           "archived_at": null,
+                     *           "created_at": "2026-12-24T12:00:00.000Z",
+                     *           "updated_at": "2026-12-24T12:00:00.000Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["GiftCardOffer"][];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description `unknown_offer`: an id that is not an offer of the workspace, or is archived */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

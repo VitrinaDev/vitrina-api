@@ -28,6 +28,7 @@ export type ErrorCode =
   | 'video_imports_busy'
   | 'poster_invalid'
   | 'close_rate_limited'
+  | 'captcha_failed'
   | 'pipeline_invalid'
   | 'booking_landing_invalid'
   | 'sitio_check_unavailable'
@@ -187,6 +188,7 @@ export type ErrorCode =
   | 'RECONTACTO_NOT_ENABLED'
   | 'SYNC_QUEUE_UNAVAILABLE'
   | 'SHARE_IMAGE_UNAVAILABLE'
+  | 'GIFT_CARD_IMAGE_BUSY'
   | 'AUDIO_RENDITION_PENDING'
   | 'MEDIA_SIGNING_UNAVAILABLE'
   | 'ATTRIBUTION_PROFILE_UNAVAILABLE'
@@ -431,6 +433,7 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'video_imports_busy',
   'poster_invalid',
   'close_rate_limited',
+  'captcha_failed',
   'pipeline_invalid',
   'booking_landing_invalid',
   'sitio_check_unavailable',
@@ -590,6 +593,7 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'RECONTACTO_NOT_ENABLED',
   'SYNC_QUEUE_UNAVAILABLE',
   'SHARE_IMAGE_UNAVAILABLE',
+  'GIFT_CARD_IMAGE_BUSY',
   'AUDIO_RENDITION_PENDING',
   'MEDIA_SIGNING_UNAVAILABLE',
   'ATTRIBUTION_PROFILE_UNAVAILABLE',
