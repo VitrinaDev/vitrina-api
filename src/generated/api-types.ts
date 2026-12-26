@@ -44402,7 +44402,7 @@ export interface paths {
         };
         /**
          * A patient's treatment progress
-         * @description Two sources, both reported: pack-backed progress where the clinic sells packs, and performed / unclosed / upcoming citas per service off the mirror for a clinic that does not (Medilink). Reports what was PERFORMED; it never invents the session count quoted at a consultation.
+         * @description Two sources, both reported: pack-backed progress where the clinic sells packs, and performed / unclosed / upcoming citas per service off the mirror for a clinic that does not (Medilink). Reports what was PERFORMED; it never invents the session count quoted at a consultation. A cita moved to another hour counts once, at the new one. Optional `new_hour_unread: true`: the patient has one more upcoming, moved to an hour that cannot be read yet, so it is in no `next_at`; absent otherwise.
          */
         get: operations["clinic_patient_treatment_progress_list"];
         put?: never;
