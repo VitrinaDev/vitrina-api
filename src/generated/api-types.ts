@@ -49026,7 +49026,7 @@ export interface components {
             professional: string | null;
             appointment_starts_at: string | null;
             /**
-             * @description Its boleta: `available` = `GET …/payments/{paymentId}/boleta` serves the PDF; `unknown` = never asked the practice system yet (Dentalink / Medilink) — the same call asks and remembers; `none` = there is no boleta (refunds always).
+             * @description Its boleta: `available` = `GET …/payments/{paymentId}/boleta` serves the PDF; `unknown` = never asked the practice system yet (Dentalink / Medilink) — the same call asks and remembers; `none` = there is no boleta to open: it has none (refunds always), or its file was not copied and the practice system can no longer be asked.
              * @enum {string}
              */
             boleta: "available" | "unknown" | "none";
@@ -49039,7 +49039,7 @@ export interface components {
             plan_number: string | null;
             /** @description The branch it was received at, when known. */
             branch: string | null;
-            /** @description Its boleta as a patient paper: open / preview / download through `GET /clinic/boletas/{id}/pdf` (access-logged). The register document when Vitrina holds it (an imported pago's copied boleta included), else the pago, read from the practice system on demand. `file` false = the register holds it without a file. Null = none. */
+            /** @description Its boleta as a patient paper: open / preview / download through `GET /clinic/boletas/{id}/pdf` (access-logged). The register document when Vitrina holds it (an imported pago's copied boleta included), else the pago: its copied file, or the practice system on demand. `file` false = no file is stored and the practice system cannot be asked for it. Null = none. */
             boleta_paper?: {
                 /** @enum {string} */
                 paper: "boleta";
