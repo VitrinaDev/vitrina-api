@@ -88779,6 +88779,13 @@
             ],
             "description": "«Instagram orgánico (sin pago)» (vitrina-app#13028): the money of people the engine credits to an organic Instagram story or post (not paid, the winning touch an Instagram organic interaction), out of «sin campaña conocida». One row per level; no spend, no ratio."
           },
+          "collecting": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Campaign level: a campaign that holds counted money in the period but has no delivery row in it (a paused or earlier campaign whose patients pay now). It carries no `channel` (the Meta / Google roots are the period’s delivery); the Resumen still counts its money under its channel. No spend, no ratio."
+          },
           "maturing": {
             "type": [
               "boolean",
@@ -89301,6 +89308,13 @@
               true
             ],
             "description": "«Instagram orgánico (sin pago)» (vitrina-app#13028): the money of people the engine credits to an organic Instagram story or post (not paid, the winning touch an Instagram organic interaction), out of «sin campaña conocida». One row per level; no spend, no ratio."
+          },
+          "collecting": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Campaign level: a campaign that holds counted money in the period but has no delivery row in it (a paused or earlier campaign whose patients pay now). It carries no `channel` (the Meta / Google roots are the period’s delivery); the Resumen still counts its money under its channel. No spend, no ratio."
           },
           "maturing": {
             "type": [
@@ -89831,6 +89845,13 @@
               true
             ],
             "description": "«Instagram orgánico (sin pago)» (vitrina-app#13028): the money of people the engine credits to an organic Instagram story or post (not paid, the winning touch an Instagram organic interaction), out of «sin campaña conocida». One row per level; no spend, no ratio."
+          },
+          "collecting": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Campaign level: a campaign that holds counted money in the period but has no delivery row in it (a paused or earlier campaign whose patients pay now). It carries no `channel` (the Meta / Google roots are the period’s delivery); the Resumen still counts its money under its channel. No spend, no ratio."
           },
           "maturing": {
             "type": [
@@ -91561,6 +91582,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91588,6 +91613,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91615,6 +91644,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91642,6 +91675,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91680,6 +91717,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91707,6 +91748,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91734,6 +91779,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91761,6 +91810,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91799,6 +91852,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91826,6 +91883,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91853,6 +91914,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91880,6 +91945,10 @@
                           "null"
                         ],
                         "description": "collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own)."
+                      },
+                      "from_earlier_campaigns": {
+                        "type": "number",
+                        "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                       }
                     },
                     "required": [
@@ -91921,6 +91990,10 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "from_earlier_campaigns": {
+                    "type": "number",
+                    "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                   }
                 },
                 "required": [
@@ -91939,6 +92012,10 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "from_earlier_campaigns": {
+                    "type": "number",
+                    "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                   }
                 },
                 "required": [
@@ -91957,6 +92034,10 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "from_earlier_campaigns": {
+                    "type": "number",
+                    "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                   }
                 },
                 "required": [
@@ -91975,6 +92056,10 @@
                       "integer",
                       "null"
                     ]
+                  },
+                  "from_earlier_campaigns": {
+                    "type": "number",
+                    "description": "Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present."
                   }
                 },
                 "required": [

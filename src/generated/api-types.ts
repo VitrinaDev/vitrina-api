@@ -67948,6 +67948,11 @@ export interface components {
              * @enum {boolean}
              */
             organic_instagram?: true;
+            /**
+             * @description Campaign level: a campaign that holds counted money in the period but has no delivery row in it (a paused or earlier campaign whose patients pay now). It carries no `channel` (the Meta / Google roots are the period’s delivery); the Resumen still counts its money under its channel. No spend, no ratio.
+             * @enum {boolean}
+             */
+            collecting?: true;
             /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
@@ -68078,6 +68083,11 @@ export interface components {
              * @enum {boolean}
              */
             organic_instagram?: true;
+            /**
+             * @description Campaign level: a campaign that holds counted money in the period but has no delivery row in it (a paused or earlier campaign whose patients pay now). It carries no `channel` (the Meta / Google roots are the period’s delivery); the Resumen still counts its money under its channel. No spend, no ratio.
+             * @enum {boolean}
+             */
+            collecting?: true;
             /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
@@ -68210,6 +68220,11 @@ export interface components {
              * @enum {boolean}
              */
             organic_instagram?: true;
+            /**
+             * @description Campaign level: a campaign that holds counted money in the period but has no delivery row in it (a paused or earlier campaign whose patients pay now). It carries no `channel` (the Meta / Google roots are the period’s delivery); the Resumen still counts its money under its channel. No spend, no ratio.
+             * @enum {boolean}
+             */
+            collecting?: true;
             /** @description Only with `cohort`: the row is still maturing — `matures_on` is after `cohort.as_of`, so its people have not had time to get through the funnel. `null` = the row has no people. */
             maturing?: boolean | null;
             /** @description Only with `cohort`: the day by which half the row’s people have been in the cohort `cohort.maturing_days` days (the median contact day plus that). `null` = the row has no people. */
@@ -68633,6 +68648,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                     google: {
                         collected: number;
@@ -68640,6 +68657,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                     organic: {
                         collected: number;
@@ -68647,6 +68666,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                     no_campaign: {
                         collected: number;
@@ -68654,6 +68675,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                 };
                 new_to_date: {
@@ -68663,6 +68686,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                     google: {
                         collected: number;
@@ -68670,6 +68695,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                     organic: {
                         collected: number;
@@ -68677,6 +68704,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                     no_campaign: {
                         collected: number;
@@ -68684,6 +68713,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                 };
                 all_in_range: {
@@ -68693,6 +68724,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                     google: {
                         collected: number;
@@ -68700,6 +68733,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                     organic: {
                         collected: number;
@@ -68707,6 +68742,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                     no_campaign: {
                         collected: number;
@@ -68714,6 +68751,8 @@ export interface components {
                         people: number | null;
                         /** @description collected ÷ the channel’s spend; always `null` on `organic` and `no_campaign` (no spend of their own). */
                         retorno: number | null;
+                        /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                        from_earlier_campaigns?: number;
                     };
                 };
             } | null;
@@ -68722,18 +68761,26 @@ export interface components {
                 meta: {
                     collected: number;
                     people: number | null;
+                    /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                    from_earlier_campaigns?: number;
                 };
                 google: {
                     collected: number;
                     people: number | null;
+                    /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                    from_earlier_campaigns?: number;
                 };
                 organic: {
                     collected: number;
                     people: number | null;
+                    /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                    from_earlier_campaigns?: number;
                 };
                 no_campaign: {
                     collected: number;
                     people: number | null;
+                    /** @description Meta / Google only: the part of `collected` from campaigns that did not deliver in the period (no spend: an earlier or paused campaign whose patients pay now), placed by the engine’s catalogue of every campaign; only named campaigns are placed (an unnamed one stays in `no_campaign`). Absent = none. Show «incluye dinero de campañas anteriores» when present. */
+                    from_earlier_campaigns?: number;
                 };
             } | null;
             /** @description Measured only: Por cobrar per channel (clinics). */
