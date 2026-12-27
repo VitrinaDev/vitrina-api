@@ -17319,7 +17319,7 @@ export interface paths {
         };
         /**
          * The COMERCIAL badge and funnel, counted by lineage
-         * @description Counts LINEAGES, not documents: a proposal re-issued three times is one proposal, read at its latest version that is neither a draft nor voided. `sent_and_live` is the badge and counts on `valid_until` rather than on `status`, so a quote that lapsed twelve minutes ago is already out — the expiry sweep runs on a tick and the badge must not tell the clinic to chase a dead number. `lineages` / `by_status` / `by_column` are the funnel: `by_column` carries each column's count and money, computed in SQL over every matching proposal. `q`, `patient_id`, `professional_id`, `location_id`, `amount_min` and `amount_max` narrow the funnel the way they narrow the list. `payer_pending` always counts the whole clinic: accepted presupuestos with no cobro open.
+         * @description Counts LINEAGES, not documents: a proposal re-issued three times is one proposal, read at its latest version that is neither a draft nor voided. `sent_and_live` is the badge and counts on `valid_until` rather than on `status`, so a quote that lapsed twelve minutes ago is already out — the expiry sweep runs on a tick and the badge must not tell the clinic to chase a dead number. `lineages` / `by_status` / `by_column` are the funnel: `by_column` carries each column's count and money, computed in SQL over every matching proposal, without what is `unresolved_in_total_clp` of an imported one. `q`, `patient_id`, `professional_id`, `location_id`, `amount_min` and `amount_max` narrow the funnel the way they narrow the list. `payer_pending` always counts the whole clinic: accepted presupuestos with no cobro open.
          */
         get: operations["clinic_budgets_summary_list"];
         put?: never;
@@ -17428,7 +17428,7 @@ export interface paths {
         get?: never;
         /**
          * Save the builder's whole presupuesto (header and lines)
-         * @description The header fields of `PATCH /clinic/budgets/{id}` plus the WHOLE paper (`items`, as `POST /clinic/budgets` takes them). The presupuesto's `edit_mode` says what happens: `in_place` (a draft) changes it; `new_version` (a sent one) writes its next version as a DRAFT with this content, through the same door as `POST /clinic/budgets/{id}/supersede`, and answers with that new folio; the sent one stays as it is until the new version is sent. Any other state answers 409 `not_editable` (duplicate it with `POST /clinic/budgets` instead). A line that is the same work as one already there (same prestación or pack, same spot and faces, same price question) keeps that line and its frozen price; a field it leaves out (`discount_clp`, `quantity`, `phase`, `note`) stays as it is. The rest are priced now, one sent with another `discount_clp` (0 = none) included; lines left out are removed (an accepted, carried line never is). A hand-typed price on a NEW line needs the re-pricing permission, as on a create.
+         * @description The header fields of `PATCH /clinic/budgets/{id}` plus the WHOLE paper (`items`, as `POST /clinic/budgets` takes them). The presupuesto's `edit_mode` says what happens: `in_place` (a draft) changes it; `new_version` (a sent one) writes its next version as a DRAFT with this content, through the same door as `POST /clinic/budgets/{id}/supersede`, and answers with that new folio; the sent one stays as it is until the new version is sent. Any other state answers 409 `not_editable` (duplicate it with `POST /clinic/budgets` instead). A line that is the same work as one already there (same prestación or pack, same spot and faces, same price question) keeps that line and its frozen price; a field it leaves out (`discount_clp`, `quantity`, `phase`, `note`) stays as it is. With FEWER units, the discount of a kept line goes down with them: the discount per unit stays the same, to the currency’s smallest unit, half up (6 units with 150000 off, saved with 4, have 100000 off). With more units its pesos stay. None of this needs the re-pricing permission. The rest are priced now, one sent with another `discount_clp` (0 = none) included; lines left out are removed (an accepted, carried line never is). A hand-typed price on a NEW line needs the re-pricing permission, as on a create.
          */
         put: operations["clinic_budget_content_replace"];
         post?: never;
@@ -17469,7 +17469,7 @@ export interface paths {
         put?: never;
         /**
          * Add a line, freezing its price
-         * @description Resolves the price through the quote explainer and stores the ordered steps beside the number. An explicit `unit_price_clp` is recorded AS an override step, so "why does it say $38.000" stays answerable.
+         * @description Resolves the price through the quote explainer and stores the ordered steps beside the number. An explicit `unit_price_clp` is recorded AS an override step, so "why does it say $38.000" stays answerable. With `imported_line_key` the line resolves one of `import_review.unresolved_lines`: send it with the prestación picked and the server writes the quantity, price, discount and note of the previous system, so the total returns to that system's to the peso. Each of those lines is added once: a repeat with the same prestación (a double tap, a retry) answers 200 with the line already there; with another one, 409 `imported_line_resolved`. 400 `unknown_imported_line` for a key this presupuesto does not have.
          */
         post: operations["clinic_budget_items_create"];
         delete?: never;
@@ -17497,7 +17497,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a line of a DRAFT
-         * @description Changes one line of a budget that is still a draft.
+         * @description Changes one line of a budget that is still a draft. With a lower `quantity` and no `discount_clp`, the line’s discount goes down with the units (6 units with 150000 off, changed to 4, have 100000 off); with more units its pesos stay. Read `discount_clp` and `total_clp` from the answer.
          */
         patch: operations["clinic_budget_item_update"];
         trace?: never;
@@ -17513,7 +17513,7 @@ export interface paths {
         put?: never;
         /**
          * Accept it (STAFF path)
-         * @description Stamps `accepted_via: "staff"` — the route decides, never the body. A DRAFT is accepted at the desk too («Aceptar aquí»): showing it to the patient there is its presentation, so it is presented first (frozen figures, nothing delivered) and then accepted. Accepts every line still presented, or only `item_ids`: `status: "accepted"` means AT LEAST ONE line accepted, and the lines not yet accepted stay presented — the patient link keeps working for them, staff can accept more later, and `valid_until` still applies to them. On an accepted presupuesto `accepted_clp` is the sum of the accepted lines and `installment_schedule` divides it, not `total_clp` (the lines left out are not owed). Settles the payer first when it is missing and needs no person; with none it still accepts and `payer_pending` turns true. Opens an `obligation_group` of kind `presupuesto` (one per lineage) plus one obligation per NEWLY accepted line in the payments ledger, creates or grows the treatment plan, and moves the lead to «Aceptado». Idempotent: a call with nothing left to accept returns the same objects with `accepted_now: false`; `accepted_item_ids` names the lines this call accepted. A presupuesto imported from Dentalink is never accepted: 409 `imported_balance_pending` while it carries a balance (collected via `/clinic/imported-balances`), else `imported_budget_readonly` (write a new native presupuesto to continue the treatment). An AGENT can reach neither this route nor the public one.
+         * @description Stamps `accepted_via: "staff"` — the route decides, never the body. A DRAFT is accepted at the desk too («Aceptar aquí»): showing it to the patient there is its presentation, so it is presented first (frozen figures, nothing delivered) and then accepted. Accepts every line still presented, or only `item_ids`: `status: "accepted"` means AT LEAST ONE line accepted, and the lines not yet accepted stay presented — the patient link keeps working for them, staff can accept more later, and `valid_until` still applies to them. On an accepted presupuesto `accepted_clp` is the sum of the accepted lines and `installment_schedule` divides it, not `total_clp` (the lines left out are not owed). Settles the payer first when it is missing and needs no person; with none it still accepts and `payer_pending` turns true. Opens an `obligation_group` of kind `presupuesto` (one per lineage) plus one obligation per NEWLY accepted line in the payments ledger, creates or grows the treatment plan, and moves the lead to «Aceptado». Idempotent: a call with nothing left to accept returns the same objects with `accepted_now: false`; `accepted_item_ids` names the lines this call accepted. A presupuesto a migration brought is accepted like one written here, at its own prices; what the patient had paid for it in the previous system is recorded once as credit and applied to its new charges. A balance it still has in «Saldos» does not stop it: that is collected there, and the credit leaves it out here. 409 `imported_budget_readonly` while the clinic still works it in its previous system (`owner: "vendor"`). An AGENT can reach neither this route nor the public one.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -17533,7 +17533,7 @@ export interface paths {
         };
         /**
          * Who pays for this presupuesto
-         * @description The one answer. `assigned`: a payer is on it. `ready`: one call settles it, because a payer is on record or a contact holds or can hold the ficha's phone or email. `needs_confirmation`: that phone or email belongs to another patient (`suggestion`), and a person decides. `missing`: a person must name one (`reason`: `no_phone_or_email`, `vendor_roster`). `cobro_pending` is true while the presupuesto is accepted and nobody is being charged. `requires_reason` is true on a continuing imported plan nobody pays: the desk may name its payer with a `reason`. Reads only.
+         * @description The one answer. `assigned`: a payer is on it. `ready`: one call settles it, because a payer is on record or a contact holds or can hold the ficha's phone or email. `needs_confirmation`: that phone or email belongs to another patient (`suggestion`), and a person decides. `missing`: a person must name one (`reason`: `no_phone_or_email`, `vendor_roster`). `cobro_pending` is true while the presupuesto is accepted and nobody is being charged. `requires_reason` is true on an accepted imported presupuesto with no cobro: the desk opens it with a `reason` («Revisar y abrir cobro»), and `import_review` carries what that sheet shows. Reads only.
          *
          *     **Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.
          */
@@ -17541,7 +17541,7 @@ export interface paths {
         put?: never;
         /**
          * Assign the payer, and open the cobro that was missing
-         * @description With `contact_id`, that contact pays: a person named them, and they get a bond that may book and never reads the record (`apoderado` for a known minor, else `otro`), so the next presupuesto starts from them. Without it, the payer `GET` reports as `ready`, and 409 `payer_unknown` otherwise. On an accepted presupuesto this opens the missing cobro exactly once: a repeat answers `cobro_opened_now: false` and writes nothing. 409 `payer_already_set` for a different payer, `not_payable` for a rejected, voided or expired presupuesto, `imported_budget_readonly` for one imported from Dentalink — EXCEPT a continuing imported plan nobody pays (`requires_reason` on the read): with a `reason` it gets its payer, the obligations of its pending lines and the carried credit the migration left as `credit_without_payer`, once, and the owners are told. Sends nothing to anyone. Requires `clinic_money:write`. An AGENT cannot reach it.
+         * @description With `contact_id`, that contact pays: a person named them, and they get a bond that may book and never reads the record (`apoderado` for a known minor, else `otro`), so the next presupuesto starts from them. Without it, the payer `GET` reports as `ready`, and 409 `payer_unknown` otherwise. On an accepted presupuesto this opens the missing cobro exactly once: a repeat answers `cobro_opened_now: false` and writes nothing. 409 `payer_already_set` for a different payer, `not_payable` for a rejected, voided or expired presupuesto. «Revisar y abrir cobro»: on an accepted IMPORTED presupuesto with no cobro (`requires_reason` on the read) send a `reason` (400 `reason_required` without it) and `done_before`, the lines done in the previous system. One transaction writes its payer, its working plan with those lines done (no charge, no commission), the charges of the others, and the money already paid there as credit, once; the owners are told. Repeated, or with nothing left to charge: 409 `payer_already_set`. 400 `done_in_vendor_line` when a line that system says it did is left out, 400 `unknown_items`; 409 `credit_already_carried` when the patient already holds that money as credit; 409 `imported_budget_readonly` for a plan kept as history or one the clinic still works in its previous system. Sends nothing to anyone. Requires `clinic_money:write`. An AGENT cannot reach it.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          *
@@ -17565,7 +17565,7 @@ export interface paths {
         put?: never;
         /**
          * Collect a payment and accept the lines it pays (the counter)
-         * @description Reception's one gesture, on a draft too (presented at the desk first, like `/accept`): the lines in `item_ids` become accepted (`accepted_via: "staff"`, stamped with the cashier), their obligations open in the presupuesto group, and the payment is recorded and allocated to exactly those obligations — in ONE transaction, so a refused payment or allocation leaves the lines presented. The payer is the budget's `contact_id`, settled first when missing (409 `payer_unknown` when a person has to name one) and the caja its `location_id`. Money beyond the lines' total stays as the patient's credit; less leaves the last line partly paid. A POS swipe is a `tarjeta*` instrument with `source: "card_terminal"`. Requires BOTH `clinic_money:write` and `payments:write`. 409 `nothing_to_accept` when the lines are already accepted, `expired` / `not_sent` like accept, and `imported_balance_pending` / `imported_budget_readonly` for a presupuesto imported from Dentalink (never accepted here). `Idempotency-Key` is stored on the payment. An AGENT cannot reach it.
+         * @description Reception's one gesture, on a draft too (presented at the desk first, like `/accept`): the lines in `item_ids` become accepted (`accepted_via: "staff"`, stamped with the cashier), their obligations open in the presupuesto group, and the payment is recorded and allocated to exactly those obligations — in ONE transaction, so a refused payment or allocation leaves the lines presented. The payer is the budget's `contact_id`, settled first when missing (409 `payer_unknown` when a person has to name one) and the caja its `location_id`. Money beyond the lines' total stays as the patient's credit; less leaves the last line partly paid. A POS swipe is a `tarjeta*` instrument with `source: "card_terminal"`. Requires BOTH `clinic_money:write` and `payments:write`. 409 `nothing_to_accept` when the lines are already accepted, `expired` / `not_sent` like accept, and `imported_budget_readonly` for a presupuesto the clinic still works in its previous system. `Idempotency-Key` is stored on the payment. An AGENT cannot reach it.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -17653,7 +17653,7 @@ export interface paths {
         put?: never;
         /**
          * Void it — never DELETE
-         * @description Keeps the folio and stays listable. `reason` is required by the service AND by a database CHECK: "why did we withdraw 40 quotes this month" is only answerable if it was written down. An ACCEPTED presupuesto cannot be voided here, and the reason `superseded` is reserved — write a new version instead (`POST /clinic/budgets/{id}/supersede`).
+         * @description Keeps the folio and stays listable. `reason` is required by the service AND by a database CHECK: "why did we withdraw 40 quotes this month" is only answerable if it was written down. An ACCEPTED presupuesto cannot be voided here, and the reason `superseded` is reserved — write a new version instead (`POST /clinic/budgets/{id}/supersede`). Idempotent: voiding it again answers 200 with the presupuesto as the first call left it, its reason included.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -49033,6 +49033,12 @@ export interface components {
              */
             boleta: "available" | "unknown" | "none";
             gateway: components["schemas"]["GatewayPaymentRef"];
+            /** @description Credit carried from the previous system (`vendor`, as the clinic calls it), and what it is made of: `paid_in_vendor_clp` = money the patient paid there; `in_saldos_clp` = debt still collected in «Saldos», which the credit covers so it is not charged twice. Any rest is an adjustment that system made. Null for every other movement. */
+            carried_credit: {
+                vendor: string;
+                paid_in_vendor_clp: number;
+                in_saldos_clp: number;
+            } | null;
             /** @description It came from the practice system (its mirror, or the history a migration imported); false = recorded in Vitrina. */
             imported: boolean;
             /** @description The practice system's pago number; null on Vitrina's own. */
@@ -49073,6 +49079,7 @@ export interface components {
                 relationship: string | null;
             }[];
             summary: {
+                /** @description What the patient paid, refunds out. Of a carried credit, only its `paid_in_vendor_clp`. */
                 total_paid_clp: number;
                 payment_count: number;
                 last_paid_on: string | null;
@@ -57507,7 +57514,7 @@ export interface components {
             last_viewed_at: string | null;
             /** @description The clinic system’s own presupuesto this one mirrors, or null. */
             mirror?: unknown;
-            /** @description The balance carried over at the migration, when there is one. */
+            /** @description An imported presupuesto that continues here, or whose money ahead was carried: `vendor_number` (the number the clinic knows it by in its previous system), `performed_lines` (its lines done there, as the plan says now: it moves when «Revisar y abrir cobro» marks lines or one is undone), `unspent_clp`, `credit_left_clp`, `debt_clp`. `vendor_plan_id` is Dentalink’s alone. Else null. */
             cutover?: unknown;
             /** @description What the practice system had received for a presupuesto it wrote, when it was copied. Null for one written here, or when the copy does not say. */
             imported_paid_clp?: number | null;
@@ -57550,10 +57557,54 @@ export interface components {
              * @enum {string}
              */
             origin: "native" | "imported";
-            /** @description Imported history the copy owns (not continued in Vitrina): read-only — every act answers 409 `IMPORTED_BUDGET_READONLY`. */
+            /**
+             * @description Who works it now. `vendor` only while the clinic still works it in its previous system (before its change day): read-only here. Having been imported gives no less rights: `imported_from` says where it came from.
+             * @enum {string}
+             */
+            owner: "vitrina" | "vendor";
+            /** @description The same fact as `owner: "vendor"`: read-only here, every act answers 409 `IMPORTED_BUDGET_READONLY`. */
             owned_by_copy: boolean;
-            /** @description What it still allows, the server’s own doors; [] when owned by the copy. Render these instead of deciding from the status. */
+            /** @description What it still allows, the server’s own doors; [] when `owner` is `vendor`. An imported presupuesto has the acts of one written here. Render these instead of deciding from the status. */
             acts: ("edit" | "send" | "resend" | "accept" | "reject" | "void" | "delete" | "collect")[];
+            /** @description What the team still has to say about an imported presupuesto (on any of its versions). Null once its cobro is open, every line has its prestación and no line still to accept has credit left (`credit_on_accept_clp`), and on every presupuesto written in Vitrina. */
+            import_review: {
+                /** @description The previous system, as the clinic calls it («Reservo»). */
+                vendor: string;
+                /** @description True: it is accepted and has no cobro. Offer «Revisar y abrir cobro» (`POST /clinic/budgets/{id}/payer` with `reason` and `done_before`). */
+                charge_pending: boolean;
+                /** @description What the previous system had received for it. It becomes the patient’s credit when the cobro opens, once. Null: the copy does not say. */
+                paid_in_vendor_clp: number | null;
+                /** @description How much of the money handled in the previous system the next act puts on the lines it charges; 0 when none. What the patient still owes for the lines being accepted is `max(0, sum of their lines[].total_clp − credit_on_accept_clp)`, for all of them or only some, by lines or in cuotas: start the amount of «Cobrar y marcar aceptado» there, never at their total. At 0 there is nothing to collect: accept without a payment. It already counts the debt collected in «Saldos», the vendor’s adjustments, the credit an earlier version or acceptance used, and lines accepted before and never charged. With `charge_pending` and no line left to accept, it is the credit before any line is ticked: each line sent in `done_before` uses its `total_clp` of it (when `paid_in_vendor_clp` is null, a done line uses only the debt). While a line can still be accepted the figure is that acceptance’s, also when `charge_pending` is true: it already leaves out the lines accepted and never charged, so no ticked line is subtracted from it. Read what is owed after either act from its answer. */
+                credit_on_accept_clp: number;
+                /** @description Still owed from the previous system and collected in «Saldos» (`/clinic/imported-balances`); 0 when none. Accepting it and «Revisar y abrir cobro» work with it: the credit keeps the two from charging the same money. Only voiding it and a new version wait for it (409 `imported_balance_pending`). */
+                pending_balance_clp: number;
+                /** @description Owed in «Saldos» by the same patient, from the same system, with no presupuesto named (a sale, a visit); 0 when none. It may be for these very lines: show it before opening the cobro, so a line done there is marked done. */
+                patient_balance_clp: number;
+                lines: {
+                    /** Format: uuid */
+                    budget_item_id: string;
+                    label: string;
+                    total_clp: number;
+                    /** @description Done in the previous system? Null: it does not say, a person does. */
+                    done_in_vendor: boolean | null;
+                }[];
+                /** @description Lines of the previous system with no prestación in the catálogo: they are not on the presupuesto, so they can be neither accepted nor charged. Whether its `total_clp` has them: `unresolved_in_total_clp`. */
+                unresolved_lines: {
+                    /** @description Send it as `imported_line_key` on `POST /clinic/budgets/{id}/items`, with the prestación the person picks. */
+                    key: string;
+                    /** @description The prestación, as the previous system names it. */
+                    label: string;
+                    quantity: number;
+                    unit_price_clp: number;
+                    discount_clp: number;
+                    total_clp: number;
+                    note: string | null;
+                }[];
+                /** @description Sum of `unresolved_lines[].total_clp`; 0 when none. */
+                unresolved_total_clp: number;
+                /** @description How much of that is inside the presupuesto’s own `total_clp`. The imported one keeps the total of the previous system’s paper, unresolved lines included; a new version written here has the total of its own lines, so 0. What can be accepted and charged here is worth `total_clp − unresolved_in_total_clp`: show that as the total, and `total_clp` as the previous system’s. */
+                unresolved_in_total_clp: number;
+            } | null;
         };
         ClinicBudgetCommercialDiscountBody: {
             /** @description The percent, 0.01–100 with up to two decimals (`10`, `7.5`); `null` or `0` clears it. */
@@ -57611,6 +57662,8 @@ export interface components {
             /** @enum {string} */
             source: "native" | "healthatom" | "reservo" | "dentalsoft";
             external_id: string | null;
+            /** @description The vendor it came from (`healthatom`, `reservo`), as on a presupuesto: its own, or that of the imported presupuesto it was opened from (`source` is `native` there). Null when none. It gives or takes no right. */
+            imported_from: string | null;
             /** Format: uuid */
             clinic_patient_id: string;
             name: string;
@@ -57739,10 +57792,55 @@ export interface components {
             group: "en_curso" | "por_aceptar" | "sin_iniciar" | "otros";
             /** @enum {string|null} */
             money_state: "debe" | "abonado" | "al_dia" | "sin_cobro" | null;
+            /**
+             * @description Who works it now. `vendor` only while the clinic still works it in its previous system (before its change day): read-only here. Having been imported gives no less rights: `imported_from` says where it came from.
+             * @enum {string}
+             */
+            owner: "vitrina" | "vendor";
+            /** @description It opens read-only: the clinic still works it in its previous system, or it is a plan kept as history. */
             read_only: boolean;
             imported: boolean;
-            /** @description False: the practice system wrote this presupuesto and never said which of its lines were done. Print no state on them. */
+            /** @description False: the practice system wrote this presupuesto and does not say of every line whether it was done. Print no state on them. */
             work_known: boolean;
+            /** @description What the team still has to say about an imported presupuesto (on any of its versions). Null once its cobro is open, every line has its prestación and no line still to accept has credit left (`credit_on_accept_clp`), and on every presupuesto written in Vitrina. */
+            import_review: {
+                /** @description The previous system, as the clinic calls it («Reservo»). */
+                vendor: string;
+                /** @description True: it is accepted and has no cobro. Offer «Revisar y abrir cobro» (`POST /clinic/budgets/{id}/payer` with `reason` and `done_before`). */
+                charge_pending: boolean;
+                /** @description What the previous system had received for it. It becomes the patient’s credit when the cobro opens, once. Null: the copy does not say. */
+                paid_in_vendor_clp: number | null;
+                /** @description How much of the money handled in the previous system the next act puts on the lines it charges; 0 when none. What the patient still owes for the lines being accepted is `max(0, sum of their lines[].total_clp − credit_on_accept_clp)`, for all of them or only some, by lines or in cuotas: start the amount of «Cobrar y marcar aceptado» there, never at their total. At 0 there is nothing to collect: accept without a payment. It already counts the debt collected in «Saldos», the vendor’s adjustments, the credit an earlier version or acceptance used, and lines accepted before and never charged. With `charge_pending` and no line left to accept, it is the credit before any line is ticked: each line sent in `done_before` uses its `total_clp` of it (when `paid_in_vendor_clp` is null, a done line uses only the debt). While a line can still be accepted the figure is that acceptance’s, also when `charge_pending` is true: it already leaves out the lines accepted and never charged, so no ticked line is subtracted from it. Read what is owed after either act from its answer. */
+                credit_on_accept_clp: number;
+                /** @description Still owed from the previous system and collected in «Saldos» (`/clinic/imported-balances`); 0 when none. Accepting it and «Revisar y abrir cobro» work with it: the credit keeps the two from charging the same money. Only voiding it and a new version wait for it (409 `imported_balance_pending`). */
+                pending_balance_clp: number;
+                /** @description Owed in «Saldos» by the same patient, from the same system, with no presupuesto named (a sale, a visit); 0 when none. It may be for these very lines: show it before opening the cobro, so a line done there is marked done. */
+                patient_balance_clp: number;
+                lines: {
+                    /** Format: uuid */
+                    budget_item_id: string;
+                    label: string;
+                    total_clp: number;
+                    /** @description Done in the previous system? Null: it does not say, a person does. */
+                    done_in_vendor: boolean | null;
+                }[];
+                /** @description Lines of the previous system with no prestación in the catálogo: they are not on the presupuesto, so they can be neither accepted nor charged. Whether its `total_clp` has them: `unresolved_in_total_clp`. */
+                unresolved_lines: {
+                    /** @description Send it as `imported_line_key` on `POST /clinic/budgets/{id}/items`, with the prestación the person picks. */
+                    key: string;
+                    /** @description The prestación, as the previous system names it. */
+                    label: string;
+                    quantity: number;
+                    unit_price_clp: number;
+                    discount_clp: number;
+                    total_clp: number;
+                    note: string | null;
+                }[];
+                /** @description Sum of `unresolved_lines[].total_clp`; 0 when none. */
+                unresolved_total_clp: number;
+                /** @description How much of that is inside the presupuesto’s own `total_clp`. The imported one keeps the total of the previous system’s paper, unresolved lines included; a new version written here has the total of its own lines, so 0. What can be accepted and charged here is worth `total_clp − unresolved_in_total_clp`: show that as the total, and `total_clp` as the previous system’s. */
+                unresolved_in_total_clp: number;
+            } | null;
             number: string | null;
             professional_specialty: string | null;
             collaborator_names: string[];
@@ -207528,6 +207626,7 @@ export interface operations {
                      *             "edit_mode": "in_place",
                      *             "imported_from": null,
                      *             "origin": "native",
+                     *             "owner": "vitrina",
                      *             "owned_by_copy": false,
                      *             "acts": [
                      *               "edit",
@@ -207535,7 +207634,8 @@ export interface operations {
                      *               "accept",
                      *               "void",
                      *               "delete"
-                     *             ]
+                     *             ],
+                     *             "import_review": null
                      *           }
                      *         ],
                      *         "total": 1,
@@ -207686,7 +207786,7 @@ export interface operations {
                         unit_price_clp?: number | null;
                         /** @description Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps. */
                         quantity?: number;
-                        /** @description Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps. `0` removes it. */
+                        /** @description Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps, unless its units go down: then it goes down with them, the discount per unit staying the same (to the currency’s smallest unit, half up; 6 units with 150000 off, saved with 4, have 100000 off). Sending the line’s stored discount is the same as omitting it; any other value is a new price. `0` removes it. */
                         discount_clp?: number;
                         /** @enum {string} */
                         tax_treatment?: "afecto" | "exento" | "no_gravado";
@@ -207858,6 +207958,7 @@ export interface operations {
                      *         "edit_mode": "in_place",
                      *         "imported_from": null,
                      *         "origin": "native",
+                     *         "owner": "vitrina",
                      *         "owned_by_copy": false,
                      *         "acts": [
                      *           "edit",
@@ -207865,7 +207966,8 @@ export interface operations {
                      *           "accept",
                      *           "void",
                      *           "delete"
-                     *         ]
+                     *         ],
+                     *         "import_review": null
                      *       }
                      *     }
                      */
@@ -208372,6 +208474,7 @@ export interface operations {
                      *         "edit_mode": "in_place",
                      *         "imported_from": null,
                      *         "origin": "native",
+                     *         "owner": "vitrina",
                      *         "owned_by_copy": false,
                      *         "acts": [
                      *           "edit",
@@ -208379,7 +208482,8 @@ export interface operations {
                      *           "accept",
                      *           "void",
                      *           "delete"
-                     *         ]
+                     *         ],
+                     *         "import_review": null
                      *       }
                      *     }
                      */
@@ -208706,6 +208810,7 @@ export interface operations {
                      *         "edit_mode": "in_place",
                      *         "imported_from": null,
                      *         "origin": "native",
+                     *         "owner": "vitrina",
                      *         "owned_by_copy": false,
                      *         "acts": [
                      *           "edit",
@@ -208713,7 +208818,8 @@ export interface operations {
                      *           "accept",
                      *           "void",
                      *           "delete"
-                     *         ]
+                     *         ],
+                     *         "import_review": null
                      *       }
                      *     }
                      */
@@ -209271,7 +209377,7 @@ export interface operations {
                         unit_price_clp?: number | null;
                         /** @description Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps. */
                         quantity?: number;
-                        /** @description Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps. `0` removes it. */
+                        /** @description Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps, unless its units go down: then it goes down with them, the discount per unit staying the same (to the currency’s smallest unit, half up; 6 units with 150000 off, saved with 4, have 100000 off). Sending the line’s stored discount is the same as omitting it; any other value is a new price. `0` removes it. */
                         discount_clp?: number;
                         /** @enum {string} */
                         tax_treatment?: "afecto" | "exento" | "no_gravado";
@@ -209443,6 +209549,7 @@ export interface operations {
                      *         "edit_mode": "in_place",
                      *         "imported_from": null,
                      *         "origin": "native",
+                     *         "owner": "vitrina",
                      *         "owned_by_copy": false,
                      *         "acts": [
                      *           "edit",
@@ -209450,7 +209557,8 @@ export interface operations {
                      *           "accept",
                      *           "void",
                      *           "delete"
-                     *         ]
+                     *         ],
+                     *         "import_review": null
                      *       }
                      *     }
                      */
@@ -209690,6 +209798,7 @@ export interface operations {
                      *         "edit_mode": "in_place",
                      *         "imported_from": null,
                      *         "origin": "native",
+                     *         "owner": "vitrina",
                      *         "owned_by_copy": false,
                      *         "acts": [
                      *           "edit",
@@ -209697,7 +209806,8 @@ export interface operations {
                      *           "accept",
                      *           "void",
                      *           "delete"
-                     *         ]
+                     *         ],
+                     *         "import_review": null
                      *       }
                      *     }
                      */
@@ -209800,7 +209910,7 @@ export interface operations {
                     unit_price_clp?: number | null;
                     /** @description Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps. */
                     quantity?: number;
-                    /** @description Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps. `0` removes it. */
+                    /** @description Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps, unless its units go down: then it goes down with them, the discount per unit staying the same (to the currency’s smallest unit, half up; 6 units with 150000 off, saved with 4, have 100000 off). Sending the line’s stored discount is the same as omitting it; any other value is a new price. `0` removes it. */
                     discount_clp?: number;
                     /** @enum {string} */
                     tax_treatment?: "afecto" | "exento" | "no_gravado";
@@ -209823,10 +209933,82 @@ export interface operations {
                     label?: string;
                     /** Format: uuid */
                     template_line_id?: string | null;
+                    /** @description `import_review.unresolved_lines[].key`: this line resolves that line of the previous system. Send it with the prestación (or pack) the person picked; its quantity, price, discount and note are taken from the previous system’s line, whatever the body says. */
+                    imported_line_key?: string | null;
                 };
             };
         };
         responses: {
+            /** @description The line a repeat of `imported_line_key` finds */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            tenant_id: string;
+                            /** Format: uuid */
+                            budget_id: string;
+                            /** Format: uuid */
+                            clinic_service_id: string | null;
+                            /** Format: uuid */
+                            pack_id: string | null;
+                            label: string;
+                            quantity: number;
+                            unit_price_clp: number;
+                            /** @description Off the whole line. */
+                            discount_clp: number;
+                            /** @description `quantity × unit_price_clp − discount_clp`. */
+                            total_clp: number;
+                            /** @description Its share of the descuento comercial, never part of `discount_clp`: the line owes `total_clp − commercial_share_clp`. */
+                            commercial_share_clp: number;
+                            /** @description The ordered steps that produced `unit_price_clp`. */
+                            price_explain: unknown[];
+                            /** @enum {string} */
+                            tax_treatment: "afecto" | "exento" | "no_gravado";
+                            phase: number;
+                            tooth_or_zone: {
+                                [key: string]: unknown;
+                            } | null;
+                            /** @description `tooth_or_zone` in words («Diente 16»). */
+                            where_label: string | null;
+                            /** @description The professional’s own remark. Never shown to the patient. */
+                            note: string | null;
+                            sort_order: number;
+                            accepted_at: string | null;
+                            /** @enum {string|null} */
+                            accepted_via: "staff" | "patient_link" | null;
+                            accepted_by_user_id: string | null;
+                            /**
+                             * Format: uuid
+                             * @description The accepted line of the earlier version this one carries.
+                             */
+                            carried_from_item_id: string | null;
+                            /** Format: uuid */
+                            obligation_id: string | null;
+                            declined_at: string | null;
+                            declined_by_user_id: string | null;
+                            removed_at: string | null;
+                            removed_by_user_id: string | null;
+                            removed_reason: string | null;
+                            created_at: string;
+                            updated_at: string;
+                        };
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
             /** @description Budget line */
             201: {
                 headers: {
@@ -209867,13 +210049,74 @@ export interface operations {
                      *         "where_label": null,
                      *         "note": "Control final",
                      *         "sort_order": 2,
+                     *         "accepted_at": null,
+                     *         "accepted_via": null,
+                     *         "accepted_by_user_id": null,
+                     *         "carried_from_item_id": null,
+                     *         "obligation_id": null,
+                     *         "declined_at": null,
+                     *         "declined_by_user_id": null,
+                     *         "removed_at": null,
+                     *         "removed_by_user_id": null,
+                     *         "removed_reason": null,
                      *         "created_at": "2026-09-22T22:21:15.470Z",
                      *         "updated_at": "2026-09-22T22:21:15.470Z"
                      *       }
                      *     }
                      */
                     "application/json": {
-                        data?: unknown;
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            tenant_id: string;
+                            /** Format: uuid */
+                            budget_id: string;
+                            /** Format: uuid */
+                            clinic_service_id: string | null;
+                            /** Format: uuid */
+                            pack_id: string | null;
+                            label: string;
+                            quantity: number;
+                            unit_price_clp: number;
+                            /** @description Off the whole line. */
+                            discount_clp: number;
+                            /** @description `quantity × unit_price_clp − discount_clp`. */
+                            total_clp: number;
+                            /** @description Its share of the descuento comercial, never part of `discount_clp`: the line owes `total_clp − commercial_share_clp`. */
+                            commercial_share_clp: number;
+                            /** @description The ordered steps that produced `unit_price_clp`. */
+                            price_explain: unknown[];
+                            /** @enum {string} */
+                            tax_treatment: "afecto" | "exento" | "no_gravado";
+                            phase: number;
+                            tooth_or_zone: {
+                                [key: string]: unknown;
+                            } | null;
+                            /** @description `tooth_or_zone` in words («Diente 16»). */
+                            where_label: string | null;
+                            /** @description The professional’s own remark. Never shown to the patient. */
+                            note: string | null;
+                            sort_order: number;
+                            accepted_at: string | null;
+                            /** @enum {string|null} */
+                            accepted_via: "staff" | "patient_link" | null;
+                            accepted_by_user_id: string | null;
+                            /**
+                             * Format: uuid
+                             * @description The accepted line of the earlier version this one carries.
+                             */
+                            carried_from_item_id: string | null;
+                            /** Format: uuid */
+                            obligation_id: string | null;
+                            declined_at: string | null;
+                            declined_by_user_id: string | null;
+                            removed_at: string | null;
+                            removed_by_user_id: string | null;
+                            removed_reason: string | null;
+                            created_at: string;
+                            updated_at: string;
+                        };
                         /**
                          * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
                          * @example CLP
@@ -210032,6 +210275,7 @@ export interface operations {
                     label?: string;
                     quantity?: number;
                     unit_price_clp?: number;
+                    /** @description Pesos off the whole line, taken as sent. Omitted: unchanged, unless `quantity` goes down: then it goes down with the units, the discount per unit staying the same (to the currency’s smallest unit, half up). More than the line costs answers 400 `discount_over_line`. */
                     discount_clp?: number;
                     /** @enum {string} */
                     tax_treatment?: "afecto" | "exento" | "no_gravado";
@@ -210601,6 +210845,8 @@ export interface operations {
                     /** Format: uuid */
                     contact_id?: string | null;
                     reason?: string | null;
+                    /** @description Imported presupuesto only: its lines (`budget_item_id`) done in the previous system. They are not charged; the others are. Omitted: the ones that system itself says it did. */
+                    done_before?: string[] | null;
                 };
             };
         };
@@ -211242,6 +211488,7 @@ export interface operations {
                      *           "edit_mode": "in_place",
                      *           "imported_from": null,
                      *           "origin": "native",
+                     *           "owner": "vitrina",
                      *           "owned_by_copy": false,
                      *           "acts": [
                      *             "edit",
@@ -211249,7 +211496,8 @@ export interface operations {
                      *             "accept",
                      *             "void",
                      *             "delete"
-                     *           ]
+                     *           ],
+                     *           "import_review": null
                      *         },
                      *         "total_clp": 625000,
                      *         "cuotas": [
@@ -211985,8 +212233,10 @@ export interface operations {
                      *         "edit_mode": "in_place",
                      *         "imported_from": null,
                      *         "origin": "native",
+                     *         "owner": "vitrina",
                      *         "owned_by_copy": false,
-                     *         "acts": []
+                     *         "acts": [],
+                     *         "import_review": null
                      *       }
                      *     }
                      */
@@ -212239,6 +212489,7 @@ export interface operations {
                      *         "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
                      *         "source": "native",
                      *         "external_id": null,
+                     *         "imported_from": null,
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "name": "Ortodoncia fija superior e inferior",
                      *         "diagnosis": "Apiñamiento anterosuperior moderado",
@@ -212817,6 +213068,7 @@ export interface operations {
                      *         "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
                      *         "source": "native",
                      *         "external_id": null,
+                     *         "imported_from": null,
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "name": "Ortodoncia fija superior e inferior",
                      *         "diagnosis": "Apiñamiento anterosuperior moderado",
@@ -213128,6 +213380,7 @@ export interface operations {
                      *         "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
                      *         "source": "native",
                      *         "external_id": null,
+                     *         "imported_from": null,
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "name": "Ortodoncia fija superior e inferior",
                      *         "diagnosis": "Apiñamiento anterosuperior moderado",
@@ -213370,6 +213623,7 @@ export interface operations {
                      *         "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
                      *         "source": "native",
                      *         "external_id": null,
+                     *         "imported_from": null,
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "name": "Ortodoncia fija superior e inferior",
                      *         "diagnosis": "Apiñamiento anterosuperior moderado",
@@ -214096,6 +214350,8 @@ export interface operations {
                     status: "pending" | "scheduled" | "performed" | "cancelled";
                     /** Format: uuid */
                     appointment_id?: string | null;
+                    /** @description Why a line done in the previous system is undone. Needed only when the clinic asks for the reason of its changes (400 `undo_reason_required`). */
+                    reason?: string | null;
                 };
             };
         };
@@ -214591,6 +214847,7 @@ export interface operations {
                      *         "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
                      *         "source": "native",
                      *         "external_id": null,
+                     *         "imported_from": null,
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "name": "Ortodoncia fija superior e inferior",
                      *         "diagnosis": "Apiñamiento anterosuperior moderado",
@@ -214935,6 +215192,7 @@ export interface operations {
                      *         "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
                      *         "source": "native",
                      *         "external_id": null,
+                     *         "imported_from": null,
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "name": "Ortodoncia fija superior e inferior",
                      *         "diagnosis": "Apiñamiento anterosuperior moderado",
@@ -215197,6 +215455,7 @@ export interface operations {
                      *         "tenant_id": "a1a1a1a1-0000-4000-8000-000000000001",
                      *         "source": "native",
                      *         "external_id": null,
+                     *         "imported_from": null,
                      *         "clinic_patient_id": "b1b0b8de-0000-4000-8000-000000000001",
                      *         "name": "Ortodoncia fija superior e inferior",
                      *         "diagnosis": "Apiñamiento anterosuperior moderado",
@@ -215560,6 +215819,7 @@ export interface operations {
                      *         "edit_mode": "in_place",
                      *         "imported_from": null,
                      *         "origin": "native",
+                     *         "owner": "vitrina",
                      *         "owned_by_copy": false,
                      *         "acts": [
                      *           "edit",
@@ -215567,7 +215827,8 @@ export interface operations {
                      *           "accept",
                      *           "void",
                      *           "delete"
-                     *         ]
+                     *         ],
+                     *         "import_review": null
                      *       }
                      *     }
                      */
