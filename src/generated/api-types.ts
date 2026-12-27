@@ -17428,7 +17428,7 @@ export interface paths {
         get?: never;
         /**
          * Save the builder's whole presupuesto (header and lines)
-         * @description The header fields of `PATCH /clinic/budgets/{id}` plus the WHOLE paper (`items`, as `POST /clinic/budgets` takes them). The presupuesto's `edit_mode` says what happens: `in_place` (a draft) changes it; `new_version` (a sent one) writes its next version as a DRAFT with this content, through the same door as `POST /clinic/budgets/{id}/supersede`, and answers with that new folio; the sent one stays as it is until the new version is sent. Any other state answers 409 `not_editable` (duplicate it with `POST /clinic/budgets` instead). A line that is the same work as one already there (same prestación or pack, same spot and faces, same price question) keeps that line and its frozen price; the rest are priced now; lines left out are removed (an accepted, carried line never is). A hand-typed price on a NEW line needs the re-pricing permission, as on a create.
+         * @description The header fields of `PATCH /clinic/budgets/{id}` plus the WHOLE paper (`items`, as `POST /clinic/budgets` takes them). The presupuesto's `edit_mode` says what happens: `in_place` (a draft) changes it; `new_version` (a sent one) writes its next version as a DRAFT with this content, through the same door as `POST /clinic/budgets/{id}/supersede`, and answers with that new folio; the sent one stays as it is until the new version is sent. Any other state answers 409 `not_editable` (duplicate it with `POST /clinic/budgets` instead). A line that is the same work as one already there (same prestación or pack, same spot and faces, same price question) keeps that line and its frozen price; a field it leaves out (`discount_clp`, `quantity`, `phase`, `note`) stays as it is. The rest are priced now, one sent with another `discount_clp` (0 = none) included; lines left out are removed (an accepted, carried line never is). A hand-typed price on a NEW line needs the re-pricing permission, as on a create.
          */
         put: operations["clinic_budget_content_replace"];
         post?: never;
@@ -207684,13 +207684,13 @@ export interface operations {
                         /** Format: uuid */
                         pack_id?: string | null;
                         unit_price_clp?: number | null;
-                        /** @default 1 */
+                        /** @description Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps. */
                         quantity?: number;
-                        /** @default 0 */
+                        /** @description Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps. `0` removes it. */
                         discount_clp?: number;
                         /** @enum {string} */
                         tax_treatment?: "afecto" | "exento" | "no_gravado";
-                        /** @default 1 */
+                        /** @description Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps. */
                         phase?: number;
                         tooth_or_zone?: {
                             fdi: number[];
@@ -209269,13 +209269,13 @@ export interface operations {
                         /** Format: uuid */
                         pack_id?: string | null;
                         unit_price_clp?: number | null;
-                        /** @default 1 */
+                        /** @description Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps. */
                         quantity?: number;
-                        /** @default 0 */
+                        /** @description Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps. `0` removes it. */
                         discount_clp?: number;
                         /** @enum {string} */
                         tax_treatment?: "afecto" | "exento" | "no_gravado";
-                        /** @default 1 */
+                        /** @description Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps. */
                         phase?: number;
                         tooth_or_zone?: {
                             fdi: number[];
@@ -209798,13 +209798,13 @@ export interface operations {
                     /** Format: uuid */
                     pack_id?: string | null;
                     unit_price_clp?: number | null;
-                    /** @default 1 */
+                    /** @description Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps. */
                     quantity?: number;
-                    /** @default 0 */
+                    /** @description Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps. `0` removes it. */
                     discount_clp?: number;
                     /** @enum {string} */
                     tax_treatment?: "afecto" | "exento" | "no_gravado";
-                    /** @default 1 */
+                    /** @description Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps. */
                     phase?: number;
                     tooth_or_zone?: {
                         fdi: number[];

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.10.0",
+    "version": "26.11.11",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -334731,13 +334731,13 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 999,
-                          "default": 1
+                          "description": "Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps."
                         },
                         "discount_clp": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9999999999,
-                          "default": 0
+                          "description": "Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps. `0` removes it."
                         },
                         "tax_treatment": {
                           "type": "string",
@@ -334751,7 +334751,7 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 99,
-                          "default": 1
+                          "description": "Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps."
                         },
                         "tooth_or_zone": {
                           "anyOf": [
@@ -336917,7 +336917,7 @@
       "put": {
         "operationId": "clinic_budget_content_replace",
         "summary": "Save the builder's whole presupuesto (header and lines)",
-        "description": "The header fields of `PATCH /clinic/budgets/{id}` plus the WHOLE paper (`items`, as `POST /clinic/budgets` takes them). The presupuesto's `edit_mode` says what happens: `in_place` (a draft) changes it; `new_version` (a sent one) writes its next version as a DRAFT with this content, through the same door as `POST /clinic/budgets/{id}/supersede`, and answers with that new folio; the sent one stays as it is until the new version is sent. Any other state answers 409 `not_editable` (duplicate it with `POST /clinic/budgets` instead). A line that is the same work as one already there (same prestación or pack, same spot and faces, same price question) keeps that line and its frozen price; the rest are priced now; lines left out are removed (an accepted, carried line never is). A hand-typed price on a NEW line needs the re-pricing permission, as on a create.",
+        "description": "The header fields of `PATCH /clinic/budgets/{id}` plus the WHOLE paper (`items`, as `POST /clinic/budgets` takes them). The presupuesto's `edit_mode` says what happens: `in_place` (a draft) changes it; `new_version` (a sent one) writes its next version as a DRAFT with this content, through the same door as `POST /clinic/budgets/{id}/supersede`, and answers with that new folio; the sent one stays as it is until the new version is sent. Any other state answers 409 `not_editable` (duplicate it with `POST /clinic/budgets` instead). A line that is the same work as one already there (same prestación or pack, same spot and faces, same price question) keeps that line and its frozen price; a field it leaves out (`discount_clp`, `quantity`, `phase`, `note`) stays as it is. The rest are priced now, one sent with another `discount_clp` (0 = none) included; lines left out are removed (an accepted, carried line never is). A hand-typed price on a NEW line needs the re-pricing permission, as on a create.",
         "security": [
           {
             "BearerAuth": []
@@ -337074,13 +337074,13 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 999,
-                          "default": 1
+                          "description": "Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps."
                         },
                         "discount_clp": {
                           "type": "integer",
                           "minimum": 0,
                           "maximum": 9999999999,
-                          "default": 0
+                          "description": "Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps. `0` removes it."
                         },
                         "tax_treatment": {
                           "type": "string",
@@ -337094,7 +337094,7 @@
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 99,
-                          "default": 1
+                          "description": "Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps."
                         },
                         "tooth_or_zone": {
                           "anyOf": [
@@ -337902,13 +337902,13 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 999,
-                    "default": 1
+                    "description": "Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps."
                   },
                   "discount_clp": {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 9999999999,
-                    "default": 0
+                    "description": "Pesos off the whole line. Omitted: none on a new line (or its plantilla’s); unchanged on a line `PUT …/content` keeps. `0` removes it."
                   },
                   "tax_treatment": {
                     "type": "string",
@@ -337922,7 +337922,7 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 99,
-                    "default": 1
+                    "description": "Omitted: 1 on a new line; unchanged on a line `PUT …/content` keeps."
                   },
                   "tooth_or_zone": {
                     "anyOf": [
