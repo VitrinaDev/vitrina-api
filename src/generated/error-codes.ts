@@ -16,6 +16,7 @@ export type ErrorCode =
   | 'WORKFLOW_DRAFT_STALE'
   | 'WORKFLOW_HAS_ISSUES'
   | 'WORKFLOW_PATH_NOT_READY'
+  | 'WORKFLOW_EXISTING_PEOPLE_WRAPPED'
   | 'sitio_kind_mismatch'
   | 'video_too_large'
   | 'video_type_unsupported'
@@ -421,6 +422,7 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'WORKFLOW_DRAFT_STALE',
   'WORKFLOW_HAS_ISSUES',
   'WORKFLOW_PATH_NOT_READY',
+  'WORKFLOW_EXISTING_PEOPLE_WRAPPED',
   'sitio_kind_mismatch',
   'video_too_large',
   'video_type_unsupported',

@@ -57,6 +57,7 @@
                   "WORKFLOW_DRAFT_STALE",
                   "WORKFLOW_HAS_ISSUES",
                   "WORKFLOW_PATH_NOT_READY",
+                  "WORKFLOW_EXISTING_PEOPLE_WRAPPED",
                   "sitio_kind_mismatch",
                   "video_too_large",
                   "video_type_unsupported",
@@ -86904,6 +86905,25 @@
           "automation_turned_on": {
             "type": "boolean",
             "description": "Turning a camino on in an automation that was off turned the automation on too («Encendimos la automatización»)."
+          },
+          "started_paths": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name"
+              ]
+            },
+            "description": "Every path this switch started: this one, and the others that were on and waited for the automation. `existing_people` was applied to all of them."
           }
         },
         "required": [
@@ -86926,7 +86946,7 @@
         "properties": {
           "key": {
             "type": "string",
-            "description": "Open key: origins `form`, `import`, `manual`, `website`, `campaign`, `chileautos`, `yapo`, `mercadolibre`, `facebook_marketplace`, `marketplace`, `whatsapp` (wrote by WhatsApp directly), `instagram`, `email`, `messenger`, `other`; channels `whatsapp`, `instagram`, `email`, `other`; left-out reasons `form`, `team`, `other_followup`, `account`, `stopped`, `not_due`. New keys may appear."
+            "description": "Open key: origins `form`, `import`, `manual`, `website`, `campaign`, `chileautos`, `yapo`, `mercadolibre`, `facebook_marketplace`, `marketplace`, `whatsapp` (wrote by WhatsApp directly), `instagram`, `email`, `messenger`, `other`; channels `whatsapp`, `instagram`, `email`, `other`; left-out reasons `form`, `team`, `other_followup`, `account`, `stopped`, `not_due`, `followed_up`. New keys may appear."
           },
           "label": {
             "type": "string",
@@ -87248,7 +87268,7 @@
           "cost_missing",
           "per_person"
         ],
-        "description": "Who it writes to today: count by origin and by channel, its sentence, the 7-day worst-case cost."
+        "description": "Who it writes to today: count by origin and by channel, its sentence, the 7-day worst-case cost. Counted as if everyone already silent entered (`existing_people: include`)."
       },
       "WorkflowActivationAudience": {
         "type": [
@@ -87574,6 +87594,90 @@
                 "audience": {
                   "$ref": "#/components/schemas/WorkflowPathAudience"
                 },
+                "existing_people": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "held": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "In a follow-up of the previous engine: halfway, in the queue or with a draft waiting for approval."
+                    },
+                    "held_detail": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "in_progress": {
+                          "type": "integer"
+                        },
+                        "queued": {
+                          "type": "integer"
+                        },
+                        "drafts": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "in_progress",
+                        "queued",
+                        "drafts"
+                      ],
+                      "description": "`held`, by where each person stands. null = not counted."
+                    },
+                    "resumes": {
+                      "type": "boolean",
+                      "description": "true = it was only paused: turning it on keeps its own people and ends nobody’s follow-up, and `waiting` counts only who went silent during the pause. false = there are people of the previous engine (`held_detail`) or it never ran: with `leave`, those follow-ups end and their drafts are closed."
+                    },
+                    "waiting": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Already silent, and nothing was written to them."
+                    },
+                    "total": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "null = more people than `held` and `waiting` say (a minimum), or they could not be counted."
+                    },
+                    "per_day": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "How many overdue people are written to per day in the whole workspace: the same number on every path. null = no pace to promise (show none): whoever has been silent for 14 days or more is written to only after a person approves the message."
+                    },
+                    "can_leave_out": {
+                      "type": "boolean",
+                      "description": "false = still on the previous engine: turning it on takes everyone."
+                    }
+                  },
+                  "required": [
+                    "held",
+                    "held_detail",
+                    "resumes",
+                    "waiting",
+                    "total",
+                    "per_day",
+                    "can_leave_out"
+                  ],
+                  "description": "A follow-up path only: the people whose silence started while the path was off or before it ever ran (whoever went silent while it was on continues without being asked for, and is not counted). They enter only when the path is turned on with `existing_people: include`. null = not a follow-up."
+                },
+                "also_starts": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Keys of the other paths that start if this one is turned on: the automation is off, and turning on a path turns it on with every path that is on. `existing_people` in the request applies to all of them."
+                },
                 "messages_customer": {
                   "type": "boolean"
                 },
@@ -87598,6 +87702,8 @@
                 "status",
                 "would_enter_today",
                 "audience",
+                "existing_people",
+                "also_starts",
                 "messages_customer",
                 "missing",
                 "notes"
@@ -498611,7 +498717,7 @@
       "post": {
         "operationId": "workflow_activate_create",
         "summary": "Activate an automation",
-        "description": "Turns it on: from now on its entry starts runs. The draft is published first when it has unpublished changes, so what you tested is what runs. Read `GET /workflows/{id}/activation-preview` first: it says whether it writes to customers, how many would enter today and what is missing. Every message still passes the workspace’s sending limits (contact hours, daily cap, «no contactar», the 24 h WhatsApp window). 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: automation_sends_data_out`) when it has a step that sends data to another system. Requires `workflows:activate` (owners and admins by default); an included automation whose switch is the follow-up rails’ («Al llegar», «Si no responde», «Avisos») also takes `followups:write`, as its old switch (`POST /followups/resume`) did. A connected AI app holds `workflows:activate` only with the area «Encender y pausar automatizaciones», and over MCP (`call_operation`) it runs only with the person’s `confirm: true`, as do a path’s switch-on and a publish over an active automation.",
+        "description": "Turns it on: from now on its entry starts runs. The draft is published first when it has unpublished changes, so what you tested is what runs. Read `GET /workflows/{id}/activation-preview` first: it says whether it writes to customers, how many would enter today and what is missing. Every message still passes the workspace’s sending limits (contact hours, daily cap, «no contactar», the 24 h WhatsApp window). 422 `WORKFLOW_HAS_ISSUES` while the draft has blocking issues. A follow-up path starts only people whose silence begins from now on, unless the body says `existing_people: include`. On a clinic, a credential that reads patients as pseudonyms gets 403 (`details.code: automation_sends_data_out`) when it has a step that sends data to another system. Requires `workflows:activate` (owners and admins by default); an included automation whose switch is the follow-up rails’ («Al llegar», «Si no responde», «Avisos») also takes `followups:write`, as its old switch (`POST /followups/resume`) did. A connected AI app holds `workflows:activate` only with the area «Encender y pausar automatizaciones», and over MCP (`call_operation`) it runs only with the person’s `confirm: true`, as do a path’s switch-on and a publish over an active automation.",
         "security": [
           {
             "BearerAuth": []
@@ -498643,6 +498749,29 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "existing_people": {
+                    "type": "string",
+                    "enum": [
+                      "leave",
+                      "include"
+                    ],
+                    "description": "Who was already silent when a follow-up path is turned on (the activation preview counts them in `per_path[].existing_people`). `leave` (default, also with no body): only people whose silence starts from now on enter. `include`: they enter too, the overdue ones wait their turn in a queue, and whoever has been silent for 14 days or more is written to only after a person approves the message. An automation still on the previous engine cannot leave them out: `leave` answers 422 `WORKFLOW_EXISTING_PEOPLE_WRAPPED`, and with no value it takes everyone, as before."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "existing_people": "leave"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Activate an automation",
@@ -503158,7 +503287,7 @@
       "post": {
         "operationId": "workflow_path_activate_create",
         "summary": "Turn a path on",
-        "description": "Turns ONE path on, at once (a path's switch is state, not part of a version: no publish needed). It starts runs only while the automation itself is active too; turning on a path of a paused automation only marks it. Same checks as activating the automation: blocking issues of that path refuse it (422 `WORKFLOW_HAS_ISSUES`), and so does what the path still needs (a channel to connect, a choice to make: 422 `WORKFLOW_PATH_NOT_READY`, `details.missing` = its items; while it is off these never block the automation's publish, they are notes with their `path`); every message still passes the workspace's sending limits. Answers the path. Requires `workflows:activate`; for an included automation whose switch is the follow-up rails' («Al llegar», «Si no responde», «Avisos»), `followups:write` is enough, as for the automation.",
+        "description": "Turns ONE path on, at once (a path's switch is state, not part of a version: no publish needed). It starts runs only while the automation itself is active too; turning on a path of a paused automation only marks it. Same checks as activating the automation: blocking issues of that path refuse it (422 `WORKFLOW_HAS_ISSUES`), and so does what the path still needs (a channel to connect, a choice to make: 422 `WORKFLOW_PATH_NOT_READY`, `details.missing` = its items; while it is off these never block the automation's publish, they are notes with their `path`); every message still passes the workspace's sending limits. Answers the path. A follow-up path starts only people whose silence begins from now on, unless the body says `existing_people: include`. Requires `workflows:activate`; for an included automation whose switch is the follow-up rails' («Al llegar», «Si no responde», «Avisos»), `followups:write` is enough, as for the automation.",
         "security": [
           {
             "BearerAuth": []
@@ -503199,6 +503328,29 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "existing_people": {
+                    "type": "string",
+                    "enum": [
+                      "leave",
+                      "include"
+                    ],
+                    "description": "Who was already silent when a follow-up path is turned on (the activation preview counts them in `per_path[].existing_people`). `leave` (default, also with no body): only people whose silence starts from now on enter. `include`: they enter too, the overdue ones wait their turn in a queue, and whoever has been silent for 14 days or more is written to only after a person approves the message. An automation still on the previous engine cannot leave them out: `leave` answers 422 `WORKFLOW_EXISTING_PEOPLE_WRAPPED`, and with no value it takes everyone, as before."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "existing_people": "leave"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Turn a path on",
@@ -503738,6 +503890,20 @@
                             "sentence": "Costo por persona si no responde: hasta 2 plantillas de WhatsApp, a lo más $170 sin IVA (dólar del 23-12-2026). Las cobra Meta, hasta $85 cada una."
                           }
                         },
+                        "existing_people": {
+                          "held": 0,
+                          "held_detail": {
+                            "in_progress": 0,
+                            "queued": 0,
+                            "drafts": 0
+                          },
+                          "resumes": false,
+                          "waiting": 12,
+                          "total": 12,
+                          "per_day": null,
+                          "can_leave_out": true
+                        },
+                        "also_starts": [],
                         "messages_customer": true,
                         "missing": [
                           {
