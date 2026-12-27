@@ -68753,6 +68753,11 @@ export interface components {
              * @enum {string|null}
              */
             missing_reason: "no_creative" | "source_expired" | "not_an_image" | "unreadable" | null;
+            /**
+             * @description The ad’s platform, only as the engine row’s own provider names it (never guessed). A `google` ad with `state: missing` / `no_creative` is a text ad: draw a «Google · anuncio de texto» tile, not a missing picture. Absent = unknown: draw the neutral placeholder, no label.
+             * @enum {string|null}
+             */
+            platform?: "meta" | "google" | null;
         };
         /** @description Only with `steps=1`. The row’s ONE verdict (`verdict_rules`); `null` on the unmapped bucket. Its `action` comes from the same place. */
         AdsRowVerdict: {

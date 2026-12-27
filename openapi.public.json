@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.14.2",
+    "version": "26.15.6",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -90574,6 +90574,18 @@
               null
             ],
             "description": "Why there is no picture: `no_creative` (the engine holds none), `source_expired` (Meta’s link died before a copy was taken), `not_an_image`, `unreadable`. `null` unless `state: missing`."
+          },
+          "platform": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "meta",
+              "google",
+              null
+            ],
+            "description": "The ad’s platform, only as the engine row’s own provider names it (never guessed). A `google` ad with `state: missing` / `no_creative` is a text ad: draw a «Google · anuncio de texto» tile, not a missing picture. Absent = unknown: draw the neutral placeholder, no label."
           }
         },
         "required": [
