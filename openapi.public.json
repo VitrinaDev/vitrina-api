@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.18.2",
+    "version": "26.18.3",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -90488,6 +90488,10 @@
             "type": "boolean",
             "description": "`false` = the clinic software reports no attendance: «asistieron» and «no asistieron» are `null` — show «—», never 0. Absent = measured."
           },
+          "quotes_measured": {
+            "type": "boolean",
+            "description": "Whether presupuestos have a source: the clinic software reports them, the agenda is Vitrina’s own, or the workspace ever recorded one. `false` = presentados, aceptaron, por cobrar and the cohorts’ accepted-unpaid value are UNKNOWN (`null`): say the clinic software must be connected, never 0 / $0. Absent = as before."
+          },
           "start_unknown": {
             "type": "boolean",
             "description": "`true` when the measurement start could not be read: every ratio (return, primer pago, MER, accepted plans) is unknown — show «—», never a return over days nobody measured."
@@ -93451,7 +93455,7 @@
               "number",
               "null"
             ],
-            "description": "Clinics: per accepted plan, its accepted value minus every payment ever made on the plan’s lineage (before the period too), floored at 0."
+            "description": "Clinics: per accepted plan, its accepted value minus every payment ever made on the plan’s lineage (before the period too), floored at 0. `null` = unknown (also with `coverage.quotes_measured: false`), never $0."
           },
           "new_patients": {
             "type": [
@@ -94857,7 +94861,7 @@
               "said_no",
               "to_collect"
             ],
-            "description": "Clinics: the presupuestos, in people."
+            "description": "Clinics: the presupuestos, in people. `null` = unknown: with `coverage.quotes_measured: false` the workspace has no presupuestos source (say the clinic software must be connected), never 0."
           },
           "by_treatment": {
             "type": [
@@ -95591,6 +95595,18 @@
                 "description": "The Resumen’s currency guard: the ad account bills in another currency than the cash (or its currency is unknown). Every month’s spend, return, maturation and 6-month figure is withheld."
               }
             ]
+          },
+          "people_counted_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "The day people are counted from (the people family’s start, `coverage.people.measured_from`): a month that ends before it has `new_people` `null` (unknown: say from which day people are counted), never 0; a month that starts before it counts from it. `null` = unknown or no conversation yet (nothing withheld)."
+          },
+          "quotes_measured": {
+            "type": "boolean",
+            "description": "Clinics: whether presupuestos have a source (`coverage.quotes_measured`). `false` = every month’s `open_value` is `null`: say the clinic software must be connected, never $0. Absent = unknown or not a clinic."
           }
         },
         "required": [

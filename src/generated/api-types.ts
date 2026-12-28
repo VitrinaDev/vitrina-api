@@ -68725,6 +68725,8 @@ export interface components {
             accepted_recorded?: boolean;
             /** @description `false` = the clinic software reports no attendance: «asistieron» and «no asistieron» are `null` — show «—», never 0. Absent = measured. */
             attendance_recorded?: boolean;
+            /** @description Whether presupuestos have a source: the clinic software reports them, the agenda is Vitrina’s own, or the workspace ever recorded one. `false` = presentados, aceptaron, por cobrar and the cohorts’ accepted-unpaid value are UNKNOWN (`null`): say the clinic software must be connected, never 0 / $0. Absent = as before. */
+            quotes_measured?: boolean;
             /** @description `true` when the measurement start could not be read: every ratio (return, primer pago, MER, accepted plans) is unknown — show «—», never a return over days nobody measured. */
             start_unknown?: boolean;
         };
@@ -69478,7 +69480,7 @@ export interface components {
             /** @description The spend, without IVA or any agency fee. */
             invertido: number | null;
             cobrado: number | null;
-            /** @description Clinics: per accepted plan, its accepted value minus every payment ever made on the plan’s lineage (before the period too), floored at 0. */
+            /** @description Clinics: per accepted plan, its accepted value minus every payment ever made on the plan’s lineage (before the period too), floored at 0. `null` = unknown (also with `coverage.quotes_measured: false`), never $0. */
             por_cobrar?: number | null;
             /** @description People who paid («paciente nuevo»). */
             new_patients: number | null;
@@ -69818,7 +69820,7 @@ export interface components {
             leads_or_follow_up: {
                 not_booked: number | null;
             };
-            /** @description Clinics: the presupuestos, in people. */
+            /** @description Clinics: the presupuestos, in people. `null` = unknown: with `coverage.quotes_measured: false` the workspace has no presupuestos source (say the clinic software must be connected), never 0. */
             quotes?: {
                 presented: number;
                 accepted: {
@@ -70042,6 +70044,10 @@ export interface components {
             /** @enum {string} */
             joins_state: "ready" | "pending" | "unavailable";
             ratios_unavailable: components["schemas"]["AdsRatioGap"] & unknown;
+            /** @description The day people are counted from (the people family’s start, `coverage.people.measured_from`): a month that ends before it has `new_people` `null` (unknown: say from which day people are counted), never 0; a month that starts before it counts from it. `null` = unknown or no conversation yet (nothing withheld). */
+            people_counted_from?: string | null;
+            /** @description Clinics: whether presupuestos have a source (`coverage.quotes_measured`). `false` = every month’s `open_value` is `null`: say the clinic software must be connected, never $0. Absent = unknown or not a clinic. */
+            quotes_measured?: boolean;
         };
         AdsReportFilterOptions: {
             window: {
