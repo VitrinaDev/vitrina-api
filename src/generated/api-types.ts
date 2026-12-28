@@ -4768,6 +4768,8 @@ export interface paths {
          *
          *     A superseded row stays readable rather than being overwritten, so the evidence trail survives the revocation.
          *
+         *     On the block a refused erasure request leaves, `legal_basis` gives the reason only to a caller with `clinic_record:read`; anybody else reads that the request was refused.
+         *
          *     For a signed-in member, `meta.other_contact_blocks` names the blocks of OTHER contacts with the same number that stop this one too: `[]` when there is none, `null` when they could not be read. `stops_here` is what each one can stop for this contact, and `lifts_here: false` one that is lifted only on the contact that holds it. `stops_scopes` are the scopes it refuses for this contact now, and `after_lift[scope]` the ones it still refuses once a lift of that scope on its `channel` is confirmed here: with an opt-out from everything on the number, marketing alone can be reopened and the rest stays. An opt-out kept only under the number is listed too, with its `source`, `recorded_at` and `created_by` null. `contact_name` is null for a member who may not read a patient’s contact. An API key or the MCP does not get the list.
          */
         get: operations["contact_outbound_preferences_list"];
