@@ -461216,6 +461216,8 @@ export interface operations {
                      *           "nombre": "Ortodoncia",
                      *           "enabled": true,
                      *           "is_editable": true,
+                     *           "plan_booking": null,
+                     *           "plan_booking_suggested": null,
                      *           "synced_at": null,
                      *           "created_at": "2026-09-22T22:21:14.433Z",
                      *           "updated_at": "2026-09-22T22:21:14.433Z"
@@ -461321,6 +461323,8 @@ export interface operations {
                      *         "nombre": "Ortodoncia",
                      *         "enabled": true,
                      *         "is_editable": true,
+                     *         "plan_booking": null,
+                     *         "plan_booking_suggested": null,
                      *         "synced_at": null,
                      *         "created_at": "2026-09-22T22:21:14.433Z",
                      *         "updated_at": "2026-09-22T22:21:14.433Z"
@@ -461506,6 +461510,8 @@ export interface operations {
                      *         "nombre": "Ortodoncia",
                      *         "enabled": true,
                      *         "is_editable": true,
+                     *         "plan_booking": null,
+                     *         "plan_booking_suggested": null,
                      *         "synced_at": null,
                      *         "created_at": "2026-09-22T22:21:14.433Z",
                      *         "updated_at": "2026-09-22T22:21:14.447Z"

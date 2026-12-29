@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.27.0",
+    "version": "26.28.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -722892,6 +722892,8 @@
                       "nombre": "Ortodoncia",
                       "enabled": true,
                       "is_editable": true,
+                      "plan_booking": null,
+                      "plan_booking_suggested": null,
                       "synced_at": null,
                       "created_at": "2026-09-22T22:21:14.433Z",
                       "updated_at": "2026-09-22T22:21:14.433Z"
@@ -723024,6 +723026,8 @@
                     "nombre": "Ortodoncia",
                     "enabled": true,
                     "is_editable": true,
+                    "plan_booking": null,
+                    "plan_booking_suggested": null,
                     "synced_at": null,
                     "created_at": "2026-09-22T22:21:14.433Z",
                     "updated_at": "2026-09-22T22:21:14.433Z"
@@ -723299,6 +723303,8 @@
                     "nombre": "Ortodoncia",
                     "enabled": true,
                     "is_editable": true,
+                    "plan_booking": null,
+                    "plan_booking_suggested": null,
                     "synced_at": null,
                     "created_at": "2026-09-22T22:21:14.433Z",
                     "updated_at": "2026-09-22T22:21:14.447Z"
