@@ -20507,7 +20507,7 @@ export interface paths {
         };
         /**
          * A cita's prestaciones, with what each one owes
-         * @description The prestación lines of one cita (`clinic_appointment_service`): catalog name, quantity, the unit price and discount FROZEN on the line, `total_clp` (quantity × unit price − discount; 0 when unpriced), whether it was performed, the plan item it performs, and `obligation_status` — the line's own debt: `none` (not performed, or already charged through an accepted presupuesto or a pack), `open` (owed, possibly partly paid), `paid` (fully paid) or `void` (cancelled). `suggested_line` (the cita was booked by motivo and has no prestación yet) is the motivo's usual prestación quoted for this patient (what adding it would charge), for staff to confirm by adding it; null otherwise. `first_visit_free` (on a line and on `suggested_line`) is true when the price is $0 because the prestación's «1.ª vez sin costo» fired for this patient. `total_clp` is what the visit charges: a line its pack pays counts $0. `nothing_to_charge` says why a visit with prestaciones charges nothing (`paid_by_pack`, `first_visit_free`, `already_paid` — every charging line is paid, `in_budget` — the work is an accepted presupuesto's, whose saldo is what is owed), null otherwise — «Cobrar» has nothing to offer for it; a cita with no line yet whose `suggested_line` is a $0 «1.ª vez sin costo» says `first_visit_free` too. `paid_by_pack` is true when a pack the patient bought pays for the line: it is charged nothing on its own and attending the cita uses one of the pack's sessions. `in_budget` is the folio of the accepted presupuesto that already charges the line (the plan row it performs is priced there): it opens no charge of its own. `editable` is false with `reason` `vendor_engine` for a Dentalink / Medilink / Reservo cita (its prestaciones live in the vendor's tratamiento), `cancelled` for a cancelled cita, `not_a_clinic_cita` for any other appointment. Never calls the clinic API.
+         * @description The prestación lines of one cita (`clinic_appointment_service`): catalog name, quantity, the unit price and discount FROZEN on the line, `total_clp` (quantity × unit price − discount; 0 when unpriced), whether it was performed, the plan item it performs, and `obligation_status` — the line's own debt: `none` (not performed, or already charged through an accepted presupuesto or a pack), `open` (owed, possibly partly paid), `paid` (fully paid) or `void` (cancelled). `suggested_line` (the cita was booked by motivo and has no prestación yet) is the motivo's usual prestación quoted for this patient (what adding it would charge), for staff to confirm by adding it; null otherwise. `first_visit_free` (on a line and on `suggested_line`) is true when the price is $0 because the prestación's «1.ª vez sin costo» fired for this patient. `total_clp` is what the visit charges: a line its pack pays counts $0. `nothing_to_charge` says why a visit with prestaciones charges nothing (`paid_by_pack`, `first_visit_free`, `already_paid` — every charging line is paid, `in_budget` — the work is an accepted presupuesto's, whose saldo is what is owed), null otherwise — «Cobrar» has nothing to offer for it; a cita with no line yet whose `suggested_line` is a $0 «1.ª vez sin costo» says `first_visit_free` too. `paid_by_pack` is true when a pack the patient bought pays for the line: it is charged nothing on its own and attending the cita uses one of the pack's sessions. `in_budget` is the folio of the accepted presupuesto that already charges the line (the plan row it performs is priced there): it opens no charge of its own. `editable` is false with `reason` `vendor_engine` for a Dentalink / Medilink / Reservo cita (its prestaciones live in the vendor's tratamiento), `cancelled` for a cancelled cita, `not_a_clinic_cita` for any other appointment. Never calls the clinic API. In the answer `unit_price_clp`, `discount_clp`, `total_clp` and `obligation_status` are null without `clinic_money:read` or `clinic_chair_money:write` (withheld, never 0). So are the visit's `total_clp` and `suggested_line.precio_clp`.
          */
         get: operations["clinic_appointment_services_list"];
         put?: never;
@@ -82843,6 +82843,10 @@ export interface components {
             nombre: string;
             enabled: boolean;
             is_editable: boolean;
+            /** @enum {string|null} */
+            plan_booking: "in_plan" | "separate" | null;
+            /** @enum {string|null} */
+            plan_booking_suggested: "in_plan" | "separate" | null;
             synced_at: string | null;
             created_at: string;
             updated_at: string;
@@ -461480,7 +461484,9 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
-                    enabled: boolean;
+                    enabled?: boolean;
+                    /** @enum {string|null} */
+                    plan_booking?: "in_plan" | "separate" | null;
                 };
             };
         };
