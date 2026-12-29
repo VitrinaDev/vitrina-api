@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.28.0",
+    "version": "26.31.2",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -162724,7 +162724,7 @@
       "get": {
         "operationId": "messaging_account_ai_until_human_reply_list",
         "summary": "Read the \"AI answers until a human replies\" channel setting",
-        "description": "After an AI→human handoff, does the agent keep answering until a teammate actually replies? Default **false** — a handoff mutes the AI immediately, which is the behaviour every account has today. The read fails closed, so this reports exactly what the runtime gate sees.",
+        "description": "After an AI→human handoff, does the agent keep answering until a teammate actually replies? Default **false** — a handoff mutes the AI immediately, which is the behaviour every account has today. The read fails closed, so this reports exactly what the runtime gate sees. `ai_books_while_awaiting_human` (default **true**) says whether the AI may book or move an appointment in that same window.",
         "security": [
           {
             "BearerAuth": []
@@ -162746,7 +162746,7 @@
         ],
         "responses": {
           "200": {
-            "description": "`{ ai_until_human_reply }`",
+            "description": "`{ ai_until_human_reply, ai_books_while_awaiting_human }`",
             "content": {
               "application/json": {
                 "schema": {
@@ -162761,7 +162761,8 @@
                 },
                 "example": {
                   "data": {
-                    "ai_until_human_reply": false
+                    "ai_until_human_reply": false,
+                    "ai_books_while_awaiting_human": true
                   }
                 }
               }
@@ -162828,7 +162829,7 @@
       "patch": {
         "operationId": "messaging_account_ai_until_human_reply_update",
         "summary": "Flip \"AI answers until a human replies\" (default OFF)",
-        "description": "While on, a handed-off conversation keeps getting AI replies until the window closes — which the first human reply, an explicit claim, a manual assign or return-to-AI all do. Rule/account-tier auto-assignment does NOT close it: naming an owner is not somebody showing up.",
+        "description": "While on, a handed-off conversation keeps getting AI replies until the window closes — which the first human reply, an explicit claim, a manual assign or return-to-AI all do. Rule/account-tier auto-assignment does NOT close it: naming an owner is not somebody showing up. Send `ai_books_while_awaiting_human: false` so the AI, in that window, does not book or move appointments: it takes the preferred day and hour for the team to confirm. Each field left out keeps its value.",
         "security": [
           {
             "BearerAuth": []
@@ -162855,12 +162856,14 @@
                 "type": "object",
                 "properties": {
                   "enabled": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether the AI keeps answering after a handoff until a person replies. Left out = unchanged."
+                  },
+                  "ai_books_while_awaiting_human": {
+                    "type": "boolean",
+                    "description": "Whether the AI may book or move an appointment while a person has been asked for and has not replied yet. Default `true`. With `false` the booking tools are refused in that window and the AI takes the preferred day and hour for the team to confirm; cancelling stays allowed. Left out = unchanged."
                   }
-                },
-                "required": [
-                  "enabled"
-                ]
+                }
               },
               "example": {
                 "enabled": true
@@ -162870,7 +162873,7 @@
         },
         "responses": {
           "200": {
-            "description": "`{ ai_until_human_reply }`",
+            "description": "`{ ai_until_human_reply, ai_books_while_awaiting_human }`",
             "content": {
               "application/json": {
                 "schema": {
@@ -162885,7 +162888,8 @@
                 },
                 "example": {
                   "data": {
-                    "ai_until_human_reply": true
+                    "ai_until_human_reply": true,
+                    "ai_books_while_awaiting_human": true
                   }
                 }
               }

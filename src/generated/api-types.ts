@@ -1566,7 +1566,7 @@ export interface paths {
         };
         /**
          * Read the "AI answers until a human replies" channel setting
-         * @description After an AI→human handoff, does the agent keep answering until a teammate actually replies? Default **false** — a handoff mutes the AI immediately, which is the behaviour every account has today. The read fails closed, so this reports exactly what the runtime gate sees.
+         * @description After an AI→human handoff, does the agent keep answering until a teammate actually replies? Default **false** — a handoff mutes the AI immediately, which is the behaviour every account has today. The read fails closed, so this reports exactly what the runtime gate sees. `ai_books_while_awaiting_human` (default **true**) says whether the AI may book or move an appointment in that same window.
          */
         get: operations["messaging_account_ai_until_human_reply_list"];
         put?: never;
@@ -1576,7 +1576,7 @@ export interface paths {
         head?: never;
         /**
          * Flip "AI answers until a human replies" (default OFF)
-         * @description While on, a handed-off conversation keeps getting AI replies until the window closes — which the first human reply, an explicit claim, a manual assign or return-to-AI all do. Rule/account-tier auto-assignment does NOT close it: naming an owner is not somebody showing up.
+         * @description While on, a handed-off conversation keeps getting AI replies until the window closes — which the first human reply, an explicit claim, a manual assign or return-to-AI all do. Rule/account-tier auto-assignment does NOT close it: naming an owner is not somebody showing up. Send `ai_books_while_awaiting_human: false` so the AI, in that window, does not book or move appointments: it takes the preferred day and hour for the team to confirm. Each field left out keeps its value.
          */
         patch: operations["messaging_account_ai_until_human_reply_update"];
         trace?: never;
@@ -94682,7 +94682,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `{ ai_until_human_reply }` */
+            /** @description `{ ai_until_human_reply, ai_books_while_awaiting_human }` */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -94691,7 +94691,8 @@ export interface operations {
                     /**
                      * @example {
                      *       "data": {
-                     *         "ai_until_human_reply": false
+                     *         "ai_until_human_reply": false,
+                     *         "ai_books_while_awaiting_human": true
                      *       }
                      *     }
                      */
@@ -94767,12 +94768,15 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
-                    enabled: boolean;
+                    /** @description Whether the AI keeps answering after a handoff until a person replies. Left out = unchanged. */
+                    enabled?: boolean;
+                    /** @description Whether the AI may book or move an appointment while a person has been asked for and has not replied yet. Default `true`. With `false` the booking tools are refused in that window and the AI takes the preferred day and hour for the team to confirm; cancelling stays allowed. Left out = unchanged. */
+                    ai_books_while_awaiting_human?: boolean;
                 };
             };
         };
         responses: {
-            /** @description `{ ai_until_human_reply }` */
+            /** @description `{ ai_until_human_reply, ai_books_while_awaiting_human }` */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -94781,7 +94785,8 @@ export interface operations {
                     /**
                      * @example {
                      *       "data": {
-                     *         "ai_until_human_reply": true
+                     *         "ai_until_human_reply": true,
+                     *         "ai_books_while_awaiting_human": true
                      *       }
                      *     }
                      */
