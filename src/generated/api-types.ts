@@ -25353,7 +25353,7 @@ export interface paths {
         };
         /**
          * What reaches Meta, stage by stage («Enviar a Meta»)
-         * @description One read for the «Enviar a Meta» page and the wizard step: the state (`not_started | on | partial | off | blocked`, `wizard_done` = the step is resolved), the datasets of the connected ad account with the recommended one (the dataset active ad sets already optimise on, else the most recent), one lane per stage (the Meta event, its value, on/off, a typed wiring verdict, active ad sets, deliveries over 7 days with a per-day series), the Meta grant, the health-data protection, the owner’s consent and Meta links built on the server. The Meta connection is resolved server-side. A stage the workspace cannot send yet because its definition is missing heals on its own. `sample=1` (or a sandbox) answers the healthy sample page with a scripted arrival per lane (`sample_arrival_ms`). Poll-safe (`Cache-Control: no-store`): the server keeps one send status per workspace (no names in it: `changed_by` is added per request for a caller with `memberships:read`), served stale-first with `stale_ok=1` and read now with `fresh=1`; `GET /ads/actions?screen=envio` derives from the same kept answer. Changes go through `GET /ads/actions?screen=envio` (`send_setup`, `send_stage`, `send_dataset`, `send_stop`). Requires `ads:read`.
+         * @description One read for the «Enviar a Meta» page and the wizard step: the state (`not_started | on | partial | off | blocked`, `wizard_done` = the step is resolved), the datasets of the connected ad account with the recommended one (the dataset active ad sets already optimise on, else the most recent), one lane per stage (the Meta event, its value, on/off, a typed wiring verdict, active ad sets, deliveries over 7 days with a per-day series), the Meta grant, the health-data protection, the owner’s consent and Meta links built on the server. The Meta connection is resolved server-side. A workspace that only reads a profile its owner manages (a linked profile) gets `blocked` / `profile_owner_managed` with no stages, not an error. A stage the workspace cannot send yet because its definition is missing heals on its own. `sample=1` (or a sandbox) answers the healthy sample page with a scripted arrival per lane (`sample_arrival_ms`). Poll-safe (`Cache-Control: no-store`): the server keeps one send status per workspace (no names in it: `changed_by` is added per request for a caller with `memberships:read`), served stale-first with `stale_ok=1` and read now with `fresh=1`; `GET /ads/actions?screen=envio` derives from the same kept answer. Changes go through `GET /ads/actions?screen=envio` (`send_setup`, `send_stage`, `send_dataset`, `send_stop`). Requires `ads:read`.
          */
         get: operations["ads_conversion_sync_status_list"];
         put?: never;
@@ -62071,8 +62071,11 @@ export interface components {
              * @enum {string}
              */
             state: "not_started" | "on" | "partial" | "off" | "blocked" | "measure_only";
-            /** @enum {string|null} */
-            blocked_reason: "no_dataset" | "datasets_unavailable" | null;
+            /**
+             * @description `profile_owner_managed` = the attribution profile belongs to its owner (usually the agency) and this workspace only reads it: what reaches Meta is the owner’s to see and change, so `stages`, `rules` and `datasets` are empty (unknown, not off).
+             * @enum {string|null}
+             */
+            blocked_reason: "no_dataset" | "datasets_unavailable" | "profile_owner_managed" | null;
             /** @description The activation wizard’s «Enviar a Meta» step is resolved: `state` is `on`, `partial`, `blocked` or `measure_only`. */
             wizard_done: boolean;
             /** @enum {string} */
