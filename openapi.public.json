@@ -46797,6 +46797,17 @@
             "items": {},
             "description": "The same lines with their sessions done and booked."
           },
+          "acts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "progress",
+                "collaborators"
+              ]
+            },
+            "description": "What THIS seat may do on the plan: `progress` (mark its lines done, in progress or undone) and `collaborators` (say who else works it). A professional limited to their own patients gets neither on the plan of a patient they do not treat, unless they are its colaborador; the routes refuse the same (403 `plan_not_own_patient`). Render these instead of deciding from the scopes."
+          },
           "history": {
             "type": "array",
             "items": {}
@@ -47252,6 +47263,17 @@
             "type": "boolean",
             "description": "It opens read-only: the clinic still works it in its previous system, or it is a plan kept as history."
           },
+          "acts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "progress",
+                "collaborators"
+              ]
+            },
+            "description": "What THIS seat may do on the plan: `progress` (mark its lines done, in progress or undone) and `collaborators` (say who else works it). A professional limited to their own patients gets neither on the plan of a patient they do not treat, unless they are its colaborador; the routes refuse the same (403 `plan_not_own_patient`). Render these instead of deciding from the scopes."
+          },
           "imported": {
             "type": "boolean"
           },
@@ -47599,6 +47621,7 @@
           "money_state",
           "owner",
           "read_only",
+          "acts",
           "imported",
           "work_known",
           "import_review",
@@ -70684,7 +70707,7 @@
               "number",
               "null"
             ],
-            "description": "The debt or the presupuesto’s total; null without `clinic_money:read`."
+            "description": "The debt or the presupuesto’s total; null without `clinic_money:read` or `clinic_chair_money:write`."
           },
           "promise_on": {
             "type": [
@@ -70953,7 +70976,7 @@
                     "number",
                     "null"
                   ],
-                  "description": "A quote’s amount, only for a reader with `clinic_money:read`. Null otherwise and for a call that holds one item."
+                  "description": "A quote’s amount, only for a reader with `clinic_money:read` or `clinic_chair_money:write`. Null otherwise and for a call that holds one item."
                 }
               },
               "required": [
@@ -249811,7 +249834,7 @@
       "get": {
         "operationId": "clinic_budget_coverage_list",
         "summary": "Cobertura and copago of a presupuesto",
-        "description": "Per line and in total: `price_clp`, the seguro’s estimated `coverage_clp` and the patient’s `copay_clp` (price = coverage + copay). Uses the patient’s primary seguro, or `insurance_id` as a what-if. `status` is `covered`, `no_insurance` or `insurance_expired`; without a usable seguro the copay is the full price. `totals.price_clp` is the presupuesto’s own total, so a presupuesto-level discount is already in it (`budget_discount_clp`). `id` is the budget id or its folio. Derived on read, never frozen; the same figures print on `GET /clinic/budgets/{id}/render`. Requires `clinic_money:read`.",
+        "description": "Per line and in total: `price_clp`, the seguro’s estimated `coverage_clp` and the patient’s `copay_clp` (price = coverage + copay). Uses the patient’s primary seguro, or `insurance_id` as a what-if. `status` is `covered`, `no_insurance` or `insurance_expired`; without a usable seguro the copay is the full price. `totals.price_clp` is the presupuesto’s own total, so a presupuesto-level discount is already in it (`budget_discount_clp`). `id` is the budget id or its folio. Derived on read, never frozen; the same figures print on `GET /clinic/budgets/{id}/render`. Requires `clinic_money:read` or `clinic_chair_money:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -249976,7 +249999,8 @@
         "x-vitrina-connected-app": "pseudonym",
         "x-required-scopes": [
           [
-            "clinic_money:read"
+            "clinic_money:read",
+            "clinic_chair_money:write"
           ]
         ]
       }
@@ -249985,7 +250009,7 @@
       "get": {
         "operationId": "clinic_patient_insurance_statement_list",
         "summary": "Estado de cuenta with the seguro’s cobertura",
-        "description": "The patient’s accepted presupuestos, oldest first, each with price, cobertura and copago per line and in total, and a grand total. A reissued version replaces the one it carries lines from. Payments and the outstanding balance stay the ledger’s answer (`GET /contacts/{id}/ledger`). Requires `clinic_money:read`.",
+        "description": "The patient’s accepted presupuestos, oldest first, each with price, cobertura and copago per line and in total, and a grand total. A reissued version replaces the one it carries lines from. Payments and the outstanding balance stay the ledger’s answer (`GET /contacts/{id}/ledger`). Requires `clinic_money:read` or `clinic_chair_money:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -250172,7 +250196,8 @@
         "x-vitrina-connected-app": "pseudonym",
         "x-required-scopes": [
           [
-            "clinic_money:read"
+            "clinic_money:read",
+            "clinic_chair_money:write"
           ]
         ]
       }
@@ -250181,7 +250206,7 @@
       "get": {
         "operationId": "clinic_patient_insurance_statement_render_list",
         "summary": "Estado de cuenta with the seguro, as a PDF",
-        "description": "The same figures as the JSON statement, on the clinic’s branded paper. Requires `clinic_money:read`.",
+        "description": "The same figures as the JSON statement, on the clinic’s branded paper. Requires `clinic_money:read` or `clinic_chair_money:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -250277,7 +250302,8 @@
         "x-vitrina-connected-app": "pseudonym",
         "x-required-scopes": [
           [
-            "clinic_money:read"
+            "clinic_money:read",
+            "clinic_chair_money:write"
           ]
         ]
       }
@@ -256262,7 +256288,7 @@
       "get": {
         "operationId": "clinic_contact_payments_list",
         "summary": "A contact's payment history",
-        "description": "The pagos of every patient this contact speaks for, from Vitrina’s own data only (never a live vendor read): the Dentalink / Medilink / Reservo mirror’s rows on the days the vendor owns the money, the native ledger’s on every other day — one peso is never counted twice. Newest first; `summary` covers every row, not just the page. `mirror_missing` = a connected vendor clinic whose money is not mirrored (the history is incomplete). 404 for a contact outside the tenant. `clinic_money:read`.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
+        "description": "The pagos of every patient this contact speaks for, from Vitrina’s own data only (never a live vendor read): the Dentalink / Medilink / Reservo mirror’s rows on the days the vendor owns the money, the native ledger’s on every other day — one peso is never counted twice. Newest first; `summary` covers every row, not just the page. `mirror_missing` = a connected vendor clinic whose money is not mirrored (the history is incomplete). 404 for a contact outside the tenant. `clinic_money:read` or `clinic_chair_money:write`. A row’s boleta is `none` without `clinic_money:read`.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
         "security": [
           {
             "BearerAuth": []
@@ -256445,7 +256471,8 @@
         "x-vitrina-connected-app": "refused",
         "x-required-scopes": [
           [
-            "clinic_money:read"
+            "clinic_money:read",
+            "clinic_chair_money:write"
           ],
           [
             "clinic_patients:read"
@@ -256457,7 +256484,7 @@
       "get": {
         "operationId": "clinic_patient_payment_breakdown_list",
         "summary": "What one of the patient’s pagos paid",
-        "description": "«Ver desglose» of one row of `GET /clinic/patients/{id}/payments` (the pago must be one that read returns; 404 otherwise): the plan (`card_id` opens it), the prestación, the tooth, the line’s value and what this pago paid of it — the practice system’s allocations for an imported pago, Vitrina’s own for a payment recorded here. `clinic_money:read`.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
+        "description": "«Ver desglose» of one row of `GET /clinic/patients/{id}/payments` (the pago must be one that read returns; 404 otherwise): the plan (`card_id` opens it), the prestación, the tooth, the line’s value and what this pago paid of it — the practice system’s allocations for an imported pago, Vitrina’s own for a payment recorded here. `clinic_money:read` or `clinic_chair_money:write`.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
         "security": [
           {
             "BearerAuth": []
@@ -256592,7 +256619,8 @@
         "x-vitrina-connected-app": "refused",
         "x-required-scopes": [
           [
-            "clinic_money:read"
+            "clinic_money:read",
+            "clinic_chair_money:write"
           ],
           [
             "clinic_patients:read"
@@ -256604,7 +256632,7 @@
       "get": {
         "operationId": "clinic_patient_payments_list",
         "summary": "A patient's payments, imported history included",
-        "description": "The patient page’s «Pagos»: every pago of ONE patient, newest first — the practice system’s (its revenue mirror on the days it owns the money, or the history a migration imported, `imported: true`, with its number, plan and branch) and Vitrina’s own ledger rows of the payer contact (`contact_id`, null when the patient has none). A `migrated_credit` restates imported money and is left out. `summary` covers every row. 404 for an unknown or merged patient. `clinic_money:read`.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
+        "description": "The patient page’s «Pagos»: every pago of ONE patient, newest first — the practice system’s (its revenue mirror on the days it owns the money, or the history a migration imported, `imported: true`, with its number, plan and branch) and Vitrina’s own ledger rows of the payer contact (`contact_id`, null when the patient has none). A `migrated_credit` restates imported money and is left out. `summary` covers every row. 404 for an unknown or merged patient. `clinic_money:read` or `clinic_chair_money:write`. A row’s boleta is `none` without `clinic_money:read`.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
         "security": [
           {
             "BearerAuth": []
@@ -256787,7 +256815,8 @@
         "x-vitrina-connected-app": "refused",
         "x-required-scopes": [
           [
-            "clinic_money:read"
+            "clinic_money:read",
+            "clinic_chair_money:write"
           ],
           [
             "clinic_patients:read"
@@ -261533,7 +261562,7 @@
                         },
                         "money_visible": {
                           "type": "boolean",
-                          "description": "Whether rows carry items and totals (`clinic_money:read`)."
+                          "description": "Whether rows carry items and totals (`clinic_money:read` or `clinic_chair_money:write`)."
                         },
                         "rows": {
                           "type": "array",
@@ -261742,7 +261771,7 @@
                                   "integer",
                                   "null"
                                 ],
-                                "description": "`null` (and `items` empty) for a caller without `clinic_money:read`."
+                                "description": "`null` (and `items` empty) for a caller without `clinic_money:read` or `clinic_chair_money:write`."
                               },
                               "issued_on": {
                                 "type": "string"
@@ -262405,7 +262434,7 @@
                             "integer",
                             "null"
                           ],
-                          "description": "`null` (and `items` empty) for a caller without `clinic_money:read`."
+                          "description": "`null` (and `items` empty) for a caller without `clinic_money:read` or `clinic_chair_money:write`."
                         },
                         "issued_on": {
                           "type": "string"
@@ -327920,7 +327949,7 @@
       "get": {
         "operationId": "clinic_lab_orders_list",
         "summary": "List lab orders",
-        "description": "Every order with its lab, patient, treatment, professional, tooth (`where_label`), sucursal and dates (`requested_on`, `due_on`, `sent_on`, `received_on`; `overdue` = sent and past `due_on`). Filter by `lab_id`, `status`, `open=true` (to_send + sent + in_review), `overdue=true`, `payable=true` (por pagar; `clinic_admin:write` only), `location_id`; `treatment_plan_item_id`, `treatment_plan_id` and `patient_id` narrow to one treatment, plan or ficha. An own-patients seat (Profesional) sees only its patients' orders. `cost_clp` is null without `clinic_admin:write` or `clinic_money:write` (a Profesional sees its own patients' costs); the payment is null without `clinic_admin:write`; `patient_payment` («Abono paciente»: not_charged / none / partial / full, from the recorded cobros of the order's cita line, else its plan) is null without `clinic_money:read`. `counts` carries per-status totals plus `overdue`, ignoring `status`. `capabilities` says what this seat may do (`create_order`, `move_order`: `clinic:write`; `manage_labs`, `see_costs`: `clinic_admin:write` or `clinic_money:write`; `see_balances`: `clinic_admin:write`; `pay_labs`: that plus `clinic_money:write`), so a screen hides what the routes would refuse; `labs_vendor` is the connected clinical vendor whose labs arrive by import, null when labs are only added by hand.",
+        "description": "Every order with its lab, patient, treatment, professional, tooth (`where_label`), sucursal and dates (`requested_on`, `due_on`, `sent_on`, `received_on`; `overdue` = sent and past `due_on`). Filter by `lab_id`, `status`, `open=true` (to_send + sent + in_review), `overdue=true`, `payable=true` (por pagar; `clinic_admin:write` only), `location_id`; `treatment_plan_item_id`, `treatment_plan_id` and `patient_id` narrow to one treatment, plan or ficha. An own-patients seat (Profesional) sees only its patients' orders. `cost_clp` is null without `clinic_admin:write` or `clinic_money:write` (a Profesional sees its own patients' costs); the payment is null without `clinic_admin:write`; `patient_payment` («Abono paciente»: not_charged / none / partial / full, from the recorded cobros of the order's cita line, else its plan) is null without `clinic_money:read` or `clinic_chair_money:write`. `counts` carries per-status totals plus `overdue`, ignoring `status`. `capabilities` says what this seat may do (`create_order`, `move_order`: `clinic:write`; `manage_labs`, `see_costs`: `clinic_admin:write` or `clinic_money:write`; `see_balances`: `clinic_admin:write`; `pay_labs`: that plus `clinic_money:write`), so a screen hides what the routes would refuse; `labs_vendor` is the connected clinical vendor whose labs arrive by import, null when labs are only added by hand.",
         "security": [
           {
             "BearerAuth": []
@@ -329307,7 +329336,7 @@
       "post": {
         "operationId": "clinic_lab_order_line_price_undo_create",
         "summary": "Undo the presupuesto price the chosen lab set",
-        "description": "When a lab with its own patient price is chosen, an OPEN presupuesto line (its presupuesto still a draft, the line not carried) takes that price and the create/update answers `price_notice: {kind: \"updated\", from_clp, to_clp}` (a locked line is never changed: `{kind: \"differs\"}`). This puts the line back to `from_clp`. 409 when the line is locked or its price did not come from the lab. Requires `clinic:write`; the line price (`price_notice`, and `unit_price_clp` here) is null without `clinic_money:read` or `clinic_chair_money:write`.",
+        "description": "When a lab with its own patient price is chosen, an OPEN presupuesto line (its presupuesto still a draft, the line not carried) takes that price and the create/update answers `price_notice: {kind: \"updated\", from_clp, to_clp}` (a locked line is never changed, nor any line by a seat without `clinic_money:read` or `clinic_chair_money:write`, whose `price_notice` is null; a locked line answers `{kind: \"differs\"}`). This puts the line back to `from_clp`. 409 when the line is locked or its price did not come from the lab. Requires `clinic:write`, and `clinic_money:read` or `clinic_chair_money:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -329435,6 +329464,10 @@
         "x-required-scopes": [
           [
             "clinic:write"
+          ],
+          [
+            "clinic_money:read",
+            "clinic_chair_money:write"
           ]
         ]
       }
@@ -343944,7 +343977,7 @@
       "put": {
         "operationId": "clinic_treatment_plan_collaborators_replace",
         "summary": "Set the plan’s colaboradores",
-        "description": "The professionals ADDED to the plan become exactly `professional_ids` (BRIEF-46 N9). The plan’s own professional is never one; a professional who performed a line stays in `collaborators` with `source: \"line\"`. Accepts `clinic_money:write` or `clinic_record:write`. Audited.",
+        "description": "The professionals ADDED to the plan become exactly `professional_ids` (BRIEF-46 N9). The plan’s own professional is never one; a professional who performed a line stays in `collaborators` with `source: \"line\"`. Accepts `clinic_money:write` or `clinic_record:write`. Audited. A professional limited to their own patients is refused (403 `plan_not_own_patient`) unless they treat the patient or are a colaborador of the plan.",
         "security": [
           {
             "BearerAuth": []
@@ -345031,7 +345064,7 @@
       "post": {
         "operationId": "clinic_treatment_plan_item_status_create",
         "summary": "Move one phase item along",
-        "description": "`pending → scheduled → performed` (or `cancelled`). `scheduled` requires the cita it lands on. The PLAN's own status follows from its items, so nobody has to remember to close a plan whose last phase was performed.",
+        "description": "`pending → scheduled → performed` (or `cancelled`). `scheduled` requires the cita it lands on. The PLAN's own status follows from its items, so nobody has to remember to close a plan whose last phase was performed. A professional limited to their own patients is refused (403 `plan_not_own_patient`) unless they treat the patient or are a colaborador of the plan.",
         "security": [
           {
             "BearerAuth": []
@@ -345687,7 +345720,7 @@
       "post": {
         "operationId": "clinic_treatment_plan_item_progress_create",
         "summary": "«Realizar 25 / 50 / 75 %»: how much of a line is done",
-        "description": "Por hacer (0) · En proceso (25, 50, 75) · Hecha (100). 100 is «realizada» through the same path as `…/status` performed (stamp, cita lines, charge, the plan status). 25–75 only records the share on a line not performed: its charge and its commission still move at 100. Lowering a performed line («Deshacer») needs `reason` only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`; 422 `undo_reason_required`), otherwise it is optional and kept when sent; it is refused once a commission on it was approved (409 `plan_item_commission_signed`). A line of several sessions is marked session by session (422 `session_progress`). Every change is an event in the plan's `history` (`progress_changed`). The plan's `money.done_clp` («Realizado») is Σ price × done share. Returns the plan.",
+        "description": "Por hacer (0) · En proceso (25, 50, 75) · Hecha (100). 100 is «realizada» through the same path as `…/status` performed (stamp, cita lines, charge, the plan status). 25–75 only records the share on a line not performed: its charge and its commission still move at 100. Lowering a performed line («Deshacer») needs `reason` only when the clinic turned «Pedir el motivo de los cambios» on (`clinic_edit_reasons`; 422 `undo_reason_required`), otherwise it is optional and kept when sent; it is refused once a commission on it was approved (409 `plan_item_commission_signed`). A line of several sessions is marked session by session (422 `session_progress`). Every change is an event in the plan's `history` (`progress_changed`). The plan's `money.done_clp` («Realizado») is Σ price × done share. Refused as `…/status` is for a patient that is not the professional’s own. Returns the plan.",
         "security": [
           {
             "BearerAuth": []
@@ -374779,7 +374812,7 @@
       "get": {
         "operationId": "clinic_agenda_feed_list",
         "summary": "Agenda for a window, any engine, by professional and branch",
-        "description": "Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason, via, via_channel} or null) is set on a cancelled cita: who called it off, why, and the door it was cancelled through (`via`: ai_agent, patient_link, reminder_reply, staff_phone, staff_whatsapp, staff_in_person, staff, automation, vendor; null when unknown; `via_channel` is the conversation channel when `ai_agent`); `cancelled_via=` (CSV) keeps only citas cancelled through those doors; `cancellation.moved` marks a cita Dentalink moved to another hour, and `legend_key` is then `moved` (otherwise `visit_state.key`). `reschedules.this_appointment` is how often that cita was moved to another hour, the number its history shows; `reschedules` is null on a row that is not a cita, or when the count could not be read. With `include=schedule_exceptions` (opt-in; absent, none are returned), the window's native bloqueos (vacaciones, licencia, congreso, bloqueo) come back as rows with `kind: block` and `schedule_exception` set ({id, kind, reason, applies_to, professional_id, location_id, resource_id, starts_at, ends_at, removable}); `starts_at`/`ends_at` of the row are clipped to the window. `applies_to` `clinic` covers every lane, `location` every lane of that sucursal, `professional` her lane, `resource` that box. `removable` = the caller may remove it with `DELETE /clinic/exceptions/{id}`. They follow the professional, sucursal and box filters, and are left out when `kind` excludes `block`, `status` excludes `confirmed`, or an origin or diagnosis filter is set. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without `clinic_money:read`. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace draws them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, resolved: the clinic's pick, else `clinic` when its estados came from a vendor with their colours, else `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».",
+        "description": "Mirrored AND native appointments between `from` (inclusive) and `to` (EXCLUSIVE), bare `YYYY-MM-DD` days in the clinic's timezone; the window may not exceed 8 days. Cancelled citas are INCLUDED (the grid draws them muted). Unlike `GET /clinic/agenda`, `professional_id` and `location_id` are VITRINA uuids — `clinic_professional.id` and `location.id` — so one query serves a Medilink, a Reservo and a native clinic. Each row still carries the vendor's own ids under `vendor` for provenance: a row with `vendor.professional_id` set and `professional: null` is a roster gap, never a cita nobody is attending. `video` ({staff_link, join_opens_at, join_closes_at, waiting} or null) marks a videoconsulta: the camera icon, the professional's «Entrar» from join_opens_at, and «Esperando en video». Never calls the clinic API. `cancellation` ({by: patient|clinic|null, reason, via, via_channel} or null) is set on a cancelled cita: who called it off, why, and the door it was cancelled through (`via`: ai_agent, patient_link, reminder_reply, staff_phone, staff_whatsapp, staff_in_person, staff, automation, vendor; null when unknown; `via_channel` is the conversation channel when `ai_agent`); `cancelled_via=` (CSV) keeps only citas cancelled through those doors; `cancellation.moved` marks a cita Dentalink moved to another hour, and `legend_key` is then `moved` (otherwise `visit_state.key`). `reschedules.this_appointment` is how often that cita was moved to another hour, the number its history shows; `reschedules` is null on a row that is not a cita, or when the count could not be read. With `include=schedule_exceptions` (opt-in; absent, none are returned), the window's native bloqueos (vacaciones, licencia, congreso, bloqueo) come back as rows with `kind: block` and `schedule_exception` set ({id, kind, reason, applies_to, professional_id, location_id, resource_id, starts_at, ends_at, removable}); `starts_at`/`ends_at` of the row are clipped to the window. `applies_to` `clinic` covers every lane, `location` every lane of that sucursal, `professional` her lane, `resource` that box. `removable` = the caller may remove it with `DELETE /clinic/exceptions/{id}`. They follow the professional, sucursal and box filters, and are left out when `kind` excludes `block`, `status` excludes `confirmed`, or an origin or diagnosis filter is set. `flags` are the clinical alerts the clinic shows on the block: clinical-record content, returned to an API key or personal token only when it also holds `clinic_record:read`. `booking_kind` is the cita's Tipo de agendamiento: `new` (Nuevo: it would be a primera visita and the patient never booked before), `new_rebooked` (Nuevo · reagenda: a primera visita, but the patient had earlier bookings and never came) or `in_treatment` (En tratamiento: every other cita); null on a row that is not a patient's cita. It uses the primera-visita rule Vitrina Ads counts, so a patient back after 12 months without an attended cita is `new`. `origin` is the patient's Origen (`kind` `meta` with the ad, ad set and campaign names, or `organic`) — the attribution Vitrina Ads reports, one definition; null on a row that is not a patient's cita. Filter with `origin=meta|organic|unknown` and, for Meta, `origin_ad_id` (a Meta ad id): rows that are not a patient's cita never match. `is_diagnosis` marks a diagnosis cita — a primera visita (`booking_kind` `new` / `new_rebooked`), an entry prestación the clinic confirmed, or a cita the clinic named as an evaluación / diagnóstico (the prestación, or the vendor's tratamiento label) unless its prestación is confirmed not to be an entry; `diagnosis=true` returns only those. `booked_via` says how the cita was booked: `agent` (Vitrina's AI agent, with the conversation `channel`), `online` (the patient on a booking page), `whatsapp` (a person booked it within 48 h of a WhatsApp exchange with the patient), `staff` (a team member in Vitrina, `by`), `vendor` (keyed straight into the clinic's system) or `calendar`; `booked_at` is the vendor's own creation time when known. `paid_clp` is what THIS cita was paid (allocations to its own abono and performed prestaciones; never the patient's presupuesto cuotas), returned only to a caller holding `clinic_money:read` or `clinic_chair_money:write`. `owed_clp` is everything the cita still owes (abono AND performed prestaciones: every open receivable on the cita, net of allocations) and `patient_owed_clp` everything its patient owes, future cuotas included — the same figure as the ficha's «Debe» (`GET /contacts/{id}/ledger` `outstanding_clp`); both null without the same. `money` stays the abono alone. `unconfirmed` is true on a live cita (`status` `confirmed`) whose clinic status says the patient has not confirmed it yet («No confirmado»): draw it as «Sin confirmar». It is a confirmation flag beside `status`, never a lifecycle state — the cita still counts as booked everywhere `status` `confirmed` does. `visit_state` is THE cita's one status: `key` is `scheduled` (Agendada), `confirmed` (Confirmada), `waiting` (Esperando), `in_room` (En box), `attended` (Atendida), `no_show` (No llegó) or `cancelled` (Anulada) — a call-off first, then an attended visit, then where the patient is (Vitrina's board, else the mirror's own estado), then whether she confirmed; `minutes` is how long she has waited, been in the box or (attended, still owing) been at the counter, and `stale` says that has gone on for 3 h or since an earlier day. `status_fill` ({bg, fg} or null) is the card's fill in the clinic's own estado colours when the workspace draws them (`agenda.status_colors` `clinic` on `GET /tenant/settings`, resolved: the clinic's pick, else `clinic` when its estados came from a vendor with their colours, else `vitrina`): `bg` the estado's colour as `#RRGGBB`, `fg` the readable ink — null in `vitrina` mode, on a bloqueo or own event, or without a usable colour; then draw `visit_state`'s tone. `owes` marks an attended visit that still owes its own lines («Cobrar»): money is a mark, never a status. `overbooked` marks a cita booked as a sobrecupo and `overbook_reason` says why (the reason staff wrote, or `campaña` for a «Sobrecupo de campaña»; null otherwise). On a mirrored Dentalink / Medilink agenda a cita the clinic booked onto its sobrecupo pseudo-chair («Sobre Agendamiento») is `overbooked` too, with a null reason. `status_actions` is `{current, offered}` on the same line: `offered` is what `POST /clinic/appointments/{id}/status` accepts from this caller now — never the current one, empty on a cancelled cita, a bloqueo or an own event, and for a caller without `clinic:write`; no visit-day move on a later day, `no_show` only from the cita's hour; a Medilink/Dentalink mirror offers only where the patient is and the cancel. `motivo` ({id, name} or null) is the motivo de atención a cita in Vitrina's own agenda was booked as — what the cita is called on the block, the drawer and the phone; `service` stays the prestación it is charged as. `professional.name` is «Nombre Apellidos».",
         "security": [
           {
             "BearerAuth": []
@@ -375224,7 +375257,7 @@
       "get": {
         "operationId": "clinic_agenda_diagnosticos_list",
         "summary": "Diagnósticos: one day of diagnosis citas with plans and abono",
-        "description": "The closing routine's worklist. `date` (`YYYY-MM-DD`, the clinic's clock; default today) returns that day's diagnosis citas in time order — the same `is_diagnosis` rule as `GET /clinic/agenda/feed` — each with its attendance (`attended`, `no_show`, `cancelled`, `booked`), professional, Tipo de agendamiento and Origen, and the patient's plans of the last 12 months: from the espejo de ingresos (the vendor's plan total and abonado) for a Dentalink clinic, from its presupuestos (total and what was allocated to them) for a native one; plans of $0 are not plans. At most 3 plans per patient are listed, `plans_count`, `plan_total` and `paid_total` cover all of them. `summary` counts the day (cancelled citas are counted apart and never as Meta; a cita Dentalink moved to another hour, «Cambio de fecha», is listed but counted in neither `total` nor `cancelled`) and `upcoming` the next 5 working days (a Sunday appears only when it holds a diagnosis cita). Plans are money: without `clinic_money:read` every `money` is null and `money_withheld` is true; `plan_created_on_day` stays. Never calls the clinic API.",
+        "description": "The closing routine's worklist. `date` (`YYYY-MM-DD`, the clinic's clock; default today) returns that day's diagnosis citas in time order — the same `is_diagnosis` rule as `GET /clinic/agenda/feed` — each with its attendance (`attended`, `no_show`, `cancelled`, `booked`), professional, Tipo de agendamiento and Origen, and the patient's plans of the last 12 months: from the espejo de ingresos (the vendor's plan total and abonado) for a Dentalink clinic, from its presupuestos (total and what was allocated to them) for a native one; plans of $0 are not plans. At most 3 plans per patient are listed, `plans_count`, `plan_total` and `paid_total` cover all of them. `summary` counts the day (cancelled citas are counted apart and never as Meta; a cita Dentalink moved to another hour, «Cambio de fecha», is listed but counted in neither `total` nor `cancelled`) and `upcoming` the next 5 working days (a Sunday appears only when it holds a diagnosis cita). Plans are money: without `clinic_money:read` or `clinic_chair_money:write` every `money` is null and `money_withheld` is true; `plan_created_on_day` stays. Never calls the clinic API.",
         "security": [
           {
             "BearerAuth": []
@@ -379629,7 +379662,7 @@
       "post": {
         "operationId": "clinic_appointment_services_create",
         "summary": "Add a prestación to a native cita",
-        "description": "Adds one line. Without `unit_price_clp` the price is the clinic's own resolved price for this patient on the cita's day (price list, convenio, professional price, rules — the same engine as `POST /clinic/pricing/quote`), frozen on the line with its explanation. A cita that belongs to a treatment plan joins the plan: the plan's first pending item of that prestación, or a new item, becomes `scheduled` on this cita and `treatment_plan_item_id` names it. With `treatment_plan_item_id` in the body (a PENDING line of the patient's open plan, same prestación) the line performs THAT item, with its tooth and quantity unless given (409 `plan_item_not_pending` otherwise). A new line is not performed and owes nothing yet. In the answer `unit_price_clp`, `discount_clp`, `total_clp` and `obligation_status` are null without `clinic_money:read` or `clinic_chair_money:write` (withheld, never 0). A Dentalink / Medilink / Reservo cita is never edited here (its prestaciones live in the vendor's own tratamiento) and a cancelled cita is history: both answer 409 with `details.reason` `vendor_engine` / `cancelled`.",
+        "description": "Adds one line. Without `unit_price_clp` the price is the clinic's own resolved price for this patient on the cita's day (price list, convenio, professional price, rules — the same engine as `POST /clinic/pricing/quote`), frozen on the line with its explanation. A cita that belongs to a treatment plan joins the plan: the plan's first pending item of that prestación, or a new item, becomes `scheduled` on this cita and `treatment_plan_item_id` names it. With `treatment_plan_item_id` in the body (a PENDING line of the patient's open plan, same prestación) the line performs THAT item, with its tooth and quantity unless given (409 `plan_item_not_pending` otherwise); a professional limited to their own patients works only the plans they treat or collaborate on (403 `plan_not_own_patient`). A new line is not performed and owes nothing yet. In the answer `unit_price_clp`, `discount_clp`, `total_clp` and `obligation_status` are null without `clinic_money:read` or `clinic_chair_money:write` (withheld, never 0). A Dentalink / Medilink / Reservo cita is never edited here (its prestaciones live in the vendor's own tratamiento) and a cancelled cita is history: both answer 409 with `details.reason` `vendor_engine` / `cancelled`.",
         "security": [
           {
             "BearerAuth": []
@@ -711489,7 +711522,7 @@
       "get": {
         "operationId": "clinic_patients_list",
         "summary": "List clinic patients",
-        "description": "`search` (min 2 chars) matches the name accent-insensitively, a normalized-RUT prefix, or a phone-digits substring — the patient's own, or a live apoderado/tutor's name or phone. A row found ONLY through that apoderado/tutor carries `matched_via: { role, name }` so the list can say why it matched. A row whose messages go to the apoderado/tutor (a minor, or no phone or e-mail of its own) carries `guardian: { relation, name, phone, email }`. Rows carry `contact_id` — the linked CRM contact, or null. The filters narrow the page and `total` alike; `plan_pending` and `owing` need `clinic_money:read`.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
+        "description": "`search` (min 2 chars) matches the name accent-insensitively, a normalized-RUT prefix, or a phone-digits substring — the patient's own, or a live apoderado/tutor's name or phone. A row found ONLY through that apoderado/tutor carries `matched_via: { role, name }` so the list can say why it matched. A row whose messages go to the apoderado/tutor (a minor, or no phone or e-mail of its own) carries `guardian: { relation, name, phone, email }`. Rows carry `contact_id` — the linked CRM contact, or null. The filters narrow the page and `total` alike; `plan_pending` needs `clinic_money:read` or `clinic_chair_money:write`, `owing` needs `clinic_money:read`.\n\n**Connected apps:** refused with `403 CONNECTED_APP_SENSITIVE_DATA`, whatever scopes they hold — this operation carries a dato sensible. Only an API key or a personal token of the workspace that holds the scope reaches it.",
         "security": [
           {
             "BearerAuth": []
