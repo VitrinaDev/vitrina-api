@@ -17517,7 +17517,7 @@ export interface paths {
         put?: never;
         /**
          * Accept it (STAFF path)
-         * @description Stamps `accepted_via: "staff"` — the route decides, never the body. A DRAFT is accepted at the desk too («Aceptar aquí»): showing it to the patient there is its presentation, so it is presented first (frozen figures, nothing delivered) and then accepted. Accepts every line still presented, or only `item_ids`: `status: "accepted"` means AT LEAST ONE line accepted, and the lines not yet accepted stay presented — the patient link keeps working for them, staff can accept more later, and `valid_until` still applies to them. On an accepted presupuesto `accepted_clp` is the sum of the accepted lines and `installment_schedule` divides it, not `total_clp` (the lines left out are not owed). Settles the payer first when it is missing and needs no person; with none it still accepts and `payer_pending` turns true. Opens an `obligation_group` of kind `presupuesto` (one per lineage) plus one obligation per NEWLY accepted line in the payments ledger, creates or grows the treatment plan, and moves the lead to «Aceptado». Idempotent: a call with nothing left to accept returns the same objects with `accepted_now: false`; `accepted_item_ids` names the lines this call accepted. A presupuesto a migration brought is accepted like one written here, at its own prices; what the patient had paid for it in the previous system is recorded once as credit and applied to its new charges. A balance it still has in «Saldos» does not stop it: that is collected there, and the credit leaves it out here. 409 `imported_budget_readonly` while the clinic still works it in its previous system (`owner: "vendor"`). `plan` is what `GET /clinic/treatment-plans/{id}` gives the same seat (the diagnosis only to one that may open the ficha, and that read is logged). An AGENT can reach neither this route nor the public one.
+         * @description Stamps `accepted_via: "staff"` — the route decides, never the body. A DRAFT is accepted at the desk too («Aceptar aquí»): showing it to the patient there is its presentation, so it is presented first (frozen figures, nothing delivered) and then accepted. Accepts every line still presented, or only `item_ids`: `status: "accepted"` means AT LEAST ONE line accepted, and the lines not yet accepted stay presented — the patient link keeps working for them, staff can accept more later, and `valid_until` still applies to them. On an accepted presupuesto `accepted_clp` is the sum of the accepted lines and `installment_schedule` divides it, not `total_clp` (the lines left out are not owed). Settles the payer first when it is missing and needs no person; with none it still accepts and `payer_pending` turns true. Opens an `obligation_group` of kind `presupuesto` (one per lineage) plus one obligation per NEWLY accepted line in the payments ledger, creates or grows the treatment plan, and moves the lead to «Aceptado». Idempotent: a call with nothing left to accept returns the same objects with `accepted_now: false`; `accepted_item_ids` names the lines this call accepted. A presupuesto a migration brought is accepted like one written here, at its own prices; what the patient had paid for it in the previous system is recorded once as credit and applied to its new charges. A balance it still has in «Saldos» does not stop it: that is collected there, and the credit leaves it out here. 409 `imported_budget_readonly` while the clinic still works it in its previous system (`owner: "vendor"`). A 503 whose `details.reason` is `charge_not_opened` means the charge could not be written, so nothing was accepted: the same call can be sent again. `plan` is what `GET /clinic/treatment-plans/{id}` gives the same seat (the diagnosis only to one that may open the ficha, and that read is logged). An AGENT can reach neither this route nor the public one.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -17569,7 +17569,7 @@ export interface paths {
         put?: never;
         /**
          * Collect a payment and accept the lines it pays (the counter)
-         * @description Reception's one gesture, on a draft too (presented at the desk first, like `/accept`): the lines in `item_ids` become accepted (`accepted_via: "staff"`, stamped with the cashier), their obligations open in the presupuesto group, and the payment is recorded and allocated to exactly those obligations — in ONE transaction, so a refused payment or allocation leaves the lines presented. The payer is the budget's `contact_id`, settled first when missing (409 `payer_unknown` when a person has to name one) and the caja its `location_id`. Money beyond the lines' total stays as the patient's credit; less leaves the last line partly paid. A POS swipe is a `tarjeta*` instrument with `source: "card_terminal"`. Requires BOTH `clinic_money:write` and `payments:write`. 409 `nothing_to_accept` when the lines are already accepted, `expired` / `not_sent` like accept, and `imported_budget_readonly` for a presupuesto the clinic still works in its previous system. `Idempotency-Key` is stored on the payment. `plan` is what `GET /clinic/treatment-plans/{id}` gives the same seat (the diagnosis only to one that may open the ficha, and that read is logged). An AGENT cannot reach it.
+         * @description Reception's one gesture, on a draft too (presented at the desk first, like `/accept`): the lines in `item_ids` become accepted (`accepted_via: "staff"`, stamped with the cashier), their obligations open in the presupuesto group, and the payment is recorded and allocated to exactly those obligations — in ONE transaction, so a refused payment or allocation leaves the lines presented. The payer is the budget's `contact_id`, settled first when missing (409 `payer_unknown` when a person has to name one) and the caja its `location_id`. Money beyond the lines' total stays as the patient's credit; less leaves the last line partly paid. A POS swipe is a `tarjeta*` instrument with `source: "card_terminal"`. Requires BOTH `clinic_money:write` and `payments:write`. 409 `nothing_to_accept` when the lines are already accepted, `expired` / `not_sent` like accept, and `imported_budget_readonly` for a presupuesto the clinic still works in its previous system. `Idempotency-Key` is stored on the payment. A 503 whose `details.reason` is `charge_not_opened` means the charge could not be written, so nothing was accepted: the same call can be sent again. `plan` is what `GET /clinic/treatment-plans/{id}` gives the same seat (the diagnosis only to one that may open the ficha, and that read is logged). An AGENT cannot reach it.
          *
          *     **Personal tokens and connected apps:** a money write. Only when the member behind the credential is an owner or admin of the workspace; any other role is refused with `403 MONEY_WRITE_OWNER_ADMIN_ONLY` and the operation is absent from its MCP catalogue. An API key of the workspace holding the scope reaches it as usual.
          */
@@ -19679,7 +19679,7 @@ export interface paths {
         };
         /**
          * Fetch one campaign with its stats
-         * @description The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. `waiting_reason` says why nothing leaves: `paid_template_cap` (the workspace’s daily cap on paid templates, until `next_batch_at`) or `limit_unread` (the number’s limit could not be read: it tries again by itself at `next_batch_at`, null = within minutes, with `waiting` false and, while it stays unread, `limit_per_24h` null). With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), computed from the recipients. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `audience_missing`, `template_missing`, `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause. One paused with `schedule_exhausted` whose last send was lost because the number’s limit could not be read carries `{ reason: limit_unread }`. `reply_automations: { count, active_count }` is how many automations its replies start.
+         * @description The campaign plus its delivery counters — this is the read to poll while a send is in progress. A WhatsApp campaign that is not finished also carries `pacing`: its number’s tier and `limit_per_24h`, `sent_last_24h`, `pending`, `waiting` (a paced campaign waiting for the window) with `next_batch_at`, `estimated_completion_at` and `windows_remaining`, plus the effective `send_window` (`send_window_source`: campaign | workspace), its `window_label` and `next_window_opens_at` (outside the window now); null when the budget cannot be read. `waiting_reason` says why nothing leaves: `paid_template_cap` (the workspace’s daily cap on paid templates, until `next_batch_at`) or `limit_unread` (the number’s limit could not be read: it tries again by itself at `next_batch_at`, null = within minutes, with `waiting` false and, while it stays unread, `limit_per_24h` null). With a `send_schedule` it also carries `schedule_label`, `next_slot_at`, `batches` (what each slot did: planned / sent / failed / skipped_reason, oldest first) and `schedule` — the pending part simulated slot by slot. A campaign paused with `paused_reason: delivery_guard` carries `paused_detail` (`sends`, `undeliverable` 131026, `withheld` 131049, `rate` 0-1), counted in people: one whose message WhatsApp withheld counts once, also after a retry arrives. One paused with `paused_reason: config_error` carries `{ reason, rules? }`: what would stop it again if it were resumed now. `reason` is `unknown_audience_rules` (with `rules`), `audience_missing`, `template_missing`, `channel_unavailable`, `template_form_unavailable` or `email_setup_incomplete`. It is null when nothing is found (fixed since, or a limit that passes by itself, like the daily email quota) and for any other pause. One paused with `schedule_exhausted` whose last send was lost because the number’s limit could not be read carries `{ reason: limit_unread }`. `reply_automations: { count, active_count }` is how many automations its replies start.
          */
         get: operations["campaign_get"];
         put?: never;
@@ -19813,7 +19813,7 @@ export interface paths {
         put?: never;
         /**
          * Pause the campaign
-         * @description Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: undeliverable 131026 + withheld 131049 failures passed 10% of the sends, after 50), `pilot`, `schedule_exhausted`, `config_error`, `audience_timeout` (the audience did not finish computing on any try: nobody was written to, and a resume tries again), `audience_over_cap` (the audience grew past the recipient cap after it was scheduled: nobody was written to; `paused_detail.max` is the cap), `paid_cap_unread` (the daily cap on paid templates could not be read for 24 hours; a person resumes it), `opt_out_unread` (who opted out could not be read on any try; whoever was left was not written to) and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.
+         * @description Legal from `sending` and `scheduled`; a 409 otherwise. Stops further delivery — messages already sent are already sent. A person's pause reads `paused_reason: manual`. The platform also pauses on its own: `messaging_limit` (Meta pushed back; resumes by itself within the hour), `number_quality` (the WhatsApp number's quality turned RED; every sending or scheduled campaign on the number and its WABA siblings stops, and only a person resumes it), `budget_exhausted`, `delivery_guard` (WhatsApp: the people with an undeliverable 131026 or withheld 131049 message passed 10% of the sends, after 50; the retries of a withheld message do not count again), `pilot`, `schedule_exhausted`, `config_error`, `audience_timeout` (the audience did not finish computing on any try: nobody was written to, and a resume tries again), `audience_over_cap` (the audience grew past the recipient cap after it was scheduled: nobody was written to; `paused_detail.max` is the cap), `paid_cap_unread` (the daily cap on paid templates could not be read for 24 hours; a person resumes it), `opt_out_unread` (who opted out could not be read on any try; whoever was left was not written to) and `reputation_guard` (email). Each automatic pause fires the `campaign.paused` webhook.
          */
         post: operations["campaign_pause_create"];
         delete?: never;
@@ -26840,6 +26840,8 @@ export interface paths {
          * @description Rows are the `message` table verbatim, plus the `author` every message carries: the contact, a member, a member through a connected app or a personal token (`author.via`), the AI agent, an API key — whose `name` is the name it had WHEN IT WROTE, so renaming or revoking the key never rewrites history — or the system.
          *
          *     Outbound delivery is carried by four fields the inbox renders together: `delivery_status` (`sent` → `delivered` → `read`, `failed`, or `retrying` — the broker refused the send and another attempt is scheduled), `next_attempt_at` (when that attempt fires; set only while `retrying`), `delivery_attempt` (send attempts made — 1 is the original send) and `delivery_error` (the provider's reason on `failed`). A `retrying` message has NOT failed: it only becomes `failed` once the retry ladder (1 min, 5 min, 15 min, 1 h, 3 h) is exhausted. All four are null/0 on inbound rows.
+         *
+         *     `delivery_retry` is a different thing: WhatsApp accepted an automatic marketing template and then withheld it (`delivery_error.code` `131049`), and it says whether that message is sent again by itself. It is null on every other row.
          *
          *     Paged by cursor (`meta.pagination.nextCursor`), oldest first by default. A `sender_type` of `system` is a thread event — an assignment, a status change — not a message anyone sent.
          *
@@ -58600,7 +58602,7 @@ export interface components {
                 title: string;
                 detail: string | null;
             } | null;
-            /** @description The failure in plain language, with a suggested action. */
+            /** @description The failure in plain language, with a suggested action. A message WhatsApp withheld (131049) says here that it will be sent again by itself while a retry is waiting. */
             error_reason: {
                 code: string;
                 human_es: string;
@@ -63261,6 +63263,20 @@ export interface components {
                 code: string | null;
             }[];
         };
+        /** @description Set only on a `failed` row whose `delivery_error.code` is `131049` (WhatsApp withheld a marketing template) when an automatic send wrote it. Null everywhere else. */
+        MessageDeliveryRetry: {
+            /**
+             * @description `scheduled`: it goes out again by itself at `next_at`. `retried`: it was sent again, as a message of its own. `not_retried`: it will not be (`reason`). `gave_up`: the retries did not reach the person either, or could not go out; it is left to the team.
+             * @enum {string}
+             */
+            state: "scheduled" | "retried" | "not_retried" | "gave_up";
+            /** @description Retries WhatsApp accepted so far (0 to 2). */
+            attempt: number;
+            /** @description When the next retry is due (ISO); only while `scheduled`. */
+            next_at: string | null;
+            /** @description Reason code, on `not_retried` and `gave_up`. */
+            reason: string | null;
+        } | null;
         Message: {
             id: string;
             conversation_id: string;
@@ -63282,6 +63298,22 @@ export interface components {
                 form?: components["schemas"]["MessageForm"];
                 template_card?: components["schemas"]["MessageTemplateCard"];
             } | null;
+            /**
+             * @description Null on an inbound row and where no receipt is reported.
+             * @enum {string|null}
+             */
+            delivery_status?: "sent" | "delivered" | "read" | "failed" | "retrying" | null;
+            /** @description The provider's reason, on `failed`. */
+            delivery_error?: {
+                code: string;
+                title: string;
+                detail: string | null;
+            } | null;
+            /** @description Send attempts made; 1 is the original send. */
+            delivery_attempt?: number;
+            /** @description When the next attempt fires, only while `retrying`. */
+            next_attempt_at?: string | null;
+            delivery_retry: components["schemas"]["MessageDeliveryRetry"];
             created_at: string;
         };
         ConversationSearchMatch: {
@@ -283672,7 +283704,8 @@ export interface operations {
                      *           },
                      *           "created_at": "2026-09-22T11:07:02.824Z",
                      *           "updated_at": "2026-09-22T11:07:02.824Z",
-                     *           "attachments": []
+                     *           "attachments": [],
+                     *           "delivery_retry": null
                      *         },
                      *         {
                      *           "id": "eeeeeeee-0000-4000-8000-000000000009",
@@ -283719,7 +283752,8 @@ export interface operations {
                      *               "playback_url": "https://api.vitrina.example/api/v1/public/conversation-media/bbbbbbbb-0000-4000-8000-000000000001/0b7f2c51-voice.ogg.m4a",
                      *               "playback_mime": "audio/mp4"
                      *             }
-                     *           ]
+                     *           ],
+                     *           "delivery_retry": null
                      *         },
                      *         {
                      *           "id": "eeeeeeee-0000-4000-8000-000000000002",
@@ -283753,7 +283787,8 @@ export interface operations {
                      *           },
                      *           "created_at": "2026-09-22T11:08:10.882Z",
                      *           "updated_at": "2026-09-22T11:08:10.882Z",
-                     *           "attachments": []
+                     *           "attachments": [],
+                     *           "delivery_retry": null
                      *         },
                      *         {
                      *           "id": "eeeeeeee-0000-4000-8000-000000000002",
@@ -283791,7 +283826,8 @@ export interface operations {
                      *           },
                      *           "created_at": "2026-09-22T11:08:10.882Z",
                      *           "updated_at": "2026-09-22T11:08:10.882Z",
-                     *           "attachments": []
+                     *           "attachments": [],
+                     *           "delivery_retry": null
                      *         }
                      *       ],
                      *       "meta": {
