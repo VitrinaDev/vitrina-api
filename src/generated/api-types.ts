@@ -3254,7 +3254,7 @@ export interface paths {
          *
          *     Tenants holding the `dealer_site` add-on additionally get `sitio` — the PUBLISHED site snapshot, never the draft — whose `sitio.theme` carries the visual identity: `primary_color` (`#rrggbb`), `base` (`light`|`dark`), `display_font`/`body_font` (from the closed whitelist `saira`|`ibmPlexSans`|`poppins`|`nunitoSans`|`archivo`|`montserrat`), `radius` (`sharp`|`rounded`) and `density` (`compact`|`roomy`), plus the OPTIONAL `skin` (`classic`|`luxe`) — which component tree the renderer draws the same content with. `skin` is the one theme field that may be absent: absent means `classic`, the look every site published before the field existed already has, so a stored value the server does not recognise drops the skin alone and leaves the rest of the theme intact — plus `branding` (`logo_url`, and `primary_color` as the fallback for a tenant that has not published a theme). These are RAW identity inputs, not a derived palette: the renderer derives the token set from the single brand colour, contrast-adjusting the text/accent token against the active base so any valid hex yields a WCAG-AA-readable page. Server-side validation is therefore strict SHAPE validation (hex format, whitelisted font, closed enums) — colours are never silently repainted. Also carries `analytics` (`ga4_measurement_id`, `meta_pixel_id`, ticket 86e2rwqy9) — the dealer’s own GA4/Meta Pixel ids, `null` per field when unconfigured, so the template loads NO third-party script until a valid id is set.
          *
-         *     Entitled tenants ALSO get the rest of the dealer’s public identity (ticket 86e2t94ee), so a website can render itself end to end from this one response with no per-client config file: `content` (`tagline`, `hero_image_url`, `city`, `founded_year`, `show_name_with_logo`, `partners[]`, `stats[]`, and `google_rating` — `{ rating, count, url, as_of }` or `null`: the dealer-declared Google score with the date it was last verified; the template hides it once `as_of` is older than 120 days), `contact` (`sales` and optional `service` channels with `label`/`email`/`phone_display`/`phone_e164`/`whatsapp_message`, plus `address` and `maps_url`), `social` (`instagram`/`facebook`/`linkedin`/`tiktok`/`x`/`youtube`), `features` (`blog`, `services`, `consignment`, `catalog_filters`, `financing`, `branches`, `chat`), `trust` (`financing`, `card_payment`, `trade_in`, `insurance`, `digital_transfer`) and `financing` (`annualRate`, `monthlyRatePct`, `caeRefPct`, `terms[]`, `minDownPct`, `defaultDownPct`, `defaultTermMonths`, `legalNote`, `highlight` — `annualRate`/`monthlyRatePct` are the TAN/TEM rate pair, at least one required; `caeRefPct` is the CAE referencial shown with equal prominence per Art. 17 G, Ley 19.496). `content`/`contact`/`features`/`trust` are LIVE tenant config — an edit reaches the site at the next bootstrap window with no Publicar — while `social` and `financing` are projected from the PUBLISHED Sitio snapshot, where the dealer already edits them. Unset feature flags take the platform defaults; unset trust seals are `false`, because a seal is a promise the dealership makes and is never inferred. The `webchat` block additionally carries `welcome_message` and `position` (`br`|`bl`) from the same `settings.webchat` key `GET /widget/config` serves — `webchat.enabled` stays UNGATED (it is a channel fact), only its appearance rides the add-on gate.
+         *     Entitled tenants ALSO get the rest of the dealer’s public identity (ticket 86e2t94ee), so a website can render itself end to end from this one response with no per-client config file: `content` (`tagline`, `hero_image_url`, `city`, `founded_year`, `show_name_with_logo`, `partners[]`, `stats[]`, and `google_rating` — `{ rating, count, url, as_of }` or `null`: the dealer-declared Google score with the date it was last verified; the template hides it once `as_of` is older than 120 days), `contact` (`sales` and optional `service` channels with `label`/`email`/`phone_display`/`phone_e164`/`whatsapp_message`, plus `address` and `maps_url`), `social` (`instagram`/`facebook`/`linkedin`/`tiktok`/`x`/`youtube`), `features` (`blog`, `services`, `consignment`, `catalog_filters`, `financing`, `branches`, `chat`), `trust` (`financing`, `card_payment`, `trade_in`, `insurance`, `digital_transfer`) and `financing` (`annualRate`, `monthlyRatePct`, `caeRefPct`, `terms[]`, `minDownPct`, `defaultDownPct`, `defaultTermMonths`, `legalNote`, `highlight` — `annualRate`/`monthlyRatePct` are the TAN/TEM rate pair, at least one required; `caeRefPct` is the CAE referencial shown with equal prominence per Art. 17 G, Ley 19.496). A dealer body also says whether the workspace gives reference cuotas (`vehicle_financing`): while `true`, the site shows the table of `GET /storefront/financing` and computes nothing with `financing`. `content`/`contact`/`features`/`trust` are LIVE tenant config — an edit reaches the site at the next bootstrap window with no Publicar — while `social` and `financing` are projected from the PUBLISHED Sitio snapshot, where the dealer already edits them. Unset feature flags take the platform defaults; unset trust seals are `false`, because a seal is a promise the dealership makes and is never inferred. The `webchat` block additionally carries `welcome_message` and `position` (`br`|`bl`) from the same `settings.webchat` key `GET /widget/config` serves — `webchat.enabled` stays UNGATED (it is a channel fact), only its appearance rides the add-on gate.
          *
          *     Also carries `publishable_key` (ClickUp 86e2t94e1): a browser-safe `pk_` widget key DERIVED on every call from the workspace’s registered storefront domains (`GET /tenant/storefront-domains`), origin-locked to apex + `www.` of each, plus the Vitrina-hosted subdomain. Nothing is stored: adding or removing a domain changes the next value, so a new domain reaches the site at its next bootstrap window with no re-mint and no redeploy. `null` when the workspace has registered no domain — a key with an empty allow-list admits nothing, so returning one would look like success and behave like a 403. `POST /publishable-keys` is unchanged and remains the surface for arbitrary origins and isolated keys. It is NOT gated on `dealer_site`: what gates it is having a domain.
          *
@@ -43384,6 +43384,34 @@ export interface paths {
          * @description `{ contact_id }` picks an existing contact, `{ name, phone }` types one (the workspace's contact with that phone is reused, else one is created — needs `contacts:write`, else 403 `contacts_write_required`), `{ contact_id: null }` removes it. Answers the `Owner` or null. An active consignment contract that names the owner wins: 409 `owner_from_contract` (`details.contract_id`). 400 `contact_not_found`, `bad_phone`, `name_required`.
          */
         put: operations["vehicle_owner_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/storefront/financing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reference cuotas of a car for the dealer’s own website
+         * @description Every monthly payment the website’s simulator shows for one car, computed from the lender’s real simulations the dealer keeps in Vitrina, so the page and the AI assistant give the same figure. The page computes nothing: it lets the visitor pick a row and a term.
+         *
+         *     Send ONE of `vehicle_id` (a car on sale, at its published price; the down payment its own listing states replaces the dealer’s general minimum) or `price` (no car; `vehicle_year` applies the dealer’s rule for that age).
+         *
+         *     - `estimated`: `rows`, one per down payment from the smallest one the car takes (`minimum_down_payment`, `null` when the dealer states none) up to 80 % of the price, at most 25. Each option has the monthly payment (rounded up to the next $1.000), the total cost and the CAE. Show the three together, as a reference value (Ley 19.496 art. 17 G). A down payment no simulation covers has no row, so the first row can be above the minimum.
+         *     - `car_too_old`: the dealer gives no cuota for a car over `max_age_years` years old.
+         *     - `amount_not_covered`: no simulation is close to a loan of that size. Show no figure.
+         *
+         *     404 when there is nothing to show: the workspace gives no reference cuotas (`vehicle_financing` is `false` in `GET /storefront`), or the car is not on sale or has no published price. Amounts are whole CLP pesos.
+         */
+        get: operations["storefront_financing_list"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -106482,6 +106510,7 @@ export interface operations {
                      *         "features": null,
                      *         "trust": null,
                      *         "financing": null,
+                     *         "vehicle_financing": false,
                      *         "landings": []
                      *       }
                      *     }
@@ -446327,6 +446356,138 @@ export interface operations {
             };
             /** @description Conflict (incl. Idempotency-Key reuse with different body) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    storefront_financing_list: {
+        parameters: {
+            query?: {
+                vehicle_id?: string;
+                price?: number;
+                vehicle_year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The table */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "status": "estimated",
+                     *         "price": 17900000,
+                     *         "minimum_down_payment": {
+                     *           "percent": 30,
+                     *           "amount": 5370000
+                     *         },
+                     *         "rows": [
+                     *           {
+                     *             "down_payment": 5370000,
+                     *             "financed_amount": 12530000,
+                     *             "options": [
+                     *               {
+                     *                 "installments": 36,
+                     *                 "monthly_payment": 582000,
+                     *                 "total_cost": 20952000,
+                     *                 "cae_percent": 37.1
+                     *               },
+                     *               {
+                     *                 "installments": 48,
+                     *                 "monthly_payment": 502000,
+                     *                 "total_cost": 24096000,
+                     *                 "cae_percent": 36.8
+                     *               }
+                     *             ]
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            status: "estimated";
+                            price: number;
+                            minimum_down_payment: {
+                                percent: number;
+                                amount: number;
+                            } | null;
+                            rows: {
+                                down_payment: number;
+                                financed_amount: number;
+                                options: {
+                                    installments: number;
+                                    monthly_payment: number;
+                                    total_cost: number;
+                                    cae_percent: number;
+                                }[];
+                            }[];
+                        } | {
+                            /** @enum {string} */
+                            status: "car_too_old";
+                            max_age_years: number;
+                        } | {
+                            /** @enum {string} */
+                            status: "amount_not_covered";
+                            price: number;
+                        };
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
