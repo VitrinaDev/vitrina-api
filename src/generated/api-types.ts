@@ -44894,7 +44894,7 @@ export interface paths {
         };
         /**
          * List the clinic's services
-         * @description The clinic's price list. `search` (min 2 chars) matches nombre, código or categoría accent-insensitively. `active` is OPTIONAL and omitting it returns every row. `precio` is the vendor LIST price before previsión/convenio — it is deliberately never shown to the AI agent. `is_entry` filters entry prestaciones, tri-state: `true` = entry (evaluación / diagnóstico), `false` = CONFIRMED treatment rows only, `unclassified` = nobody has said yet (`is_entry IS NULL`); omitted = every row. `arancel` (repeatable or comma-separated) keeps only rows priced in those vendor aranceles (`'0'` = «Arancel base»); each row carries `arancel_external_id` + `arancel_name`. `categoria` keeps one exact category. `agent_bookable` (`yes` | `no`) filters on the EFFECTIVE agent-bookable value: each row carries the explicit `agent_bookable` (null = undecided) and `agent_bookable_effective` (`agent_bookable ?? settings.clinic_attendance.agent_bookable_default`, unset default = true).
+         * @description The clinic's price list. `search` (min 2 chars) matches nombre, código or categoría accent-insensitively. `active` is OPTIONAL and omitting it returns every row. `precio` is the vendor LIST price before previsión/convenio — it is deliberately never shown to the AI agent. `is_entry` filters entry prestaciones, tri-state: `true` = entry (evaluación / diagnóstico), `false` = CONFIRMED treatment rows only, `unclassified` = nobody has said yet (`is_entry IS NULL`); omitted = every row. `arancel` (repeatable or comma-separated) keeps only rows priced in those vendor aranceles (`'0'` = «Arancel base»); each row carries `arancel_external_id` + `arancel_name`. `categoria` keeps one exact category. `agent_bookable` (`yes` | `no`) filters on the EFFECTIVE agent-bookable value: each row carries the explicit `agent_bookable` (null = undecided) and `agent_bookable_effective` (`agent_bookable ?? settings.clinic_attendance.agent_bookable_default`, unset default = true). `online_bookable` (`yes` | `no`) keeps the rows the public booking pages may offer, or the rest. `ids` (repeatable or comma-separated, at most 200) keeps only those rows, retired and not bookable ones included; an empty `ids` is a 400. A page holds 50 rows unless `limit` (at most 200) says otherwise, so send `limit` with more than 50 ids.
          */
         get: operations["clinic_services_list"];
         put?: never;
@@ -459052,6 +459052,8 @@ export interface operations {
                 arancel?: string[] | null;
                 categoria?: string;
                 agent_bookable?: "yes" | "no";
+                online_bookable?: "yes" | "no";
+                ids?: string[] | null;
                 unpriced?: "true" | "false";
                 sort?: "nombre" | "codigo" | "categoria" | "tipo" | "precio" | "synced_at";
                 dir?: "asc" | "desc";
