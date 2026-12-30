@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.34.0",
+    "version": "26.35.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -88656,6 +88656,1241 @@
           "exited_at",
           "batch_id",
           "consent"
+        ]
+      },
+      "InsightsTeamWindow": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Exclusive."
+          },
+          "previous_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "previous_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tz": {
+            "type": "string",
+            "description": "IANA zone: every day and hour here is in it."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "previous_from",
+          "previous_to",
+          "tz"
+        ]
+      },
+      "InsightsTeamTaskType": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "received": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "closed_by_person": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "not_needed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "with_evidence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "on_time": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "median_close_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "received",
+          "closed_by_person",
+          "not_needed",
+          "with_evidence",
+          "on_time",
+          "median_close_seconds"
+        ],
+        "description": "`key` is stable: `reason:<call reason>`, `owner_notice`, `automation:<workflow id>[:<path key>]`, `promise`, `ai_agent`, `automation` or `manual`."
+      },
+      "InsightsTeamHeadline": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "object",
+            "properties": {
+              "received": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "closed_by_person": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "not_needed_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "0 to 1; null when there is nothing to divide by, never 0."
+              },
+              "evidence_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "0 to 1; null when there is nothing to divide by, never 0."
+              },
+              "on_time_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "0 to 1; null when there is nothing to divide by, never 0."
+              },
+              "deleted": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "received",
+              "closed_by_person",
+              "not_needed_rate",
+              "evidence_rate",
+              "on_time_rate",
+              "deleted"
+            ]
+          },
+          "conversations": {
+            "type": "object",
+            "properties": {
+              "answered_self": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "messages_sent": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "median_first_response_seconds": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "answered_self",
+              "messages_sent",
+              "median_first_response_seconds"
+            ]
+          },
+          "contacts": {
+            "type": "object",
+            "properties": {
+              "logged": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "logged"
+            ]
+          },
+          "results": {
+            "type": "object",
+            "properties": {
+              "leads_received": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "booking_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "0 to 1; null when there is nothing to divide by, never 0."
+              }
+            },
+            "required": [
+              "leads_received",
+              "booking_rate"
+            ]
+          },
+          "activity": {
+            "type": "object",
+            "properties": {
+              "active_days": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Distinct workspace days with an action; for the team, days on which anyone acted."
+              },
+              "actions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "actions_per_active_day": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "For the team: everybody’s actions divided by the sum of each person’s active days."
+              }
+            },
+            "required": [
+              "active_days",
+              "actions",
+              "actions_per_active_day"
+            ]
+          }
+        },
+        "required": [
+          "tasks",
+          "conversations",
+          "contacts",
+          "results",
+          "activity"
+        ],
+        "description": "The headline numbers, nested like a member’s: sums, rates of the pooled counts and medians of every sample."
+      },
+      "InsightsTeamFlag": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "high_not_needed",
+              "closes_without_evidence",
+              "overdue_backlog",
+              "low_on_time",
+              "slow_first_response",
+              "chats_waiting"
+            ],
+            "description": "`high_not_needed` (rate ≥ 0.30 and at least twice the rest of the team’s) · `closes_without_evidence` (evidence rate ≤ 0.50) · `overdue_backlog` (10 or more overdue, or 30 % of 10 or more open) · `low_on_time` (on-time rate ≤ 0.50) · `slow_first_response` (median at least twice the rest of the team’s) · `chats_waiting` (5 or more). Rates need 10 closes, medians 5 samples, on both sides when they compare."
+          },
+          "value": {
+            "type": "number"
+          },
+          "team_value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The same figure over whom `compared_with` names (a count is per person). Null when there is none."
+          },
+          "compared_with": {
+            "type": "string",
+            "enum": [
+              "rest_of_team"
+            ],
+            "description": "`team_value` is the REST of the team, this person left out: not the figure in `team`."
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "team_value",
+          "compared_with"
+        ]
+      },
+      "InsightsTeamMember": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tasks": {
+            "type": "object",
+            "properties": {
+              "received": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "closed_by_person": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "closed_by_vitrina": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "closed_for_others": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "open_now": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Right now, not windowed."
+              },
+              "overdue_now": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Right now, not windowed."
+              },
+              "oldest_overdue_days": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "count"
+                  ]
+                },
+                "description": "The mix over `closed_by_person`."
+              },
+              "not_needed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "not_needed_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "0 to 1; null when there is nothing to divide by, never 0."
+              },
+              "with_evidence": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "without_evidence": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "evidence_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "0 to 1; null when there is nothing to divide by, never 0."
+              },
+              "evidence_not_applicable": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "on_time": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "late": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "on_time_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "0 to 1; null when there is nothing to divide by, never 0."
+              },
+              "median_close_seconds": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "call_attempts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "deleted": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Deleted by this person instead of closed: in none of the other figures."
+              },
+              "by_type": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/InsightsTeamTaskType"
+                },
+                "description": "`detail=full` only."
+              }
+            },
+            "required": [
+              "received",
+              "closed_by_person",
+              "closed_by_vitrina",
+              "closed_for_others",
+              "open_now",
+              "overdue_now",
+              "oldest_overdue_days",
+              "results",
+              "not_needed",
+              "not_needed_rate",
+              "with_evidence",
+              "without_evidence",
+              "evidence_rate",
+              "evidence_not_applicable",
+              "on_time",
+              "late",
+              "on_time_rate",
+              "median_close_seconds",
+              "call_attempts",
+              "deleted"
+            ]
+          },
+          "conversations": {
+            "type": "object",
+            "properties": {
+              "owned": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "answered_self": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "messages_sent": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "median_first_response_seconds": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The figure of `GET /insights/agents`: one rule, one SQL function."
+              },
+              "first_response_samples": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "no_human_reply": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "waiting_now": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Right now, not windowed."
+              },
+              "oldest_waiting_seconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "owned",
+              "answered_self",
+              "messages_sent",
+              "median_first_response_seconds",
+              "first_response_samples",
+              "no_human_reply",
+              "waiting_now",
+              "oldest_waiting_seconds"
+            ]
+          },
+          "contacts": {
+            "type": "object",
+            "properties": {
+              "logged": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "by_channel": {
+                "type": "object",
+                "properties": {
+                  "call": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "whatsapp_personal": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "in_person": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "other": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "call",
+                  "whatsapp_personal",
+                  "in_person",
+                  "other"
+                ]
+              },
+              "calls": {
+                "type": "object",
+                "properties": {
+                  "made": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "answered": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "answer_rate": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "0 to 1; null when there is nothing to divide by, never 0."
+                  },
+                  "results": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "count"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "made",
+                  "answered",
+                  "answer_rate",
+                  "results"
+                ]
+              }
+            },
+            "required": [
+              "logged",
+              "by_channel",
+              "calls"
+            ]
+          },
+          "results": {
+            "type": "object",
+            "properties": {
+              "leads_received": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "leads_with_booking": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "booking_rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "0 to 1; null when there is nothing to divide by, never 0."
+              },
+              "attended": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "won": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lost": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "lost_reasons": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "count"
+                  ]
+                }
+              },
+              "median_days_to_booking": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "recovered": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "leads_received",
+              "leads_with_booking",
+              "booking_rate",
+              "attended",
+              "won",
+              "lost",
+              "lost_reasons",
+              "median_days_to_booking",
+              "recovered"
+            ]
+          },
+          "activity": {
+            "type": "object",
+            "properties": {
+              "active_days": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "actions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "actions_per_active_day": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "median_first_action": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "`HH:MM`, the workspace’s clock."
+              },
+              "median_last_action": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "by_day": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "description": "YYYY-MM-DD, the workspace’s day."
+                    },
+                    "actions": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "messages_sent": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "tasks_closed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "contacts_logged": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "actions",
+                    "messages_sent",
+                    "tasks_closed",
+                    "contacts_logged"
+                  ]
+                },
+                "description": "`detail=full` only. Days with no action are absent."
+              },
+              "by_hour": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "`detail=full` only. Actions per hour of the day, 0 to 23."
+              }
+            },
+            "required": [
+              "active_days",
+              "actions",
+              "actions_per_active_day",
+              "median_first_action",
+              "median_last_action"
+            ]
+          },
+          "quality": {
+            "type": "object",
+            "properties": {
+              "csat_avg": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "0 to 10."
+              },
+              "csat_responses": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "complaints": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "csat_avg",
+              "csat_responses",
+              "complaints"
+            ]
+          },
+          "previous": {
+            "$ref": "#/components/schemas/InsightsTeamHeadline"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsightsTeamFlag"
+            }
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "role",
+          "teams",
+          "tasks",
+          "conversations",
+          "contacts",
+          "results",
+          "activity",
+          "quality",
+          "previous",
+          "flags"
+        ]
+      },
+      "InsightsTeamReport": {
+        "type": "object",
+        "properties": {
+          "window": {
+            "$ref": "#/components/schemas/InsightsTeamWindow"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InsightsTeamMember"
+            }
+          },
+          "team": {
+            "$ref": "#/components/schemas/InsightsTeamHeadline"
+          },
+          "definitions": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "What each number counts, a printable text in `lang` per path, e.g. `tasks.with_evidence`."
+          }
+        },
+        "required": [
+          "window",
+          "members",
+          "team",
+          "definitions"
+        ]
+      },
+      "InsightsTeamTaskRecord": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "task"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "due": {
+            "type": "string",
+            "description": "The workspace’s day, `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM` when it has an hour."
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ]
+          },
+          "evidence": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "message",
+                "contact_attempt",
+                "call",
+                "call_result",
+                "appointment"
+              ]
+            },
+            "description": "What backs the close, `[]` when nothing does. Null when the question does not apply: not closed by a person, or linked to no customer or patient, its appointment’s included."
+          },
+          "contact": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "patient": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "The patient the Tarea is about. A Tarea may name a patient and no contact; one that names only an appointment gives the appointment’s `contact` and `patient`."
+          },
+          "conversation_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "lead_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "appointment_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "type",
+          "status",
+          "created_at",
+          "due",
+          "closed_at",
+          "result",
+          "evidence",
+          "contact",
+          "patient",
+          "conversation_id",
+          "lead_id",
+          "appointment_id"
+        ]
+      },
+      "InsightsTeamConversationRecord": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "conversation"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contact": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "first_contact_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "`conversations.no_human_reply` only."
+          },
+          "replied_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "A person’s first reply, when it came after 7 days."
+          },
+          "first_response_seconds": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "waiting_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "`conversations.waiting_now` only."
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "contact",
+          "created_at",
+          "first_contact_at",
+          "replied_at",
+          "first_response_seconds",
+          "waiting_since"
+        ]
+      },
+      "InsightsTeamLeadRecord": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "lead"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "contact": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "conversation_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "first_booking_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When its first appointment was booked, not when it is."
+          },
+          "closed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "lost_reason": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "display_id",
+          "title",
+          "status",
+          "contact",
+          "conversation_id",
+          "created_at",
+          "first_booking_at",
+          "closed_at",
+          "lost_reason"
+        ]
+      },
+      "InsightsTeamRecords": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string",
+            "enum": [
+              "tasks.received",
+              "tasks.closed_by_person",
+              "tasks.not_needed",
+              "tasks.without_evidence",
+              "tasks.late",
+              "tasks.deleted",
+              "tasks.overdue_now",
+              "conversations.no_human_reply",
+              "conversations.waiting_now",
+              "results.leads_received",
+              "results.leads_with_booking",
+              "results.lost"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Equals the report’s number for the same window."
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/InsightsTeamTaskRecord"
+                },
+                {
+                  "$ref": "#/components/schemas/InsightsTeamConversationRecord"
+                },
+                {
+                  "$ref": "#/components/schemas/InsightsTeamLeadRecord"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "task": "#/components/schemas/InsightsTeamTaskRecord",
+                  "conversation": "#/components/schemas/InsightsTeamConversationRecord",
+                  "lead": "#/components/schemas/InsightsTeamLeadRecord"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "metric",
+          "total",
+          "records"
         ]
       },
       "MetaAdsAccount": {
@@ -463588,11 +464823,10 @@
                 "cancelled",
                 "any"
               ],
-              "default": "open",
-              "description": "Default `open`. `any` = every status."
+              "description": "Default `open`. With any `closed_*` filter, default `done` (`cancelled` with `closed_by=system`), so the list of who closed what equals «Cerradas» of `/insights/team`. `any` = every status, including the cancelled ones: a Tarea somebody deleted is `cancelled` and carries their `closed_by_user_id`."
             },
             "required": false,
-            "description": "Default `open`. `any` = every status.",
+            "description": "Default `open`. With any `closed_*` filter, default `done` (`cancelled` with `closed_by=system`), so the list of who closed what equals «Cerradas» of `/insights/team`. `any` = every status, including the cancelled ones: a Tarea somebody deleted is `cancelled` and carries their `closed_by_user_id`.",
             "name": "status",
             "in": "query"
           },
@@ -463846,11 +465080,44 @@
                 "system",
                 "vitrina"
               ],
-              "description": "Round r2c: `system` = closed by the platform (cancelled `expired` / `fact_resolved`; use with `status=cancelled` or `any`), `person` = every other closed Tarea. Round r4: `vitrina` = closed by Vitrina because our side answered (`closed_by_vitrina`; done), which `person` no longer lists. No list shows a creation someone undid (`cancel_reason = undone`), in any status."
+              "description": "Round r2c: `system` = closed by the platform (cancelled `expired` / `fact_resolved`; use with `status=cancelled` or `any`), `person` = done by a person (`closed_by_user_id` set and not closed by Vitrina: the «Cerradas» of `/insights/team`), or cancelled for any other reason. Round r4: `vitrina` = closed by Vitrina because our side answered (`closed_by_vitrina`; done). A done Tarea with no `closed_by_user_id` and no Vitrina reason (an API key or an automation closed it) falls under neither `person` nor `vitrina`. No list shows a creation someone undid (`cancel_reason = undone`), in any status."
             },
             "required": false,
-            "description": "Round r2c: `system` = closed by the platform (cancelled `expired` / `fact_resolved`; use with `status=cancelled` or `any`), `person` = every other closed Tarea. Round r4: `vitrina` = closed by Vitrina because our side answered (`closed_by_vitrina`; done), which `person` no longer lists. No list shows a creation someone undid (`cancel_reason = undone`), in any status.",
+            "description": "Round r2c: `system` = closed by the platform (cancelled `expired` / `fact_resolved`; use with `status=cancelled` or `any`), `person` = done by a person (`closed_by_user_id` set and not closed by Vitrina: the «Cerradas» of `/insights/team`), or cancelled for any other reason. Round r4: `vitrina` = closed by Vitrina because our side answered (`closed_by_vitrina`; done). A done Tarea with no `closed_by_user_id` and no Vitrina reason (an API key or an automation closed it) falls under neither `person` nor `vitrina`. No list shows a creation someone undid (`cancel_reason = undone`), in any status.",
             "name": "closed_by",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Only Tareas closed on this workspace day or later (inclusive)."
+            },
+            "required": false,
+            "description": "Only Tareas closed on this workspace day or later (inclusive).",
+            "name": "closed_from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Only Tareas closed on this workspace day or earlier (inclusive)."
+            },
+            "required": false,
+            "description": "Only Tareas closed on this workspace day or earlier (inclusive).",
+            "name": "closed_to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Only Tareas this member closed, whoever was responsible (`scope=all` to see somebody else’s)."
+            },
+            "required": false,
+            "description": "Only Tareas this member closed, whoever was responsible (`scope=all` to see somebody else’s).",
+            "name": "closed_by_user_id",
             "in": "query"
           },
           {
@@ -516379,6 +517646,749 @@
                       "from": "2026-09-15T16:38:51.000Z",
                       "to": "2026-09-22T16:38:51.000Z",
                       "label": "últimos 7d"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "analytics:read"
+          ]
+        ]
+      }
+    },
+    "/insights/team": {
+      "get": {
+        "operationId": "insights_team_list",
+        "summary": "What each person on the team did, and how they compare",
+        "description": "«Equipo»: one row per member for the window (Tareas, conversations, contacts, results, activity, quality), with the period of the same length just before (`previous`; for `calendar_month`, the month before), the whole team’s headline numbers (`team`) and `flags` for the figures worth opening. Listed: every active member with something to show in the window or an open Tarea now, plus whoever `user_id` names.\n\nRates are `null`, never 0, when there is nothing to divide by. `open_now`, `overdue_now`, `oldest_overdue_days`, `waiting_now` and `oldest_waiting_seconds` read the present, whatever the window. First response is the figure of `/insights/agents` (one SQL function). `definitions` carries the exact rule of each number, ready to print; it and every `label` come in `lang` (omitted: the workspace’s language).\n\nA Tarea a person closed is «with evidence» when, between its creation and its close, anyone on the team (not only who closed it) sent that customer a message, a contact with them was logged, a call placed from Vitrina was answered, the Tarea carries a call result, or an appointment was booked for them. A Tarea that names only a patient is asked of the patient and of the contacts linked to them. `tasks.deleted` counts what a person deleted instead of closing, which is in no other figure. The records behind each number: `/insights/team/records`.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Analytics"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d",
+                "calendar_month",
+                "calendar_year",
+                "custom"
+              ],
+              "description": "Which period, in the WORKSPACE’s time zone. Omit it with `from`/`to` for an explicit range."
+            },
+            "required": false,
+            "description": "Which period, in the WORKSPACE’s time zone. Omit it with `from`/`to` for an explicit range.",
+            "name": "window",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "description": "`window=calendar_month` only. ISO month, `YYYY-MM`. Defaults to the month in progress."
+            },
+            "required": false,
+            "description": "`window=calendar_month` only. ISO month, `YYYY-MM`. Defaults to the month in progress.",
+            "name": "month",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}$",
+              "description": "`window=calendar_year` only. `YYYY`. Defaults to the year in progress."
+            },
+            "required": false,
+            "description": "`window=calendar_year` only. `YYYY`. Defaults to the year in progress.",
+            "name": "year",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Explicit range only: an ISO instant, or a workspace day `YYYY-MM-DD` (inclusive). 400 when it reads as neither, or when the range covers more than two years."
+            },
+            "required": false,
+            "description": "Explicit range only: an ISO instant, or a workspace day `YYYY-MM-DD` (inclusive). 400 when it reads as neither, or when the range covers more than two years.",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Explicit range only: an ISO instant (exclusive), or a workspace day `YYYY-MM-DD` (inclusive)."
+            },
+            "required": false,
+            "description": "Explicit range only: an ISO instant (exclusive), or a workspace day `YYYY-MM-DD` (inclusive).",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "description": "Only these people (repeatable, or one comma-separated value). They are listed even with nothing to show, or when they no longer are active members. `team` stays the whole team’s."
+            },
+            "required": false,
+            "description": "Only these people (repeatable, or one comma-separated value). They are listed even with nothing to show, or when they no longer are active members. `team` stays the whole team’s.",
+            "name": "user_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "summary",
+                "full"
+              ],
+              "default": "summary",
+              "description": "`full` adds `tasks.by_type`, `activity.by_day` and `activity.by_hour` to each member."
+            },
+            "required": false,
+            "description": "`full` adds `tasks.by_type`, `activity.by_day` and `activity.by_hour` to each member.",
+            "name": "detail",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "es",
+                "en"
+              ],
+              "description": "Language of `definitions` and of every `label` (an automation keeps its own name); omitted = the workspace’s. A `key` never changes."
+            },
+            "required": false,
+            "description": "Language of `definitions` and of every `label` (an automation keeps its own name); omitted = the workspace’s. A `key` never changes.",
+            "name": "lang",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The team report",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/InsightsTeamReport"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "window": {
+                      "from": "2026-09-01T04:00:00.000Z",
+                      "to": "2026-10-01T03:00:00.000Z",
+                      "previous_from": "2026-08-01T04:00:00.000Z",
+                      "previous_to": "2026-09-01T04:00:00.000Z",
+                      "tz": "America/Santiago"
+                    },
+                    "members": [
+                      {
+                        "user_id": "11111111-0000-4000-8000-000000000001",
+                        "name": "Carolina Muñoz",
+                        "email": "carolina@example.cl",
+                        "role": "agent",
+                        "teams": [
+                          "Recepción"
+                        ],
+                        "tasks": {
+                          "received": 96,
+                          "closed_by_person": 88,
+                          "closed_by_vitrina": 4,
+                          "closed_for_others": 3,
+                          "open_now": 9,
+                          "overdue_now": 2,
+                          "oldest_overdue_days": 3,
+                          "results": [
+                            {
+                              "key": "resolved",
+                              "label": "Resuelta",
+                              "count": 61
+                            },
+                            {
+                              "key": "confirmed",
+                              "label": "Confirmó",
+                              "count": 22
+                            },
+                            {
+                              "key": "not_needed",
+                              "label": "Ya no hace falta",
+                              "count": 5
+                            }
+                          ],
+                          "not_needed": 5,
+                          "not_needed_rate": 0.0568,
+                          "with_evidence": 79,
+                          "without_evidence": 6,
+                          "evidence_rate": 0.9294,
+                          "evidence_not_applicable": 3,
+                          "on_time": 80,
+                          "late": 8,
+                          "on_time_rate": 0.9091,
+                          "median_close_seconds": 15120,
+                          "call_attempts": 41,
+                          "deleted": 1,
+                          "by_type": [
+                            {
+                              "key": "reason:confirm_appointment",
+                              "label": "Confirmar cita",
+                              "received": 40,
+                              "closed_by_person": 38,
+                              "not_needed": 0,
+                              "with_evidence": 38,
+                              "on_time": 36,
+                              "median_close_seconds": 9300
+                            },
+                            {
+                              "key": "manual",
+                              "label": "Tarea manual",
+                              "received": 56,
+                              "closed_by_person": 50,
+                              "not_needed": 5,
+                              "with_evidence": 41,
+                              "on_time": 44,
+                              "median_close_seconds": 20400
+                            }
+                          ]
+                        },
+                        "conversations": {
+                          "owned": 120,
+                          "answered_self": 104,
+                          "messages_sent": 861,
+                          "median_first_response_seconds": 412,
+                          "first_response_samples": 98,
+                          "no_human_reply": 7,
+                          "waiting_now": 6,
+                          "oldest_waiting_seconds": 5400
+                        },
+                        "contacts": {
+                          "logged": 52,
+                          "by_channel": {
+                            "call": 47,
+                            "whatsapp_personal": 3,
+                            "in_person": 2,
+                            "other": 0
+                          },
+                          "calls": {
+                            "made": 49,
+                            "answered": 31,
+                            "answer_rate": 0.6327,
+                            "results": [
+                              {
+                                "key": "resolved",
+                                "label": "Contestó y quedó resuelto",
+                                "count": 22
+                              },
+                              {
+                                "key": "no_answer",
+                                "label": "No contestó",
+                                "count": 18
+                              },
+                              {
+                                "key": "talked",
+                                "label": "Hablamos",
+                                "count": 9
+                              }
+                            ]
+                          }
+                        },
+                        "results": {
+                          "leads_received": 38,
+                          "leads_with_booking": 15,
+                          "booking_rate": 0.3947,
+                          "attended": 11,
+                          "won": 9,
+                          "lost": 6,
+                          "lost_reasons": [
+                            {
+                              "key": "price",
+                              "label": "Precio",
+                              "count": 4
+                            },
+                            {
+                              "key": "none",
+                              "label": "Sin motivo",
+                              "count": 2
+                            }
+                          ],
+                          "median_days_to_booking": 1.4,
+                          "recovered": 5
+                        },
+                        "activity": {
+                          "active_days": 21,
+                          "actions": 998,
+                          "actions_per_active_day": 47.52,
+                          "median_first_action": "09:12",
+                          "median_last_action": "17:40",
+                          "by_day": [
+                            {
+                              "date": "2026-09-01",
+                              "actions": 45,
+                              "messages_sent": 38,
+                              "tasks_closed": 5,
+                              "contacts_logged": 3
+                            }
+                          ],
+                          "by_hour": [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            12,
+                            96,
+                            118,
+                            127,
+                            104,
+                            41,
+                            88,
+                            121,
+                            139,
+                            110,
+                            42,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ]
+                        },
+                        "quality": {
+                          "csat_avg": 8.9,
+                          "csat_responses": 14,
+                          "complaints": 1
+                        },
+                        "previous": {
+                          "tasks": {
+                            "received": 90,
+                            "closed_by_person": 81,
+                            "not_needed_rate": 0.0741,
+                            "evidence_rate": 0.9,
+                            "on_time_rate": 0.8765,
+                            "deleted": 2
+                          },
+                          "conversations": {
+                            "answered_self": 97,
+                            "messages_sent": 803,
+                            "median_first_response_seconds": 455
+                          },
+                          "contacts": {
+                            "logged": 44
+                          },
+                          "results": {
+                            "leads_received": 35,
+                            "booking_rate": 0.3429
+                          },
+                          "activity": {
+                            "active_days": 21,
+                            "actions": 921,
+                            "actions_per_active_day": 43.86
+                          }
+                        },
+                        "flags": [
+                          {
+                            "key": "chats_waiting",
+                            "value": 6,
+                            "team_value": 1,
+                            "compared_with": "rest_of_team"
+                          }
+                        ]
+                      }
+                    ],
+                    "team": {
+                      "tasks": {
+                        "received": 184,
+                        "closed_by_person": 171,
+                        "not_needed_rate": 0.0702,
+                        "evidence_rate": 0.9012,
+                        "on_time_rate": 0.883,
+                        "deleted": 3
+                      },
+                      "conversations": {
+                        "answered_self": 201,
+                        "messages_sent": 1645,
+                        "median_first_response_seconds": 437
+                      },
+                      "contacts": {
+                        "logged": 96
+                      },
+                      "results": {
+                        "leads_received": 74,
+                        "booking_rate": 0.3784
+                      },
+                      "activity": {
+                        "active_days": 22,
+                        "actions": 1903,
+                        "actions_per_active_day": 45.31
+                      }
+                    },
+                    "definitions": {
+                      "tasks.on_time_rate": "Tareas cerradas a tiempo, dividido por todas las que cerró."
+                    }
+                  },
+                  "meta": {
+                    "window": {
+                      "kind": "calendar_month",
+                      "month": "2026-09",
+                      "from": "2026-09-01T04:00:00.000Z",
+                      "to": "2026-10-01T03:00:00.000Z",
+                      "tz": "America/Santiago",
+                      "label": "septiembre 2026"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "analytics:read"
+          ]
+        ]
+      }
+    },
+    "/insights/team/records": {
+      "get": {
+        "operationId": "insights_team_records_list",
+        "summary": "The records behind one number of the team report",
+        "description": "The Tareas, conversations or leads that `metric` counts for `user_id` in the window; `total` equals the report’s number, because both read one condition. Newest first (`tasks.overdue_now` and `conversations.waiting_now`: the longest overdue or waiting first).\n\nBesides `analytics:read` it needs what each kind needs anywhere: `tasks:read` (and `tasks_team:read` for somebody else’s), `conversations:read` or `leads:read`. A member who only sees their own records opens only their own numbers (403 `own_records_only`).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "Analytics"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "24h",
+                "7d",
+                "30d",
+                "90d",
+                "calendar_month",
+                "calendar_year",
+                "custom"
+              ],
+              "description": "Which period, in the WORKSPACE’s time zone. Omit it with `from`/`to` for an explicit range."
+            },
+            "required": false,
+            "description": "Which period, in the WORKSPACE’s time zone. Omit it with `from`/`to` for an explicit range.",
+            "name": "window",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "description": "`window=calendar_month` only. ISO month, `YYYY-MM`. Defaults to the month in progress."
+            },
+            "required": false,
+            "description": "`window=calendar_month` only. ISO month, `YYYY-MM`. Defaults to the month in progress.",
+            "name": "month",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}$",
+              "description": "`window=calendar_year` only. `YYYY`. Defaults to the year in progress."
+            },
+            "required": false,
+            "description": "`window=calendar_year` only. `YYYY`. Defaults to the year in progress.",
+            "name": "year",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Explicit range only: an ISO instant, or a workspace day `YYYY-MM-DD` (inclusive). 400 when it reads as neither, or when the range covers more than two years."
+            },
+            "required": false,
+            "description": "Explicit range only: an ISO instant, or a workspace day `YYYY-MM-DD` (inclusive). 400 when it reads as neither, or when the range covers more than two years.",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Explicit range only: an ISO instant (exclusive), or a workspace day `YYYY-MM-DD` (inclusive)."
+            },
+            "required": false,
+            "description": "Explicit range only: an ISO instant (exclusive), or a workspace day `YYYY-MM-DD` (inclusive).",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The person whose number it is."
+            },
+            "required": true,
+            "description": "The person whose number it is.",
+            "name": "user_id",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tasks.received",
+                "tasks.closed_by_person",
+                "tasks.not_needed",
+                "tasks.without_evidence",
+                "tasks.late",
+                "tasks.deleted",
+                "tasks.overdue_now",
+                "conversations.no_human_reply",
+                "conversations.waiting_now",
+                "results.leads_received",
+                "results.leads_with_booking",
+                "results.lost"
+              ],
+              "description": "The number to open, by its path in the report."
+            },
+            "required": true,
+            "description": "The number to open, by its path in the report.",
+            "name": "metric",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "default": 0
+            },
+            "required": false,
+            "name": "offset",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "es",
+                "en"
+              ],
+              "description": "Language of every `label`; omitted = the workspace’s. A `key` never changes."
+            },
+            "required": false,
+            "description": "Language of every `label`; omitted = the workspace’s. A `key` never changes.",
+            "name": "lang",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The records and their total",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/InsightsTeamRecords"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "metric": "tasks.without_evidence",
+                    "total": 6,
+                    "records": [
+                      {
+                        "kind": "task",
+                        "id": "b7b7b7b7-0000-4000-8000-000000000001",
+                        "title": "Responder la consulta por el presupuesto",
+                        "type": {
+                          "key": "manual",
+                          "label": "Tarea manual"
+                        },
+                        "status": "done",
+                        "created_at": "2026-09-14T13:05:00.000Z",
+                        "due": "2026-09-15T10:30",
+                        "closed_at": "2026-09-15T13:02:11.000Z",
+                        "result": {
+                          "key": "not_needed",
+                          "label": "Ya no hace falta"
+                        },
+                        "evidence": [],
+                        "contact": {
+                          "id": "c7c7c7c7-0000-4000-8000-000000000001",
+                          "name": "Daniel Pérez"
+                        },
+                        "patient": null,
+                        "conversation_id": "d7d7d7d7-0000-4000-8000-000000000001",
+                        "lead_id": null,
+                        "appointment_id": null
+                      }
+                    ]
+                  },
+                  "meta": {
+                    "window": {
+                      "kind": "calendar_month",
+                      "month": "2026-09",
+                      "from": "2026-09-01T04:00:00.000Z",
+                      "to": "2026-10-01T03:00:00.000Z",
+                      "tz": "America/Santiago",
+                      "label": "septiembre 2026"
                     }
                   }
                 }

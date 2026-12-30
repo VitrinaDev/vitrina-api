@@ -31696,6 +31696,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/insights/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What each person on the team did, and how they compare
+         * @description «Equipo»: one row per member for the window (Tareas, conversations, contacts, results, activity, quality), with the period of the same length just before (`previous`; for `calendar_month`, the month before), the whole team’s headline numbers (`team`) and `flags` for the figures worth opening. Listed: every active member with something to show in the window or an open Tarea now, plus whoever `user_id` names.
+         *
+         *     Rates are `null`, never 0, when there is nothing to divide by. `open_now`, `overdue_now`, `oldest_overdue_days`, `waiting_now` and `oldest_waiting_seconds` read the present, whatever the window. First response is the figure of `/insights/agents` (one SQL function). `definitions` carries the exact rule of each number, ready to print; it and every `label` come in `lang` (omitted: the workspace’s language).
+         *
+         *     A Tarea a person closed is «with evidence» when, between its creation and its close, anyone on the team (not only who closed it) sent that customer a message, a contact with them was logged, a call placed from Vitrina was answered, the Tarea carries a call result, or an appointment was booked for them. A Tarea that names only a patient is asked of the patient and of the contacts linked to them. `tasks.deleted` counts what a person deleted instead of closing, which is in no other figure. The records behind each number: `/insights/team/records`.
+         */
+        get: operations["insights_team_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/insights/team/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The records behind one number of the team report
+         * @description The Tareas, conversations or leads that `metric` counts for `user_id` in the window; `total` equals the report’s number, because both read one condition. Newest first (`tasks.overdue_now` and `conversations.waiting_now`: the longest overdue or waiting first).
+         *
+         *     Besides `analytics:read` it needs what each kind needs anywhere: `tasks:read` (and `tasks_team:read` for somebody else’s), `conversations:read` or `leads:read`. A member who only sees their own records opens only their own numbers (403 `own_records_only`).
+         */
+        get: operations["insights_team_records_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/insights/storefront": {
         parameters: {
             query?: never;
@@ -68279,6 +68325,323 @@ export interface components {
                 note: string | null;
                 at: string | null;
             } | null;
+        };
+        InsightsTeamWindow: {
+            /** Format: date-time */
+            from: string;
+            /**
+             * Format: date-time
+             * @description Exclusive.
+             */
+            to: string;
+            /** Format: date-time */
+            previous_from: string;
+            /** Format: date-time */
+            previous_to: string;
+            /** @description IANA zone: every day and hour here is in it. */
+            tz: string;
+        };
+        /** @description `key` is stable: `reason:<call reason>`, `owner_notice`, `automation:<workflow id>[:<path key>]`, `promise`, `ai_agent`, `automation` or `manual`. */
+        InsightsTeamTaskType: {
+            key: string;
+            label: string;
+            received: number;
+            closed_by_person: number;
+            not_needed: number;
+            with_evidence: number;
+            on_time: number;
+            median_close_seconds: number | null;
+        };
+        /** @description The headline numbers, nested like a member’s: sums, rates of the pooled counts and medians of every sample. */
+        InsightsTeamHeadline: {
+            tasks: {
+                received: number;
+                closed_by_person: number;
+                /** @description 0 to 1; null when there is nothing to divide by, never 0. */
+                not_needed_rate: number | null;
+                /** @description 0 to 1; null when there is nothing to divide by, never 0. */
+                evidence_rate: number | null;
+                /** @description 0 to 1; null when there is nothing to divide by, never 0. */
+                on_time_rate: number | null;
+                deleted: number;
+            };
+            conversations: {
+                answered_self: number;
+                messages_sent: number;
+                median_first_response_seconds: number | null;
+            };
+            contacts: {
+                logged: number;
+            };
+            results: {
+                leads_received: number;
+                /** @description 0 to 1; null when there is nothing to divide by, never 0. */
+                booking_rate: number | null;
+            };
+            activity: {
+                /** @description Distinct workspace days with an action; for the team, days on which anyone acted. */
+                active_days: number;
+                actions: number;
+                /** @description For the team: everybody’s actions divided by the sum of each person’s active days. */
+                actions_per_active_day: number | null;
+            };
+        };
+        InsightsTeamFlag: {
+            /**
+             * @description `high_not_needed` (rate ≥ 0.30 and at least twice the rest of the team’s) · `closes_without_evidence` (evidence rate ≤ 0.50) · `overdue_backlog` (10 or more overdue, or 30 % of 10 or more open) · `low_on_time` (on-time rate ≤ 0.50) · `slow_first_response` (median at least twice the rest of the team’s) · `chats_waiting` (5 or more). Rates need 10 closes, medians 5 samples, on both sides when they compare.
+             * @enum {string}
+             */
+            key: "high_not_needed" | "closes_without_evidence" | "overdue_backlog" | "low_on_time" | "slow_first_response" | "chats_waiting";
+            value: number;
+            /** @description The same figure over whom `compared_with` names (a count is per person). Null when there is none. */
+            team_value: number | null;
+            /**
+             * @description `team_value` is the REST of the team, this person left out: not the figure in `team`.
+             * @enum {string}
+             */
+            compared_with: "rest_of_team";
+        };
+        InsightsTeamMember: {
+            /** Format: uuid */
+            user_id: string;
+            name: string;
+            email: string | null;
+            role: string | null;
+            teams: string[];
+            tasks: {
+                received: number;
+                closed_by_person: number;
+                closed_by_vitrina: number;
+                closed_for_others: number;
+                /** @description Right now, not windowed. */
+                open_now: number;
+                /** @description Right now, not windowed. */
+                overdue_now: number;
+                oldest_overdue_days: number | null;
+                /** @description The mix over `closed_by_person`. */
+                results: {
+                    key: string;
+                    label: string;
+                    count: number;
+                }[];
+                not_needed: number;
+                /** @description 0 to 1; null when there is nothing to divide by, never 0. */
+                not_needed_rate: number | null;
+                with_evidence: number;
+                without_evidence: number;
+                /** @description 0 to 1; null when there is nothing to divide by, never 0. */
+                evidence_rate: number | null;
+                evidence_not_applicable: number;
+                on_time: number;
+                late: number;
+                /** @description 0 to 1; null when there is nothing to divide by, never 0. */
+                on_time_rate: number | null;
+                median_close_seconds: number | null;
+                call_attempts: number;
+                /** @description Deleted by this person instead of closed: in none of the other figures. */
+                deleted: number;
+                /** @description `detail=full` only. */
+                by_type?: components["schemas"]["InsightsTeamTaskType"][];
+            };
+            conversations: {
+                owned: number;
+                answered_self: number;
+                messages_sent: number;
+                /** @description The figure of `GET /insights/agents`: one rule, one SQL function. */
+                median_first_response_seconds: number | null;
+                first_response_samples: number;
+                no_human_reply: number;
+                /** @description Right now, not windowed. */
+                waiting_now: number;
+                oldest_waiting_seconds: number | null;
+            };
+            contacts: {
+                logged: number;
+                by_channel: {
+                    call: number;
+                    whatsapp_personal: number;
+                    in_person: number;
+                    other: number;
+                };
+                calls: {
+                    made: number;
+                    answered: number;
+                    /** @description 0 to 1; null when there is nothing to divide by, never 0. */
+                    answer_rate: number | null;
+                    results: {
+                        key: string;
+                        label: string;
+                        count: number;
+                    }[];
+                };
+            };
+            results: {
+                leads_received: number;
+                leads_with_booking: number;
+                /** @description 0 to 1; null when there is nothing to divide by, never 0. */
+                booking_rate: number | null;
+                attended: number;
+                won: number;
+                lost: number;
+                lost_reasons: {
+                    key: string;
+                    label: string;
+                    count: number;
+                }[];
+                median_days_to_booking: number | null;
+                recovered: number;
+            };
+            activity: {
+                active_days: number;
+                actions: number;
+                actions_per_active_day: number | null;
+                /** @description `HH:MM`, the workspace’s clock. */
+                median_first_action: string | null;
+                median_last_action: string | null;
+                /** @description `detail=full` only. Days with no action are absent. */
+                by_day?: {
+                    /** @description YYYY-MM-DD, the workspace’s day. */
+                    date: string;
+                    actions: number;
+                    messages_sent: number;
+                    tasks_closed: number;
+                    contacts_logged: number;
+                }[];
+                /** @description `detail=full` only. Actions per hour of the day, 0 to 23. */
+                by_hour?: number[];
+            };
+            quality: {
+                /** @description 0 to 10. */
+                csat_avg: number | null;
+                csat_responses: number;
+                complaints: number;
+            };
+            previous: components["schemas"]["InsightsTeamHeadline"];
+            flags: components["schemas"]["InsightsTeamFlag"][];
+        };
+        InsightsTeamReport: {
+            window: components["schemas"]["InsightsTeamWindow"];
+            members: components["schemas"]["InsightsTeamMember"][];
+            team: components["schemas"]["InsightsTeamHeadline"];
+            /** @description What each number counts, a printable text in `lang` per path, e.g. `tasks.with_evidence`. */
+            definitions: {
+                [key: string]: string;
+            };
+        };
+        InsightsTeamTaskRecord: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "task";
+            /** Format: uuid */
+            id: string;
+            title: string;
+            type: {
+                key: string;
+                label: string;
+            };
+            status: string;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The workspace’s day, `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM` when it has an hour. */
+            due: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            result: {
+                key: string;
+                label: string;
+            } | null;
+            /** @description What backs the close, `[]` when nothing does. Null when the question does not apply: not closed by a person, or linked to no customer or patient, its appointment’s included. */
+            evidence: ("message" | "contact_attempt" | "call" | "call_result" | "appointment")[] | null;
+            contact: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            /** @description The patient the Tarea is about. A Tarea may name a patient and no contact; one that names only an appointment gives the appointment’s `contact` and `patient`. */
+            patient: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            /** Format: uuid */
+            conversation_id: string | null;
+            /** Format: uuid */
+            lead_id: string | null;
+            /** Format: uuid */
+            appointment_id: string | null;
+        };
+        InsightsTeamConversationRecord: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "conversation";
+            /** Format: uuid */
+            id: string;
+            contact: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description `conversations.no_human_reply` only.
+             */
+            first_contact_at: string | null;
+            /**
+             * Format: date-time
+             * @description A person’s first reply, when it came after 7 days.
+             */
+            replied_at: string | null;
+            first_response_seconds: number | null;
+            /**
+             * Format: date-time
+             * @description `conversations.waiting_now` only.
+             */
+            waiting_since: string | null;
+        };
+        InsightsTeamLeadRecord: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "lead";
+            /** Format: uuid */
+            id: string;
+            display_id: string | null;
+            title: string;
+            status: string;
+            contact: {
+                /** Format: uuid */
+                id: string;
+                name: string | null;
+            } | null;
+            /** Format: uuid */
+            conversation_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When its first appointment was booked, not when it is.
+             */
+            first_booking_at: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            lost_reason: {
+                key: string;
+                label: string;
+            } | null;
+        };
+        InsightsTeamRecords: {
+            /** @enum {string} */
+            metric: "tasks.received" | "tasks.closed_by_person" | "tasks.not_needed" | "tasks.without_evidence" | "tasks.late" | "tasks.deleted" | "tasks.overdue_now" | "conversations.no_human_reply" | "conversations.waiting_now" | "results.leads_received" | "results.leads_with_booking" | "results.lost";
+            /** @description Equals the report’s number for the same window. */
+            total: number;
+            records: (components["schemas"]["InsightsTeamTaskRecord"] | components["schemas"]["InsightsTeamConversationRecord"] | components["schemas"]["InsightsTeamLeadRecord"])[];
         };
         MetaAdsAccount: {
             external_account_id: string;
@@ -292768,7 +293131,7 @@ export interface operations {
                 scope?: "mine" | "all";
                 /** @description `call` = Llamada; `other` = a plain Tarea; `expected_visit` = «Visita sin reserva»: a customer said they would come on a day (time optional), recorded by the AI agent while the workspace setting `expected_visits_enabled` is on. It has no slot and rings no notice; its responsible may be null. */
                 kind?: "call" | "other" | "expected_visit";
-                /** @description Default `open`. `any` = every status. */
+                /** @description Default `open`. With any `closed_*` filter, default `done` (`cancelled` with `closed_by=system`), so the list of who closed what equals «Cerradas» of `/insights/team`. `any` = every status, including the cancelled ones: a Tarea somebody deleted is `cancelled` and carries their `closed_by_user_id`. */
                 status?: "open" | "done" | "cancelled" | "any";
                 /** @description `true`: only the late Tareas, by the one lateness rule: an open Tarea is late once its day has passed, or, when it has an hour, once that minute has passed on its day (workspace timezone; an `expected_visit` never is). */
                 overdue?: boolean | ("true" | "false");
@@ -292799,8 +293162,14 @@ export interface operations {
                 priority?: "normal" | "urgent";
                 /** @description Round r2c: only Tareas about this patient. */
                 clinic_patient_id?: string;
-                /** @description Round r2c: `system` = closed by the platform (cancelled `expired` / `fact_resolved`; use with `status=cancelled` or `any`), `person` = every other closed Tarea. Round r4: `vitrina` = closed by Vitrina because our side answered (`closed_by_vitrina`; done), which `person` no longer lists. No list shows a creation someone undid (`cancel_reason = undone`), in any status. */
+                /** @description Round r2c: `system` = closed by the platform (cancelled `expired` / `fact_resolved`; use with `status=cancelled` or `any`), `person` = done by a person (`closed_by_user_id` set and not closed by Vitrina: the «Cerradas» of `/insights/team`), or cancelled for any other reason. Round r4: `vitrina` = closed by Vitrina because our side answered (`closed_by_vitrina`; done). A done Tarea with no `closed_by_user_id` and no Vitrina reason (an API key or an automation closed it) falls under neither `person` nor `vitrina`. No list shows a creation someone undid (`cancel_reason = undone`), in any status. */
                 closed_by?: "person" | "system" | "vitrina";
+                /** @description Only Tareas closed on this workspace day or later (inclusive). */
+                closed_from?: string;
+                /** @description Only Tareas closed on this workspace day or earlier (inclusive). */
+                closed_to?: string;
+                /** @description Only Tareas this member closed, whoever was responsible (`scope=all` to see somebody else’s). */
+                closed_by_user_id?: string;
                 /** @description Search, 2..80 characters, case- and accent-insensitive: the contact’s name or the Tarea’s title contains it; a phone-like `q` (digits and separators, three digits at least) also matches the digits of the contact’s phone, except for a caller without `clinic_patient_contact:read` in a clinic. Combines with every other filter. */
                 q?: string;
                 limit?: number;
@@ -334018,6 +334387,497 @@ export interface operations {
                      */
                     "application/json": {
                         data?: unknown;
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    insights_team_list: {
+        parameters: {
+            query?: {
+                /** @description Which period, in the WORKSPACE’s time zone. Omit it with `from`/`to` for an explicit range. */
+                window?: "24h" | "7d" | "30d" | "90d" | "calendar_month" | "calendar_year" | "custom";
+                /** @description `window=calendar_month` only. ISO month, `YYYY-MM`. Defaults to the month in progress. */
+                month?: string;
+                /** @description `window=calendar_year` only. `YYYY`. Defaults to the year in progress. */
+                year?: string;
+                /** @description Explicit range only: an ISO instant, or a workspace day `YYYY-MM-DD` (inclusive). 400 when it reads as neither, or when the range covers more than two years. */
+                from?: string;
+                /** @description Explicit range only: an ISO instant (exclusive), or a workspace day `YYYY-MM-DD` (inclusive). */
+                to?: string;
+                /** @description Only these people (repeatable, or one comma-separated value). They are listed even with nothing to show, or when they no longer are active members. `team` stays the whole team’s. */
+                user_id?: string[];
+                /** @description `full` adds `tasks.by_type`, `activity.by_day` and `activity.by_hour` to each member. */
+                detail?: "summary" | "full";
+                /** @description Language of `definitions` and of every `label` (an automation keeps its own name); omitted = the workspace’s. A `key` never changes. */
+                lang?: "es" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The team report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "window": {
+                     *           "from": "2026-09-01T04:00:00.000Z",
+                     *           "to": "2026-10-01T03:00:00.000Z",
+                     *           "previous_from": "2026-08-01T04:00:00.000Z",
+                     *           "previous_to": "2026-09-01T04:00:00.000Z",
+                     *           "tz": "America/Santiago"
+                     *         },
+                     *         "members": [
+                     *           {
+                     *             "user_id": "11111111-0000-4000-8000-000000000001",
+                     *             "name": "Carolina Muñoz",
+                     *             "email": "carolina@example.cl",
+                     *             "role": "agent",
+                     *             "teams": [
+                     *               "Recepción"
+                     *             ],
+                     *             "tasks": {
+                     *               "received": 96,
+                     *               "closed_by_person": 88,
+                     *               "closed_by_vitrina": 4,
+                     *               "closed_for_others": 3,
+                     *               "open_now": 9,
+                     *               "overdue_now": 2,
+                     *               "oldest_overdue_days": 3,
+                     *               "results": [
+                     *                 {
+                     *                   "key": "resolved",
+                     *                   "label": "Resuelta",
+                     *                   "count": 61
+                     *                 },
+                     *                 {
+                     *                   "key": "confirmed",
+                     *                   "label": "Confirmó",
+                     *                   "count": 22
+                     *                 },
+                     *                 {
+                     *                   "key": "not_needed",
+                     *                   "label": "Ya no hace falta",
+                     *                   "count": 5
+                     *                 }
+                     *               ],
+                     *               "not_needed": 5,
+                     *               "not_needed_rate": 0.0568,
+                     *               "with_evidence": 79,
+                     *               "without_evidence": 6,
+                     *               "evidence_rate": 0.9294,
+                     *               "evidence_not_applicable": 3,
+                     *               "on_time": 80,
+                     *               "late": 8,
+                     *               "on_time_rate": 0.9091,
+                     *               "median_close_seconds": 15120,
+                     *               "call_attempts": 41,
+                     *               "deleted": 1,
+                     *               "by_type": [
+                     *                 {
+                     *                   "key": "reason:confirm_appointment",
+                     *                   "label": "Confirmar cita",
+                     *                   "received": 40,
+                     *                   "closed_by_person": 38,
+                     *                   "not_needed": 0,
+                     *                   "with_evidence": 38,
+                     *                   "on_time": 36,
+                     *                   "median_close_seconds": 9300
+                     *                 },
+                     *                 {
+                     *                   "key": "manual",
+                     *                   "label": "Tarea manual",
+                     *                   "received": 56,
+                     *                   "closed_by_person": 50,
+                     *                   "not_needed": 5,
+                     *                   "with_evidence": 41,
+                     *                   "on_time": 44,
+                     *                   "median_close_seconds": 20400
+                     *                 }
+                     *               ]
+                     *             },
+                     *             "conversations": {
+                     *               "owned": 120,
+                     *               "answered_self": 104,
+                     *               "messages_sent": 861,
+                     *               "median_first_response_seconds": 412,
+                     *               "first_response_samples": 98,
+                     *               "no_human_reply": 7,
+                     *               "waiting_now": 6,
+                     *               "oldest_waiting_seconds": 5400
+                     *             },
+                     *             "contacts": {
+                     *               "logged": 52,
+                     *               "by_channel": {
+                     *                 "call": 47,
+                     *                 "whatsapp_personal": 3,
+                     *                 "in_person": 2,
+                     *                 "other": 0
+                     *               },
+                     *               "calls": {
+                     *                 "made": 49,
+                     *                 "answered": 31,
+                     *                 "answer_rate": 0.6327,
+                     *                 "results": [
+                     *                   {
+                     *                     "key": "resolved",
+                     *                     "label": "Contestó y quedó resuelto",
+                     *                     "count": 22
+                     *                   },
+                     *                   {
+                     *                     "key": "no_answer",
+                     *                     "label": "No contestó",
+                     *                     "count": 18
+                     *                   },
+                     *                   {
+                     *                     "key": "talked",
+                     *                     "label": "Hablamos",
+                     *                     "count": 9
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             },
+                     *             "results": {
+                     *               "leads_received": 38,
+                     *               "leads_with_booking": 15,
+                     *               "booking_rate": 0.3947,
+                     *               "attended": 11,
+                     *               "won": 9,
+                     *               "lost": 6,
+                     *               "lost_reasons": [
+                     *                 {
+                     *                   "key": "price",
+                     *                   "label": "Precio",
+                     *                   "count": 4
+                     *                 },
+                     *                 {
+                     *                   "key": "none",
+                     *                   "label": "Sin motivo",
+                     *                   "count": 2
+                     *                 }
+                     *               ],
+                     *               "median_days_to_booking": 1.4,
+                     *               "recovered": 5
+                     *             },
+                     *             "activity": {
+                     *               "active_days": 21,
+                     *               "actions": 998,
+                     *               "actions_per_active_day": 47.52,
+                     *               "median_first_action": "09:12",
+                     *               "median_last_action": "17:40",
+                     *               "by_day": [
+                     *                 {
+                     *                   "date": "2026-09-01",
+                     *                   "actions": 45,
+                     *                   "messages_sent": 38,
+                     *                   "tasks_closed": 5,
+                     *                   "contacts_logged": 3
+                     *                 }
+                     *               ],
+                     *               "by_hour": [
+                     *                 0,
+                     *                 0,
+                     *                 0,
+                     *                 0,
+                     *                 0,
+                     *                 0,
+                     *                 0,
+                     *                 0,
+                     *                 12,
+                     *                 96,
+                     *                 118,
+                     *                 127,
+                     *                 104,
+                     *                 41,
+                     *                 88,
+                     *                 121,
+                     *                 139,
+                     *                 110,
+                     *                 42,
+                     *                 0,
+                     *                 0,
+                     *                 0,
+                     *                 0,
+                     *                 0
+                     *               ]
+                     *             },
+                     *             "quality": {
+                     *               "csat_avg": 8.9,
+                     *               "csat_responses": 14,
+                     *               "complaints": 1
+                     *             },
+                     *             "previous": {
+                     *               "tasks": {
+                     *                 "received": 90,
+                     *                 "closed_by_person": 81,
+                     *                 "not_needed_rate": 0.0741,
+                     *                 "evidence_rate": 0.9,
+                     *                 "on_time_rate": 0.8765,
+                     *                 "deleted": 2
+                     *               },
+                     *               "conversations": {
+                     *                 "answered_self": 97,
+                     *                 "messages_sent": 803,
+                     *                 "median_first_response_seconds": 455
+                     *               },
+                     *               "contacts": {
+                     *                 "logged": 44
+                     *               },
+                     *               "results": {
+                     *                 "leads_received": 35,
+                     *                 "booking_rate": 0.3429
+                     *               },
+                     *               "activity": {
+                     *                 "active_days": 21,
+                     *                 "actions": 921,
+                     *                 "actions_per_active_day": 43.86
+                     *               }
+                     *             },
+                     *             "flags": [
+                     *               {
+                     *                 "key": "chats_waiting",
+                     *                 "value": 6,
+                     *                 "team_value": 1,
+                     *                 "compared_with": "rest_of_team"
+                     *               }
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "team": {
+                     *           "tasks": {
+                     *             "received": 184,
+                     *             "closed_by_person": 171,
+                     *             "not_needed_rate": 0.0702,
+                     *             "evidence_rate": 0.9012,
+                     *             "on_time_rate": 0.883,
+                     *             "deleted": 3
+                     *           },
+                     *           "conversations": {
+                     *             "answered_self": 201,
+                     *             "messages_sent": 1645,
+                     *             "median_first_response_seconds": 437
+                     *           },
+                     *           "contacts": {
+                     *             "logged": 96
+                     *           },
+                     *           "results": {
+                     *             "leads_received": 74,
+                     *             "booking_rate": 0.3784
+                     *           },
+                     *           "activity": {
+                     *             "active_days": 22,
+                     *             "actions": 1903,
+                     *             "actions_per_active_day": 45.31
+                     *           }
+                     *         },
+                     *         "definitions": {
+                     *           "tasks.on_time_rate": "Tareas cerradas a tiempo, dividido por todas las que cerró."
+                     *         }
+                     *       },
+                     *       "meta": {
+                     *         "window": {
+                     *           "kind": "calendar_month",
+                     *           "month": "2026-09",
+                     *           "from": "2026-09-01T04:00:00.000Z",
+                     *           "to": "2026-10-01T03:00:00.000Z",
+                     *           "tz": "America/Santiago",
+                     *           "label": "septiembre 2026"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["InsightsTeamReport"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    insights_team_records_list: {
+        parameters: {
+            query: {
+                /** @description Which period, in the WORKSPACE’s time zone. Omit it with `from`/`to` for an explicit range. */
+                window?: "24h" | "7d" | "30d" | "90d" | "calendar_month" | "calendar_year" | "custom";
+                /** @description `window=calendar_month` only. ISO month, `YYYY-MM`. Defaults to the month in progress. */
+                month?: string;
+                /** @description `window=calendar_year` only. `YYYY`. Defaults to the year in progress. */
+                year?: string;
+                /** @description Explicit range only: an ISO instant, or a workspace day `YYYY-MM-DD` (inclusive). 400 when it reads as neither, or when the range covers more than two years. */
+                from?: string;
+                /** @description Explicit range only: an ISO instant (exclusive), or a workspace day `YYYY-MM-DD` (inclusive). */
+                to?: string;
+                /** @description The person whose number it is. */
+                user_id: string;
+                /** @description The number to open, by its path in the report. */
+                metric: "tasks.received" | "tasks.closed_by_person" | "tasks.not_needed" | "tasks.without_evidence" | "tasks.late" | "tasks.deleted" | "tasks.overdue_now" | "conversations.no_human_reply" | "conversations.waiting_now" | "results.leads_received" | "results.leads_with_booking" | "results.lost";
+                limit?: number;
+                offset?: number | null;
+                /** @description Language of every `label`; omitted = the workspace’s. A `key` never changes. */
+                lang?: "es" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The records and their total */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "metric": "tasks.without_evidence",
+                     *         "total": 6,
+                     *         "records": [
+                     *           {
+                     *             "kind": "task",
+                     *             "id": "b7b7b7b7-0000-4000-8000-000000000001",
+                     *             "title": "Responder la consulta por el presupuesto",
+                     *             "type": {
+                     *               "key": "manual",
+                     *               "label": "Tarea manual"
+                     *             },
+                     *             "status": "done",
+                     *             "created_at": "2026-09-14T13:05:00.000Z",
+                     *             "due": "2026-09-15T10:30",
+                     *             "closed_at": "2026-09-15T13:02:11.000Z",
+                     *             "result": {
+                     *               "key": "not_needed",
+                     *               "label": "Ya no hace falta"
+                     *             },
+                     *             "evidence": [],
+                     *             "contact": {
+                     *               "id": "c7c7c7c7-0000-4000-8000-000000000001",
+                     *               "name": "Daniel Pérez"
+                     *             },
+                     *             "patient": null,
+                     *             "conversation_id": "d7d7d7d7-0000-4000-8000-000000000001",
+                     *             "lead_id": null,
+                     *             "appointment_id": null
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "window": {
+                     *           "kind": "calendar_month",
+                     *           "month": "2026-09",
+                     *           "from": "2026-09-01T04:00:00.000Z",
+                     *           "to": "2026-10-01T03:00:00.000Z",
+                     *           "tz": "America/Santiago",
+                     *           "label": "septiembre 2026"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["InsightsTeamRecords"];
                         meta?: {
                             [key: string]: unknown;
                         };
