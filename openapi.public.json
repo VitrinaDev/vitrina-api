@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.37.1",
+    "version": "26.37.5",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -177301,6 +177301,9 @@
                       "body_style": "Sedán",
                       "color": "Gris",
                       "doors": 4,
+                      "engine": "1.8",
+                      "drivetrain": "fwd",
+                      "owner_count": 1,
                       "registration_number": "FGXY21",
                       "vin": "9BWZZZ377NP004512",
                       "plate_normalized": "FGXY21",
@@ -177542,6 +177545,41 @@
                     ],
                     "minimum": 0,
                     "maximum": 10
+                  },
+                  "engine": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 60,
+                    "description": "Engine as the dealer says it, free text: \"2.0 Turbo\", \"3.0 V6\". `null` or an empty string clears it.",
+                    "example": "2.0 Turbo"
+                  },
+                  "drivetrain": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Drivetrain code. A known spelling is accepted and stored as its code (\"Delantera\" → `fwd`, \"4WD\" → `4x4`); anything else answers 400. `null` or an empty string clears it.",
+                    "enum": [
+                      "fwd",
+                      "rwd",
+                      "awd",
+                      "4x4",
+                      "4x2",
+                      null
+                    ],
+                    "example": "4x4"
+                  },
+                  "owner_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 99,
+                    "description": "How many owners the car has had. 1 = único dueño; 0 = never registered to an owner. `null` = not recorded.",
+                    "example": 1
                   },
                   "registration_number": {
                     "type": [
@@ -177898,6 +177936,9 @@
                     "body_style": "sedan",
                     "color": "Gris",
                     "doors": 4,
+                    "engine": "1.8",
+                    "drivetrain": "fwd",
+                    "owner_count": 1,
                     "registration_number": "FGXY21",
                     "vin": "9BWZZZ377NP004512",
                     "plate_normalized": "FGXY21",
@@ -178627,6 +178668,9 @@
                     "body_style": "sedan",
                     "color": "Gris",
                     "doors": 4,
+                    "engine": "1.8",
+                    "drivetrain": "fwd",
+                    "owner_count": 1,
                     "registration_number": "FGXY21",
                     "vin": "9BWZZZ377NP004512",
                     "plate_normalized": "FGXY21",
@@ -178887,6 +178931,41 @@
                     ],
                     "minimum": 0,
                     "maximum": 10
+                  },
+                  "engine": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 60,
+                    "description": "Engine as the dealer says it, free text: \"2.0 Turbo\", \"3.0 V6\". `null` or an empty string clears it.",
+                    "example": "2.0 Turbo"
+                  },
+                  "drivetrain": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Drivetrain code. A known spelling is accepted and stored as its code (\"Delantera\" → `fwd`, \"4WD\" → `4x4`); anything else answers 400. `null` or an empty string clears it.",
+                    "enum": [
+                      "fwd",
+                      "rwd",
+                      "awd",
+                      "4x4",
+                      "4x2",
+                      null
+                    ],
+                    "example": "4x4"
+                  },
+                  "owner_count": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 99,
+                    "description": "How many owners the car has had. 1 = único dueño; 0 = never registered to an owner. `null` = not recorded.",
+                    "example": 1
                   },
                   "registration_number": {
                     "type": [
@@ -179206,6 +179285,9 @@
                     "body_style": "sedan",
                     "color": "Gris",
                     "doors": 4,
+                    "engine": "1.8",
+                    "drivetrain": "fwd",
+                    "owner_count": 1,
                     "registration_number": "FGXY21",
                     "vin": "9BWZZZ377NP004512",
                     "plate_normalized": "FGXY21",
@@ -179581,6 +179663,9 @@
                     "body_style": "Sedán",
                     "color": "Gris",
                     "doors": 4,
+                    "engine": "1.8",
+                    "drivetrain": "fwd",
+                    "owner_count": 1,
                     "registration_number": "FGXY21",
                     "vin": "9BWZZZ377NP004512",
                     "plate_normalized": "FGXY21",
@@ -179812,6 +179897,9 @@
                     "body_style": "Sedán",
                     "color": "Gris",
                     "doors": 4,
+                    "engine": "1.8",
+                    "drivetrain": "fwd",
+                    "owner_count": 1,
                     "registration_number": "FGXY21",
                     "vin": "9BWZZZ377NP004512",
                     "plate_normalized": "FGXY21",
@@ -182241,7 +182329,7 @@
       "get": {
         "operationId": "stock_list",
         "summary": "List the public stock (dealer-website read API)",
-        "description": "The tenant’s public lot: active vehicles that are not sold (vendido) nor hidden. `reservado` units are included with their reserved_at so the website can badge them. Filters cover brand/model/gearbox/fuel_type/body/type/status/featured, year/price/odometer/created ranges and sucursal; sort by price, published_at, created_at or featured_at (default created_desc). limit ≤ 100 (default 20) + offset. The plate is never exposed. Each item carries `merch_label` + `merch_label_es` — the dealer’s optional merchandising ribbon (oferta | liquidacion | poco_km | cuatro_x_cuatro | full_equipo | recien_llegado | unico_dueno), null when there is none. A tenant that turns `stock_publico.mostrar_vendidos` on ALSO gets the units sold in the last 90 days, flagged `status: \"vendido\"` with their `sold_at`, in the list AND in /stock/count; the switch is off by default and there is no caller-side override. Each item also carries `is_featured` + `featured_at` — whether the dealer PINNED this unit to the destacados grid of their portada, and when. `featured=true` narrows the selection to those pinned units (pair it with `sort=featured_desc`, their pinning order, newest pin first); that selection NEVER includes sold units, whatever `mostrar_vendidos` says, so a featured car that sells leaves the portada on its own. A tenant that turns `stock_publico.visit_coordination_disclosure` on additionally gets `visit_coordination_required: true` on a unit with an ACTIVE, modalidad=virtual consignment contract — a purely logistics fact (\"coordinate the visit with the owner\"), never the commercial one (`tenencia`/`modalidad` are never exposed, on this or any other public surface). The key is ABSENT — never `false` — on every other unit, opted-in or not.",
+        "description": "The tenant’s public lot: active vehicles that are not sold (vendido) nor hidden. `reservado` units are included with their reserved_at so the website can badge them. Filters cover brand/model/gearbox/fuel_type/body/type/status/featured, year/price/odometer/created ranges and sucursal; sort by price, published_at, created_at or featured_at (default created_desc). limit ≤ 100 (default 20) + offset. The plate is never exposed. Each item carries `engine` (free text, \"2.0 Turbo\"), `drivetrain` (fwd | rwd | awd | 4x4 | 4x2) + `drivetrain_label`, and `owner_count` (how many owners the car has had), each null when the dealer has not recorded it. It also carries `merch_label` + `merch_label_es` — the dealer’s optional merchandising ribbon (oferta | liquidacion | poco_km | cuatro_x_cuatro | full_equipo | recien_llegado | unico_dueno), null when there is none. A tenant that turns `stock_publico.mostrar_vendidos` on ALSO gets the units sold in the last 90 days, flagged `status: \"vendido\"` with their `sold_at`, in the list AND in /stock/count; the switch is off by default and there is no caller-side override. Each item also carries `is_featured` + `featured_at` — whether the dealer PINNED this unit to the destacados grid of their portada, and when. `featured=true` narrows the selection to those pinned units (pair it with `sort=featured_desc`, their pinning order, newest pin first); that selection NEVER includes sold units, whatever `mostrar_vendidos` says, so a featured car that sells leaves the portada on its own. A tenant that turns `stock_publico.visit_coordination_disclosure` on additionally gets `visit_coordination_required: true` on a unit with an ACTIVE, modalidad=virtual consignment contract — a purely logistics fact (\"coordinate the visit with the owner\"), never the commercial one (`tenencia`/`modalidad` are never exposed, on this or any other public surface). The key is ABSENT — never `false` — on every other unit, opted-in or not.",
         "security": [
           {
             "BearerAuth": []
@@ -182519,6 +182607,10 @@
                       "color": null,
                       "doors": null,
                       "displacement_cc": null,
+                      "engine": "1.2",
+                      "drivetrain": "fwd",
+                      "drivetrain_label": "Delantera (FWD)",
+                      "owner_count": 1,
                       "type": "Car",
                       "type_label": "Auto",
                       "merch_label": null,
@@ -182967,6 +183059,10 @@
                     "color": null,
                     "doors": null,
                     "displacement_cc": null,
+                    "engine": "1.2",
+                    "drivetrain": "fwd",
+                    "drivetrain_label": "Delantera (FWD)",
+                    "owner_count": 1,
                     "type": "Car",
                     "type_label": "Auto",
                     "merch_label": null,
@@ -448353,6 +448449,9 @@
                       "body_style": "Sedán",
                       "color": "Gris",
                       "doors": 4,
+                      "engine": "1.8",
+                      "drivetrain": "fwd",
+                      "owner_count": 1,
                       "registration_number": "KZTL12",
                       "vin": "9BWZZZ377NP004512",
                       "plate_normalized": "FGXY21",
