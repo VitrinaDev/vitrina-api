@@ -68388,12 +68388,12 @@ export interface components {
         };
         InsightsTeamFlag: {
             /**
-             * @description `high_not_needed` (rate ≥ 0.30 and at least twice the rest of the team’s) · `closes_without_evidence` (evidence rate ≤ 0.50) · `overdue_backlog` (10 or more overdue, or 30 % of 10 or more open) · `low_on_time` (on-time rate ≤ 0.50) · `slow_first_response` (median at least twice the rest of the team’s) · `chats_waiting` (5 or more). Rates need 10 closes, medians 5 samples, on both sides when they compare.
+             * @description `high_not_needed` (rate ≥ 0.30 and at least twice the rest of the team’s) · `closes_without_evidence` (evidence rate ≤ 0.50) · `overdue_backlog` (10 or more overdue, or 30 % of 10 or more open) · `low_on_time` (on-time rate ≤ 0.50) · `slow_first_response` (median at least twice the rest of the team’s) · `chats_waiting` (5 or more). Rates need 10 closes, medians 5 samples, on both sides for the two that need twice the rest’s. Unless `team_value` is null, the evidence and on-time rates also need to be at least 5 percentage points under it, and the overdue and waiting counts at least 1.5 times it.
              * @enum {string}
              */
             key: "high_not_needed" | "closes_without_evidence" | "overdue_backlog" | "low_on_time" | "slow_first_response" | "chats_waiting";
             value: number;
-            /** @description The same figure over whom `compared_with` names (a count is per person). Null when there is none. */
+            /** @description The same figure over whom `compared_with` names (a count is per person, over the active members with open Tareas or waiting chats now, whatever the window). Null when there is none, or when it is a rate over fewer than 10 closes. */
             team_value: number | null;
             /**
              * @description `team_value` is the REST of the team, this person left out: not the figure in `team`.
