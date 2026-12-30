@@ -3170,7 +3170,7 @@ export interface paths {
         };
         /**
          * List the public stock (dealer-website read API)
-         * @description The tenant’s public lot: active vehicles that are not sold (vendido) nor hidden. `reservado` units are included with their reserved_at so the website can badge them. Filters cover brand/model/gearbox/fuel_type/body/type/status/featured, year/price/odometer/created ranges and sucursal; sort by price, published_at, created_at or featured_at (default created_desc). limit ≤ 100 (default 20) + offset. The plate is never exposed. Each item carries `engine` (free text, "2.0 Turbo"), `drivetrain` (fwd | rwd | awd | 4x4 | 4x2) + `drivetrain_label`, and `owner_count` (how many owners the car has had), each null when the dealer has not recorded it. It also carries `merch_label` + `merch_label_es` — the dealer’s optional merchandising ribbon (oferta | liquidacion | poco_km | cuatro_x_cuatro | full_equipo | recien_llegado | unico_dueno), null when there is none. A tenant that turns `stock_publico.mostrar_vendidos` on ALSO gets the units sold in the last 90 days, flagged `status: "vendido"` with their `sold_at`, in the list AND in /stock/count; the switch is off by default and there is no caller-side override. Each item also carries `is_featured` + `featured_at` — whether the dealer PINNED this unit to the destacados grid of their portada, and when. `featured=true` narrows the selection to those pinned units (pair it with `sort=featured_desc`, their pinning order, newest pin first); that selection NEVER includes sold units, whatever `mostrar_vendidos` says, so a featured car that sells leaves the portada on its own. A tenant that turns `stock_publico.visit_coordination_disclosure` on additionally gets `visit_coordination_required: true` on a unit with an ACTIVE, modalidad=virtual consignment contract — a purely logistics fact ("coordinate the visit with the owner"), never the commercial one (`tenencia`/`modalidad` are never exposed, on this or any other public surface). The key is ABSENT — never `false` — on every other unit, opted-in or not.
+         * @description The tenant’s public lot: active vehicles that are not sold (vendido) nor hidden. `reservado` units are included with their reserved_at so the website can badge them. Filters cover brand/model/gearbox/fuel_type/body/type/status/featured, year/price/odometer/created ranges and sucursal; sort by price, published_at, created_at or featured_at (default created_desc). limit ≤ 100 (default 20) + offset. The plate is never exposed. Each item carries `engine` (free text, "2.0 Turbo"), `drivetrain` (fwd | rwd | awd | 4x4 | 4x2) + `drivetrain_label`, and `owner_count` (how many owners the car has had), each null when the dealer has not recorded it. It also carries `merch_label` + `merch_label_es` — the dealer’s optional merchandising ribbon (oferta | liquidacion | poco_km | cuatro_x_cuatro | full_equipo | recien_llegado | unico_dueno), null when there is none. A tenant that turns `stock_publico.mostrar_vendidos` on ALSO gets the units sold in the last 90 days, flagged `status: "vendido"` with their `sold_at`, in the list AND in /stock/count; the switch is off by default and there is no caller-side override. Each item also carries `is_featured` + `featured_at` — whether the dealer PINNED this unit to the destacados grid of their portada, and when. `featured=true` narrows the selection to those pinned units (pair it with `sort=featured_desc`, their pinning order, newest pin first); that selection NEVER includes sold units, whatever `mostrar_vendidos` says, so a featured car that sells leaves the portada on its own. A tenant that turns `stock_publico.visit_coordination_disclosure` on additionally gets `visit_coordination_required: true` on a unit with an ACTIVE, modalidad=virtual consignment contract — a purely logistics fact ("coordinate the visit with the owner"), never the commercial one (`tenencia`/`modalidad` are never exposed, on this or any other public surface). The key is ABSENT — never `false` — on every other unit, opted-in or not. `showable_from` (`YYYY-MM-DD`) is the first day the car can be shown, for every tenant (no switch), present only while that day is in the future. The car is for sale all the same; only visits wait.
          */
         get: operations["stock_list"];
         put?: never;
@@ -3210,7 +3210,7 @@ export interface paths {
         };
         /**
          * Get one public-stock vehicle
-         * @description Missing, foreign-tenant and hidden (inactive / deleted / sold) ids all return the same 404. A tenant with `stock_publico.mostrar_vendidos` on serves the ficha of a unit sold in the last 90 days instead of 404ing it, so the card on the grid links somewhere; every other gate (inactive / deleted / merged) still 404s. Same `visit_coordination_required` disclosure rule as the list: present and `true` only with the tenant opted into `stock_publico.visit_coordination_disclosure` AND an ACTIVE, modalidad=virtual consignment contract on this unit; absent otherwise.
+         * @description Missing, foreign-tenant and hidden (inactive / deleted / sold) ids all return the same 404. A tenant with `stock_publico.mostrar_vendidos` on serves the ficha of a unit sold in the last 90 days instead of 404ing it, so the card on the grid links somewhere; every other gate (inactive / deleted / merged) still 404s. Same `visit_coordination_required` disclosure rule as the list: present and `true` only with the tenant opted into `stock_publico.visit_coordination_disclosure` AND an ACTIVE, modalidad=virtual consignment contract on this unit; absent otherwise. `showable_from` (the first day the car can be shown) needs no switch and is present only while that day is in the future.
          */
         get: operations["stock_get"];
         put?: never;
@@ -18802,6 +18802,10 @@ export interface paths {
          *     Results are memoised in-process for about 30 seconds, so a slot can be offered here and gone by the time you book. That is bounded and safe rather than a race: the booking transaction re-validates capacity, so stale availability can only produce a clean refusal, never a double booking. Registered before `/{id}`.
          *
          *     With `vehicle_id` of a car that is with its owner and has visit hours (`PUT /vehicles/{id}/visit-availability`), only times inside them and past the effective notice are offered. The answer also carries `notice: { minutes, source: dealership|vehicle|unlocated }` (`unlocated` = the workspace’s notice for a car with no sucursal, `unlocated_vehicle_notice_hours`, when it is the longest) and `vehicle_rules: { summary } | null`. `include_inside_notice=true` (a member holding `appointments:write`; ignored for anyone else) appends the hours inside the notice after the valid ones, each `inside_notice: true`.
+         *
+         *     With `vehicle_id` of a car that cannot be shown yet (`vehicle.showable_from`), no time before that day is offered to anyone. When that leaves the window empty the answer carries `reason: "vehicle_not_showable_yet"` and `showable_from`: ask again with `from` on that day. From there at least a week is offered even past `booking_horizon_days`; `horizon_end` does not change.
+         *
+         *     No hour inside a block of the agenda is offered: a block of a sucursal takes the hours of that `location_id` (or of a workspace with only that sucursal), one with none takes everybody’s. Without `location_id` the sucursal is the one of the `vehicle_id`, unless the car is shown at its owner’s. When only blocks left the window empty the answer carries `reason: "blocked_hours"` and `block: { starts_at, ends_at }`.
          */
         get: operations["appointments_availability_list"];
         put?: never;
@@ -18937,7 +18941,11 @@ export interface paths {
          *
          *     Everything OVERLAPPING [from, to) — an appointment that starts before `from` and ends after it IS on screen and IS returned, which is what separates this from the `starts_at`-filtered list. Ascending, with contact / vehicle / type / owner / location display names joined so a month view is one request. Range capped at 62 days. `mine=true` narrows to the caller's own diary (owned by me OR unassigned); a member without `appointments_team:read` always gets that, whatever `mine` says.
          *
-         *     Release 2 fields: `appointment_type` carries `agenda_role`, `color_key` and `icon_key`; `vehicle.with_owner` is true when the car is with its owner, not on the lot; `place` (`kind` branch | owner, `owner_address`), `overrides` (who overrode the notice or the car's rules — `{ by_user_id, by_name, at, on }`, `on` = `booked` | `moved` — `{}` when none), `owner_notice` (the owner-notice Tarea's summary, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; always false outside automotive workspaces).
+         *     Release 2 fields: `appointment_type` carries `agenda_role`, `color_key` and `icon_key`; `vehicle.with_owner` is true when the car is with its owner, not on the lot; `place` (`kind` branch | owner, `owner_address`), `overrides` (below), `owner_notice` (the owner-notice Tarea's summary, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; always false outside automotive workspaces).
+         *
+         *     Blocks of the agenda come as rows with `kind: "block"` and carry `created_by_name`, `created_at`, `location_id` (null = the whole business) and `notes` (the reason, for the team only); everybody sees them, and a removed one never comes. `location_id` as a filter also returns the blocks of the whole business, and `owner_user_id` the blocks that apply (a block has no owner): all of them, or with `location_id` those of that sucursal and of the whole business.
+         *
+         *     **`overrides`** says what a person confirmed on the visit, `{}` when nothing: `notice`, `owner_rules`, `showable_from` and `inside_block`, each `{ by_user_id, by_name, at, on }` (`on` = `booked` | `moved`); `showable_from` adds `showable_from` (the first day the car could be shown) and `inside_block` adds `block: { starts_at, ends_at }`, both as they stood when confirmed. The same shape in the calendar, the list, the detail and every write answer. So does **`block_branch_inactive`**: true on a block whose sucursal is switched off, which still closes its hours there; false on everything else.
          *
          *     **Abono / depósito.** A booking that opened a deposit expectation carries an `abono` object; one that did not carries `abono: null`. It is derived from the cita’s `customer_obligation` of kind `appointment_deposit` and its allocations, so it holds `amount_clp` (what is owed), `paid_clp` (what has landed), `outstanding_clp`, `deadline` (`due_on`, a calendar day), the derived `state` (`pending` | `partial` | `paid` | `overpaid` | `overdue` | `overdue_partial`), the badge’s `effective_status` and `provenance` (`verified` = a bank said so, `manual` = a human did).
          *
@@ -18967,7 +18975,9 @@ export interface paths {
          *
          *     Nothing is excluded by default — cancelled appointments and `block` rows come back alongside real visits. A calendar view almost always wants `status=pending_hold,confirmed` and to treat `kind=block` as shading rather than as a booking.
          *
-         *     **Row visibility is forced from the principal**, so a restricted role sees only the appointments it is allowed to see. `owner_user_id` is a UI filter ANDed with that ceiling, never a way around it — asking for a colleague's diary narrows the caller's own visible rows rather than widening them.
+         *     **Row visibility is forced from the principal**, so a restricted role sees only the appointments it is allowed to see. `owner_user_id` is a UI filter ANDed with that ceiling, never a way around it — asking for a colleague's diary narrows the caller's own visible rows rather than widening them. It also returns the blocks of the agenda that are not removed: a block has no owner and applies to everybody.
+         *
+         *     **`overrides`** says what a person confirmed on the visit, `{}` when nothing: `notice`, `owner_rules`, `showable_from` and `inside_block`, each `{ by_user_id, by_name, at, on }` (`on` = `booked` | `moved`); `showable_from` adds `showable_from` (the first day the car could be shown) and `inside_block` adds `block: { starts_at, ends_at }`, both as they stood when confirmed. The same shape in the calendar, the list, the detail and every write answer. So does **`block_branch_inactive`**: true on a block whose sucursal is switched off, which still closes its hours there; false on everything else.
          *
          *     **No `abono_*` columns (T12).** This flat list carries appointment facts only: a cita’s deposit is a `customer_obligation` and the badge rides the joined `/appointments/calendar` shape under `abono`. The whole money picture for a person is `GET /contacts/{id}/ledger`.
          */
@@ -18979,15 +18989,19 @@ export interface paths {
          *
          *     **Booked as an operator, so the opening-hours and lead-time gates do not apply.** A REST caller may book at 3am, ten minutes from now, or in the past; only the agent is held to the business-hours window. Physical conflicts are still enforced under a per-tenant lock, so two simultaneous requests for the last slot cannot both win.
          *
-         *     Every refusal carries a machine-readable `details.reason`, and the STATUS splits on what that reason describes. A clash with the world is a **409**: `slot_taken` (the WINDOW's overall staff capacity is full, checked when the booking names no `owner_user_id`), `professional_taken` (the ONE named `owner_user_id` is already at their own per-slot capacity — distinct from `slot_taken` because a workspace can staff the window while that one person cannot take another), `vehicle_taken` (that car is already out on another visit), `property_taken` (an exclusive visit type and another buyer already visits that property in the window) or `blocked` (an admin block covers it). All five are losable races, so the recovery is to offer another slot. A problem with the request is a **400**: `invalid` (the times do not parse, the end is not after the start, or the appointment type is unknown or inactive). Branch on `details.reason`, never on the message text.
+         *     Every refusal carries a machine-readable `details.reason`, and the STATUS splits on what that reason describes. A clash with the world is a **409**: `slot_taken` (the WINDOW's overall staff capacity is full, checked when the booking names no `owner_user_id`), `professional_taken` (the ONE named `owner_user_id` is already at their own per-slot capacity — distinct from `slot_taken` because a workspace can staff the window while that one person cannot take another), `vehicle_taken` (that car is already out on another visit), `property_taken` (an exclusive visit type and another buyer already visits that property in the window) or `blocked` (a block of the agenda covers it; `details.block` = `{ starts_at, ends_at }`). All five are losable races, so the recovery is to offer another slot. A problem with the request is a **400**: `invalid` (the times do not parse, the end is not after the start, or the appointment type is unknown or inactive). Branch on `details.reason`, never on the message text.
          *
          *     A workspace with no schedule config is **no longer refused**: it books on the table’s default knobs and the workspace’s own opening hours, the same policy `GET /appointments/config` reports with `configured: false`. The `not_configured` reason is therefore no longer emitted by this surface.
          *
-         *     `kind` defaults to `test_drive`. Use `block` to mark a window unbookable: it skips capacity entirely, takes no executive, and is created already confirmed.
+         *     `kind` defaults to `test_drive`. Use `block` to mark a window unbookable: it skips capacity entirely, takes no executive, and is created already confirmed. It closes the sucursal of `location_id`, or the whole business without one; a visit that names no sucursal is in its proyecto’s sala or where its car is. `notes` is the reason, for the team only. Its answer adds `created_by_name` (the member or integration that made it), `visits_inside_block` (`[{ id, starts_at, customer_name }]`: the active visits in those hours that are not over and that the caller may see, none without `appointments:read`; `null` when they could not be read) and `visits_inside_block_others` (how many more the caller may not see). Nothing is cancelled. Refused with **400** `block_ends_before_start`, `block_in_past` (it ends now or earlier), `block_too_long` (more than 31 days), `block_notes_too_long` (more than 200 characters) or `block_branch_not_available` (the `location_id` sent is not an active sucursal of the workspace), in `code` and in `details.reason`. In a clinic a `block` keeps its former behaviour and carries none of this.
          *
          *     `owner_user_id` pins a specific member; leave it out and one is assigned round-robin from the appointment type’s eligible staff. Omitting `appointment_type_id` on a `test_drive` resolves the workspace default type.
          *
          *     **Notice and the owner's hours (dealer workspaces).** A time inside the effective notice (the longest of the workspace's `min_lead_minutes`, the car's own notice when it is with its owner and the workspace's `unlocated_vehicle_notice_hours` when the car has no sucursal; `notice_source`: `dealership` | `vehicle` | `unlocated`), or outside the hours its owner gave (`GET /vehicles/{id}/visit-availability`), needs an explicit `override: ["inside_notice"]` / `["outside_owner_rules"]`. Only a SIGNED-IN MEMBER SESSION on an automotive workspace is refused without it: **409** `inside_notice` / `outside_owner_rules` with `details = { reason, needs, notice_minutes?, notice_source?, earliest_at?, summary?, first_valid[] }`. An API key, a personal token or another vertical books as before. Either way the response carries `warnings` (the overrides that applied, `[]` when none) and the row stamps `metadata.notice_override` / `owner_rules_override` = `{ user_id, at, on }` (`on` = `booked` | `moved`). A move outside the owner's hours also turns the note «Horario de visita respetado.» into the coordination warning; moving it straight back to where that move came from («Deshacer») restores the note and the override marks as they were, asks for no override and returns no `warnings`.
+         *
+         *     **The first day a car can be shown (`vehicle.showable_from`).** A visit on an earlier local day (workspace timezone) needs `override: ["before_showable_from"]`. A signed-in member, in every vertical, gets the same **409** (`before_showable_from` first in `needs`, `details.showable_from` = the day); once accepted, the visit reads `overrides.showable_from`. Every caller with nobody there to confirm (an API key, a personal token, MCP, the AI, the website, a drag in Google Calendar) gets **409** `vehicle_not_showable_yet` with `details = { reason, showable_from }`, and `override` does not change it.
+         *
+         *     **Inside a block of the agenda (any workspace but a clinic).** A signed-in member gets **409** `inside_block` (in `needs` after `before_showable_from`, before the rest) with `details.block` = `{ id, starts_at, ends_at, notes, created_by_name }`, and books or moves anyway with `override: ["inside_block"]`; the visit then reads `overrides.inside_block`. Every caller with nobody there to confirm gets **409** `blocked`, and `override` does not change it.
          *
          *     **The visit as the calendar shows it (release 2).** The answer carries `owner_notice` (the owner-notice Tarea of a visit to a car that is with its owner, the same summary as a `/appointments/calendar` row, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; read-only, always false outside automotive workspaces). The owner notice is finished BEFORE the answer, so a refetch right after already shows it. A notice that fails never fails the write: the visit is saved, `owner_notice` is null and `warnings` carries `owner_notice_failed`.
          */
@@ -19014,6 +19028,10 @@ export interface paths {
          *     `attribution` is the ad click of the visit that booked this cita on a public booking surface (`utm_*`, `fbclid` / `gclid`, the tag's `anonymous_id`, `surface`, `captured_at`): what its booking outcome carried to the attribution engine. `null` for staff, agent and mirrored bookings.
          *
          *     A member without `appointments_team:read` reads their own visits, the unassigned ones their role allows, and every visit to a car they are the responsible of, whoever booked it; anything else is a 404.
+         *
+         *     **`overrides`** says what a person confirmed on the visit, `{}` when nothing: `notice`, `owner_rules`, `showable_from` and `inside_block`, each `{ by_user_id, by_name, at, on }` (`on` = `booked` | `moved`); `showable_from` adds `showable_from` (the first day the car could be shown) and `inside_block` adds `block: { starts_at, ends_at }`, both as they stood when confirmed. The same shape in the calendar, the list, the detail and every write answer. So does **`block_branch_inactive`**: true on a block whose sucursal is switched off, which still closes its hours there; false on everything else.
+         *
+         *     A block of the agenda (`kind: "block"`) is read by everybody and adds `created_by_name` (the member or integration that made it), `visits_inside_block` (`[{ id, starts_at, customer_name }]`: the active visits in those hours that are not over and that the caller may see, none without `appointments:read`; `null` when they could not be read) and `visits_inside_block_others` (how many more the caller may not see). Nothing is cancelled.
          */
         get: operations["appointment_get"];
         put?: never;
@@ -19025,7 +19043,7 @@ export interface paths {
          * Reschedule, reassign or close an appointment
          * @description Four distinct operations behind one verb, applied in a fixed order: reschedule, then status, then reassign, then move sucursal. Sending several at once is allowed and they are NOT atomic — a later step failing leaves the earlier ones applied.
          *
-         *     **Reschedule** needs `starts_at` and `ends_at` together; one without the other is a 400. It re-checks capacity, buffer, blocks and the vehicle against the NEW window, ignoring the appointment being moved, and frees the old slot on success. Every refusal carries a machine-readable `details.reason`, and the STATUS splits on what that reason describes. A clash with the world is a **409**: `slot_taken` (the WINDOW's overall staff capacity is full, checked when the booking names no `owner_user_id`), `professional_taken` (the ONE named `owner_user_id` is already at their own per-slot capacity — distinct from `slot_taken` because a workspace can staff the window while that one person cannot take another), `vehicle_taken` (that car is already out on another visit), `property_taken` (an exclusive visit type and another buyer already visits that property in the window) or `blocked` (an admin block covers it). All five are losable races, so the recovery is to offer another slot. A problem with the request is a **400**: `invalid` (the times do not parse, the end is not after the start, or the appointment type is unknown or inactive). Branch on `details.reason`, never on the message text.
+         *     **Reschedule** needs `starts_at` and `ends_at` together; one without the other is a 400. It re-checks capacity, buffer, blocks and the vehicle against the NEW window, ignoring the appointment being moved, and frees the old slot on success. Every refusal carries a machine-readable `details.reason`, and the STATUS splits on what that reason describes. A clash with the world is a **409**: `slot_taken` (the WINDOW's overall staff capacity is full, checked when the booking names no `owner_user_id`), `professional_taken` (the ONE named `owner_user_id` is already at their own per-slot capacity — distinct from `slot_taken` because a workspace can staff the window while that one person cannot take another), `vehicle_taken` (that car is already out on another visit), `property_taken` (an exclusive visit type and another buyer already visits that property in the window) or `blocked` (a block of the agenda covers it; `details.block` = `{ starts_at, ends_at }`). All five are losable races, so the recovery is to offer another slot. A problem with the request is a **400**: `invalid` (the times do not parse, the end is not after the start, or the appointment type is unknown or inactive). Branch on `details.reason`, never on the message text.
          *
          *     A workspace with no schedule config is **no longer refused**: it books on the table’s default knobs and the workspace’s own opening hours, the same policy `GET /appointments/config` reports with `configured: false`. The `not_configured` reason is therefore no longer emitted by this surface.
          *
@@ -19033,13 +19051,19 @@ export interface paths {
          *
          *     **Reassign** via `owner_user_id` moves the appointment to another executive, or to nobody with `null`. It changes the row only — the Google invite is not re-sent, so the new owner does not receive a calendar invitation from this call.
          *
-         *     **`location_id`** moves the visit between sucursales, and `null` clears it. A location that is not this workspace’s is a 404.
+         *     **`location_id`** moves the visit between sucursales, and `null` clears it. A location that is not this workspace’s is a 404. Into a sucursal with a block of the agenda over the visit’s hours it follows the rule of a move: 409 `inside_block` for a signed-in member, 409 `blocked` for everyone else.
          *
-         *     Only the reschedule step reports failure. A status or reassign write that does not apply answers 200 with the appointment unchanged, so compare the response rather than assuming.
+         *     Only the reschedule step and that block report failure. A status or reassign write that does not apply answers 200 with the appointment unchanged, so compare the response rather than assuming.
          *
          *     The response is the JOINED row — the same shape `/appointments/calendar` returns, with the contact / vehicle / type / owner / location names resolved — not the bare row, so a detail view can re-render straight from it.
          *
-         *     **Notice and the owner's hours (dealer workspaces).** A time inside the effective notice (the longest of the workspace's `min_lead_minutes`, the car's own notice when it is with its owner and the workspace's `unlocated_vehicle_notice_hours` when the car has no sucursal; `notice_source`: `dealership` | `vehicle` | `unlocated`), or outside the hours its owner gave (`GET /vehicles/{id}/visit-availability`), needs an explicit `override: ["inside_notice"]` / `["outside_owner_rules"]`. Only a SIGNED-IN MEMBER SESSION on an automotive workspace is refused without it: **409** `inside_notice` / `outside_owner_rules` with `details = { reason, needs, notice_minutes?, notice_source?, earliest_at?, summary?, first_valid[] }`. An API key, a personal token or another vertical books as before. Either way the response carries `warnings` (the overrides that applied, `[]` when none) and the row stamps `metadata.notice_override` / `owner_rules_override` = `{ user_id, at, on }` (`on` = `booked` | `moved`). A move outside the owner's hours also turns the note «Horario de visita respetado.» into the coordination warning; moving it straight back to where that move came from («Deshacer») restores the note and the override marks as they were, asks for no override and returns no `warnings`. Checked only when the PATCH moves the time.
+         *     **Notice and the owner's hours (dealer workspaces).** A time inside the effective notice (the longest of the workspace's `min_lead_minutes`, the car's own notice when it is with its owner and the workspace's `unlocated_vehicle_notice_hours` when the car has no sucursal; `notice_source`: `dealership` | `vehicle` | `unlocated`), or outside the hours its owner gave (`GET /vehicles/{id}/visit-availability`), needs an explicit `override: ["inside_notice"]` / `["outside_owner_rules"]`. Only a SIGNED-IN MEMBER SESSION on an automotive workspace is refused without it: **409** `inside_notice` / `outside_owner_rules` with `details = { reason, needs, notice_minutes?, notice_source?, earliest_at?, summary?, first_valid[] }`. An API key, a personal token or another vertical books as before. Either way the response carries `warnings` (the overrides that applied, `[]` when none) and the row stamps `metadata.notice_override` / `owner_rules_override` = `{ user_id, at, on }` (`on` = `booked` | `moved`). A move outside the owner's hours also turns the note «Horario de visita respetado.» into the coordination warning; moving it straight back to where that move came from («Deshacer») restores the note and the override marks as they were, asks for no override and returns no `warnings`.
+         *
+         *     **The first day a car can be shown (`vehicle.showable_from`).** A visit on an earlier local day (workspace timezone) needs `override: ["before_showable_from"]`. A signed-in member, in every vertical, gets the same **409** (`before_showable_from` first in `needs`, `details.showable_from` = the day); once accepted, the visit reads `overrides.showable_from`. Every caller with nobody there to confirm (an API key, a personal token, MCP, the AI, the website, a drag in Google Calendar) gets **409** `vehicle_not_showable_yet` with `details = { reason, showable_from }`, and `override` does not change it.
+         *
+         *     **Inside a block of the agenda (any workspace but a clinic).** A signed-in member gets **409** `inside_block` (in `needs` after `before_showable_from`, before the rest) with `details.block` = `{ id, starts_at, ends_at, notes, created_by_name }`, and books or moves anyway with `override: ["inside_block"]`; the visit then reads `overrides.inside_block`. Every caller with nobody there to confirm gets **409** `blocked`, and `override` does not change it. Checked only when the PATCH moves the time (a block, also when it changes the sucursal).
+         *
+         *     **A block of the agenda (`kind: "block"`)** takes `starts_at` + `ends_at`, `location_id` (null = the whole business) and `notes`, and nothing of a visit (400 `not_a_visit`). A block that already started keeps its past start, and one whose sucursal was switched off later can still be changed without sending `location_id`. The answer adds `created_by_name` (the member or integration that made it), `visits_inside_block` (`[{ id, starts_at, customer_name }]`: the active visits in those hours that are not over and that the caller may see, none without `appointments:read`; `null` when they could not be read) and `visits_inside_block_others` (how many more the caller may not see). Nothing is cancelled. Refused with **400** `block_ends_before_start`, `block_in_past` (it ends now or earlier), `block_too_long` (more than 31 days), `block_notes_too_long` (more than 200 characters) or `block_branch_not_available` (the `location_id` sent is not an active sucursal of the workspace), in `code` and in `details.reason`, and `block_removed` for one already removed.
          *
          *     **Owner notice (automotive).** Booking, moving or cancelling a visit to a car that is with its owner keeps ONE open «Aviso al dueño» Tarea for the car’s responsible (`GET /tasks?purpose=owner_notice`). It is a task only: nothing is ever sent to the owner or the customer. A plain move rewrites or re-dates that notice. `owner_notice_task_id` is the «No puede a esa hora» path: send it with the new `starts_at` / `ends_at` and the move closes that notice as done at the new hour instead (400 `owner_notice_needs_move` without a new time, 400 `owner_notice_mismatch` when the Tarea is not this visit’s open notice).
          *
@@ -19064,6 +19088,8 @@ export interface paths {
          * @description Sets `cancelled`, drops the pending reminder, removes the mirrored calendar event, fires `appointment.cancelled` and frees the slot for the follow-up trigger. Idempotent — cancelling an already-cancelled appointment answers 200 with the row and does none of it again.
          *
          *     **Two scopes: `appointments:delete` AND `messages:send`.** The first is the split that lets a workspace grant "may book and reschedule" without granting "may un-book" (`appointments:write` reaches neither). The second is because a MESSAGE LEAVES VITRINA here, which is what every sending operation costs — a credential that may cancel but holds no authority to write to anybody gets a 403.
+         *
+         *     **A block of the agenda (`kind: "block"`) is removed here with `appointments:write` alone**, whoever made it: no customer is told and no Evento fires. The row stays `cancelled`. In a clinic it still takes the two scopes.
          *
          *     **It messages the customer.** The workspace is the one calling this off, so the cancellation notice goes out on the appointment’s originating conversation, in the workspace language and timezone. That send is best-effort and stamped for idempotency — it never fails the call and never goes out twice — and it is skipped entirely when the appointment has no conversation behind it. It is a transactional confirmation Vitrina composes about a booking the person made, not a send this caller authors, so it does not go through the política de envíos verdicts: a Bloqueo there would leave somebody turning up to a cancelled appointment.
          *
@@ -36825,6 +36851,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai-agents/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the dated notes of an agent
+         * @description Short facts the team wrote for the agent, each true only for some days («the Ford Escape cannot be shown until Sunday»). The agent reads a note from the moment it is saved (there is no draft and nothing to publish) until its last day is over, each one labelled with its period. A note that has not started yet is read too, so the agent can answer today about the 31st.
+         *
+         *     `state` is worked out from the dates on every read: `active`, `scheduled` (`starts_on` is after today) or `expired` (`ends_on` is before today). Order: `active` (the soonest to end first, no end date last), then `scheduled` by `starts_on`, then, with `include_expired=true`, the ones that ended in the last 90 days, latest first.
+         *
+         *     `today` and `timezone` are the workspace’s day and zone, the ones `state` was worked out with; `limit` is how many notes that have not ended an agent can hold. `created_by_name` is null for a note written with an API key. An agent made for automations keeps no notes: its list is always empty.
+         */
+        get: operations["ai_agent_notes_list"];
+        put?: never;
+        /**
+         * Write a dated note for an agent
+         * @description Tells the agent a fact that is true only for some days: a car that cannot be shown until Sunday, a holiday closure, a professional on leave. The agent reads a note from the moment it is saved (there is no draft and nothing to publish) until its last day is over, each one labelled with its period. A note that has not started yet is read too, so the agent can answer today about the 31st. Inside its period a note wins over the agent’s instructions. For something that is always true, edit the instructions or a skill instead.
+         *
+         *     **Dates.** They are the period in which the content is TRUE, as plain days (`YYYY-MM-DD`) in the workspace time zone, both inclusive. `starts_on: null` means since the note was written; `ends_on: null` means no end date; at least one is required.
+         *
+         *     **Refusals** (`error.code`): 400 `note_body_empty`, `note_body_too_long` (over 600 characters), `note_dates_required` (neither date), `note_dates_inverted` (`ends_on` before `starts_on`), `note_already_ended` (`ends_on` before today); 409 `note_limit_reached` (an agent holds up to 20 notes that have not ended); 422 `agent_notes_not_supported` (the agent works inside an automation, `purpose: automation`: its page hides `notes` (`screen.hidden`) and it never reads any).
+         *
+         *     Answers 201 with the note.
+         */
+        post: operations["ai_agent_notes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai-agents/{id}/notes/{noteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a dated note
+         * @description The agent stops reading it with its next message and it leaves the list; it cannot be restored, only written again. Not needed when a note ends: the agent stops reading it by itself. A note already removed, or one of another agent, answers 404.
+         */
+        delete: operations["ai_agent_note_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a dated note
+         * @description Changes `body`, `starts_on` and/or `ends_on`; at least one is required, a field left out stays as it was and `null` clears a date. The agent reads the new content with its next message. An ended note given a later `ends_on` is read again.
+         *
+         *     **Dates.** They are the period in which the content is TRUE, as plain days (`YYYY-MM-DD`) in the workspace time zone, both inclusive. `starts_on: null` means since the note was written; `ends_on: null` means no end date; at least one is required.
+         *
+         *     **Refusals** (`error.code`): 400 `note_body_empty`, `note_body_too_long` (over 600 characters), `note_dates_required` (neither date), `note_dates_inverted` (`ends_on` before `starts_on`), `note_already_ended` (`ends_on` before today); 409 `note_limit_reached` (an agent holds up to 20 notes that have not ended); 422 `agent_notes_not_supported` (the agent works inside an automation, `purpose: automation`: its page hides `notes` (`screen.hidden`) and it never reads any).
+         *
+         *     A removed note, or one of another agent, answers 404.
+         */
+        patch: operations["ai_agent_note_update"];
+        trace?: never;
+    };
     "/price-promotions": {
         parameters: {
             query?: never;
@@ -43348,7 +43438,7 @@ export interface paths {
         put?: never;
         /**
          * What the agenda would offer for this car
-         * @description Read-only (a POST because the draft is a body). For the next `days` (1–14, default 7): the times the AI and the team would be offered for this car — the saved rules, or the unsaved `rules` draft — and, for every hour the rules allow that is not offered, a reason: `notice`, `day_off`, `blocked` (with its `note`), `holiday`, `closed` (the dealership does not open that day; never a `time`), `closed_at` (the dealership is open that day but not at `time`, where the owner’s hours go on: «A las 19:00 la automotora no atiende»; always a `time`), `taken` (another visit), `past` (today only: its last possible hour is already behind) or `no_hours`. A day lost to one reason carries it once, without `time`, except `closed_at`. Every day with no hours has at least one reason.
+         * @description Read-only (a POST because the draft is a body). For the next `days` (1–14, default 7): the times the AI and the team would be offered for this car — the saved rules, or the unsaved `rules` draft — and, for every hour the rules allow that is not offered, a reason: `notice`, `not_showable_yet` (the day is before `vehicle.showable_from`; never a `time`), `day_off`, `blocked` (with its `note`), `holiday`, `closed` (the dealership does not open that day; never a `time`), `closed_at` (the dealership is open that day but not at `time`, where the owner’s hours go on: «A las 19:00 la automotora no atiende»; always a `time`), `taken` (another visit), `past` (today only: its last possible hour is already behind) or `no_hours`. A day lost to one reason carries it once, without `time`, except `closed_at`. Every day with no hours has at least one reason.
          */
         post: operations["vehicle_visit_availability_preview_create"];
         delete?: never;
@@ -45760,7 +45850,7 @@ export interface components {
                  * @description The contract: a stable machine code naming the refusal (ADR 0174 §7). Branch on it, never on `message`.
                  * @enum {string}
                  */
-                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "WORKFLOW_EXISTING_PEOPLE_WRAPPED" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "captcha_failed" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "sitio_changed_while_publishing" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "OUTSIDE_HOURS" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "GIFT_CARD_IMAGE_BUSY" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "AUDIENCE_READ_TIMEOUT" | "SETTINGS_SAVE_BUSY" | "OPT_OUT_UNREAD" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "PAID_TEMPLATE_CAP_REACHED" | "PAID_TEMPLATE_CAP_UNCHECKED" | "PERSON_APPROVAL_REQUIRED" | "PAID_TEMPLATE_CAP_NOT_SAVED" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "TRIAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "PERIOD_APPROVED" | "SHIFT_EXISTS" | "NO_SHIFT_RULE" | "SHIFT_RULE_OVERLAP" | "RULE_TYPE_LOCKED" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "CLINIC_PAY_HIDDEN" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
+                code: "VALIDATION_ERROR" | "NOT_FOUND" | "UNAUTHORIZED" | "FORBIDDEN" | "CONFLICT" | "WORKFLOW_DRAFT_STALE" | "WORKFLOW_HAS_ISSUES" | "WORKFLOW_PATH_NOT_READY" | "WORKFLOW_EXISTING_PEOPLE_WRAPPED" | "sitio_kind_mismatch" | "video_too_large" | "video_type_unsupported" | "video_not_uploaded" | "video_in_use" | "video_foreign" | "video_kind_unsupported" | "video_not_ready" | "video_limit_reached" | "video_imports_busy" | "poster_invalid" | "close_rate_limited" | "captcha_failed" | "pipeline_invalid" | "booking_landing_invalid" | "sitio_check_unavailable" | "sitio_not_publishable" | "sitio_changed_while_publishing" | "search_timeout" | "landing_revision_conflict" | "landing_slug_taken" | "landing_slug_reserved" | "landing_slug_locked" | "landing_kind_not_allowed" | "landing_published" | "landing_ref_invalid" | "lead_form_ref_invalid" | "landing_form_linked" | "landing_limit_reached" | "landing_subject_invalid" | "landing_template_invalid" | "landings_not_available" | "main_not_available_dealer" | "unknown_fields" | "anchor_missing" | "anchor_duplicate" | "link_not_allowed" | "media_not_hosted" | "field_not_available_yet" | "section_variant_invalid" | "custom_block_refused" | "custom_css_unreadable" | "custom_css_too_large" | "landing_not_publishable" | "landing_not_published" | "landing_publish_not_enabled" | "landing_charge_not_accepted" | "landing_billing_enrollment_required" | "landing_terms_changed" | "landing_workspace_inactive" | "landing_preview_invalid" | "landing_preview_unavailable" | "landing_has_domain" | "landing_slug_has_domain" | "landing_main_not_published" | "storefront_domain_landing_invalid" | "landing_no_previous_version" | "landing_published_changed" | "lead_form_revision_conflict" | "lead_form_not_publishable" | "form_in_use" | "lead_form_destination_invalid" | "lead_form_origin_invalid" | "lead_form_limit_reached" | "lead_form_external" | "site_moved_to_landings" | "site_kind_unavailable" | "meta_pixel_not_allowed" | "SLOT_TAKEN" | "PAST_SLOT" | "OUTSIDE_HOURS" | "PROFESSIONAL_TAKEN" | "SLOT_BLOCKED" | "UNKNOWN_PROFESSIONAL" | "PROFESSIONAL_DOES_NOT_ATTEND" | "BOOKING_REFUSED" | "PATIENT_EXISTS" | "STATUS_MOVE_NOT_ALLOWED" | "ALREADY_RELEASED" | "ALREADY_REVERSED" | "ALREADY_SUPERSEDED" | "APPOINTMENT_CREATE_FAILED" | "APPOINTMENT_STATUS_WRITE_NOT_SUPPORTED" | "APPOINTMENT_WRITE_NOT_SUPPORTED" | "BUDGET_CHANGED" | "BUDGET_LINE_LOCKED" | "CARRIED_ITEM" | "CITA_NOT_AHEAD" | "CLINIC_PLAN_CLOSED" | "CLINIC_PLAN_NOTHING_TO_QUOTE" | "EXPIRED" | "HEALTHATOM_PACIENTE_NOT_FOUND" | "IDEMPOTENCY_KEY_REUSED" | "IMPORTED_BALANCE_PENDING" | "IMPORTED_BUDGET_READONLY" | "LINE_DECLINED" | "MIRROR_PLAN_ALREADY_BUDGETED" | "MIRROR_PLAN_EMPTY" | "MIRROR_PLAN_PATIENT_UNRESOLVED" | "NOTHING_TO_ACCEPT" | "NOT_A_DRAFT" | "NOT_EDITABLE" | "NOT_PAYABLE" | "NOT_SENDABLE" | "NOT_SENT" | "NOT_SUPERSEDABLE" | "NOT_VOIDABLE" | "OBLIGATION_MOVED" | "OBLIGATION_NOT_OPEN" | "PATIENT_CREATED_NOT_MIRRORED" | "PATIENT_WRITE_NOT_SUPPORTED" | "PAYER_ALREADY_SET" | "PAYER_UNKNOWN" | "PAYMENT_MOVED" | "PAYMENT_REVERSED" | "PLAN_HAS_LAB_ORDERS" | "PLAN_ITEM_COMMISSION_SIGNED" | "PLAN_ITEM_PERFORMED_IN_VENDOR" | "PREDECESSOR_ACCEPTED_AFTER_DRAFT" | "PREDECESSOR_CHANGED" | "PROFESSIONAL_WRITE_NOT_SUPPORTED" | "RESERVO_PERSON_NOT_FOUND" | "RESERVO_PROFESSIONAL_NOT_FOUND" | "SERVICE_CREATED_NOT_MIRRORED" | "SERVICE_EXTERNAL_ID_MISSING" | "SERVICE_WRITE_NOT_SUPPORTED" | "ACCOUNT_DELETION_BLOCKED" | "PARTNER_COMMISSION_MODEL_LOCKED" | "WORKSPACE_CURRENCY_LOCKED" | "ONLINE_PAYMENTS_CHILE_ONLY" | "CHILE_ONLY_FEATURE" | "CONFIRMATION_REQUIRED" | "VERSION_CONFLICT" | "UNIQUE_CONFLICT" | "IDEMPOTENCY_KEY_CONFLICT" | "IDEMPOTENCY_KEY_IN_PROGRESS" | "VERTICAL_NOT_ENABLED" | "MODULE_NOT_ENABLED" | "ENTITLEMENT_NOT_ACTIVE" | "MIGRATION_NOT_ENABLED" | "UNSUPPORTED_VEHICLE_TYPE" | "VEHICLE_VALUE_OUT_OF_RANGE" | "PRICE_CHANGE_CONFIRMATION_REQUIRED" | "NOT_DEALERSHIP_OWNED_MARK_REFUSED" | "PRICE_PROMOTION_OVERLAP" | "note_dates_required" | "note_dates_inverted" | "note_already_ended" | "note_body_too_long" | "note_body_empty" | "note_limit_reached" | "agent_notes_not_supported" | "block_ends_before_start" | "block_in_past" | "block_too_long" | "block_notes_too_long" | "block_branch_not_available" | "block_removed" | "NO_OFFERING_ADAPTER" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UPSTREAM_ERROR" | "RATE_LIMITED" | "FINANZAS_SYNC_THROTTLED" | "FINANZAS_CLAVE_ERROR" | "AGENT_NOT_ACTIVATED" | "AGENT_ACTIVATION_REQUIRES_BILLING" | "AGENT_HAS_NO_INSTRUCTIONS" | "AGENT_ACTIVATION_BLOCKED" | "GONE" | "INTERNAL_ERROR" | "MESSAGING_ACCOUNT_TENANT_MISSING" | "COPILOT_APPROVALS_UNAVAILABLE" | "COPILOT_APPROVAL_REPLAY_BLOCKED" | "COPILOT_DISABLED" | "COPILOT_BUDGET_EXCEEDED" | "DEALER_SITES_NOT_CONFIGURED" | "STAGE_QUALIFIES_LEAD_NOT_ALLOWED" | "STAGE_MOVED_BY_FACT_NOT_ALLOWED" | "STAGE_OUTCOME_NOT_ALLOWED" | "STOREFRONT_ZONES_NOT_CONFIGURED" | "STOREFRONT_HOSTNAMES_NOT_CONFIGURED" | "RECONTACTO_NOT_ENABLED" | "SYNC_QUEUE_UNAVAILABLE" | "SHARE_IMAGE_UNAVAILABLE" | "GIFT_CARD_IMAGE_BUSY" | "AUDIO_RENDITION_PENDING" | "MEDIA_SIGNING_UNAVAILABLE" | "ATTRIBUTION_PROFILE_UNAVAILABLE" | "DOCUMENT_LOGO_UNAVAILABLE" | "ATTRIBUTION_PROFILE_MISMATCH" | "ATTRIBUTION_LINK_PENDING" | "ATTRIBUTION_LINK_REVOKED" | "ATTRIBUTION_LINKED_READ_ONLY" | "WHATSAPP_OWNED_BY_AGENCY" | "WHATSAPP_DATASET_OWNED_BY_AGENCY" | "WHATSAPP_MOVE_REQUIRED" | "INSTAGRAM_OWNED_BY_AGENCY" | "MESSENGER_OWNED_BY_AGENCY" | "EMAIL_OWNED_BY_AGENCY" | "CALENDAR_OWNED_BY_AGENCY" | "CONNECTION_REAUTHORIZATION_NARROWER" | "CONNECTION_IN_USE_BY_ANOTHER_APP" | "ADS_KEY_NEEDS_REMINT" | "ADS_ACTION_READ_UNAVAILABLE" | "ADS_ACTION_REPLAY_BLOCKED" | "ADS_ACTION_NOT_AVAILABLE" | "ADS_ACTION_NOT_REVERSIBLE" | "ADS_ACTION_CONSENT_REQUIRED" | "ADS_READ_TIMEOUT" | "ADS_READ_BUSY" | "AUDIENCE_READ_TIMEOUT" | "SETTINGS_SAVE_BUSY" | "OPT_OUT_UNREAD" | "GTM_NOT_CONFIGURED" | "GTM_NOT_CONNECTED" | "GTM_CONSENT_REQUIRED" | "GTM_PERMISSION_DENIED" | "GTM_CONTAINER_REQUIRED" | "GTM_PENDING_CHANGES" | "GTM_WORKSPACE_CONFLICT" | "GTM_WORKSPACE_LIMIT" | "APP_NOT_CONFIGURED" | "APP_NOT_CONNECTED" | "PICKER_NOT_CONFIGURED" | "MISSING_SIGNATURE" | "MALFORMED_SIGNATURE" | "STALE_SIGNATURE" | "INVALID_SIGNATURE" | "REPLAY_DETECTED" | "TURNSTILE_UNAVAILABLE" | "TASADOR_QUOTA_EXHAUSTED" | "TASADOR_ANON_DAILY_LIMIT" | "TASADOR_CAPACITY_REACHED" | "CLINIC_PLAN_REQUIRED" | "CLINIC_PLAN_ISSUE_UNAVAILABLE" | "TENANT_BILLING_PAUSED" | "WAITING_SUBJECT_CHANGED" | "WORKSPACE_DEACTIVATED" | "FACEBOOK_MARKETPLACE_NOT_AVAILABLE" | "WORKSPACE_MEMBER_INACTIVE" | "DEVICE_AGENT_ALREADY_PAIRED" | "DEVICE_AGENT_REVOKED" | "DEVICE_AGENT_NOT_PAIRED" | "DEVICE_AGENT_SELF_REQUIRES_USER" | "YAPO_FEED_SWAP_CONSENT_REQUIRED" | "DEVICE_AGENT_KIND_NOT_ALLOWED" | "DEVICE_TASK_STATUS_NOT_ALLOWED" | "FACEBOOK_MARKETPLACE_NO_PHONE_AGENT" | "FACEBOOK_MARKETPLACE_THREAD_NOT_ADDRESSABLE" | "FACEBOOK_MARKETPLACE_ATTACHMENT_UNSUPPORTED" | "CHANNEL_READ_ONLY" | "CHANNEL_NOT_CONNECTED" | "INSTAGRAM_RECONNECT_REQUIRED" | "INSTAGRAM_REFUSED" | "SEND_OUTCOME_UNKNOWN" | "INSTAGRAM_REPLY_IN_FLIGHT" | "INSTAGRAM_MODERATION_UNSUPPORTED" | "REPLY_PACING_LOCKED" | "MESSAGING_WINDOW_CLOSED" | "SANDBOX_CHANNEL_FORBIDDEN" | "SANDBOX_BILLING_FORBIDDEN" | "SANDBOX_NOT_PROVISIONED" | "SANDBOX_RESET_UNAVAILABLE" | "CONNECTED_APP_SENSITIVE_DATA" | "CONNECTED_APP_EXCLUDED_OPERATION" | "CONNECTED_APP_NOT_PUBLIC_OPERATION" | "MONEY_WRITE_OWNER_ADMIN_ONLY" | "REFUND_CONFIRMATION_REQUIRED" | "REFUND_CONFIRMATION_INVALID" | "OAUTH_SCOPES_NOT_GRANTED" | "OAUTH_CONSENT_CANCELLED" | "handoff_mismatch" | "meta_ads_not_connected" | "sync_in_flight" | "disconnect_refused" | "start_again" | "reconnect" | "not_selecting" | "selection_expired" | "selection_conflict" | "account_connected_elsewhere" | "candidate_unavailable" | "integration_managed" | "boleta_not_found" | "boleta_pdf_unavailable" | "boleta_not_supported" | "boleta_file_not_given" | "reservo_session" | "stage_not_found" | "stage_not_writable" | "stages_write_blocked" | "invalid_outcome" | "not_connected" | "partner_token_invalid" | "OUTBOUND_BLOCKED" | "OUTBOUND_WARNING" | "PAID_TEMPLATE_CAP_REACHED" | "PAID_TEMPLATE_CAP_UNCHECKED" | "PERSON_APPROVAL_REQUIRED" | "PAID_TEMPLATE_CAP_NOT_SAVED" | "dpa_acceptance_required" | "EMAIL_SENDER_UNRESOLVED" | "CAMPAIGN_FROM_CONNECTED_MAILBOX" | "BANK_FEED_NOT_CONFIGURED" | "ADDON_NOT_PRICED" | "ADDON_NOT_OFFERED" | "ADDON_RETIRED" | "use_clinic_plan_cancel" | "NOT_A_CLINIC" | "gift_count_below_used" | "gift_not_available" | "gift_already_applied" | "gift_from_month_closed" | "plan_not_active" | "plan_ended" | "plan_cancelling" | "next_cobro_issued" | "needs_payment_method" | "use_annual_purchase" | "not_annual" | "renewal_payment_in_progress" | "renewal_payment_pending" | "annual_not_self_serve" | "interval_not_available" | "ANNUAL_NOT_AVAILABLE" | "TRIAL_NOT_AVAILABLE" | "ANNUAL_PURCHASE_PENDING" | "AGENT_EVALS_NOT_ENABLED" | "AGENT_EVALS_PRICE_CHANGED" | "evals_request_too_large" | "evals_quota_exceeded" | "MIRROR_LINES_UNMAPPED" | "MONTH_OWNED_BY_VENDOR" | "PERIOD_APPROVED" | "SHIFT_EXISTS" | "NO_SHIFT_RULE" | "SHIFT_RULE_OVERLAP" | "RULE_TYPE_LOCKED" | "window_closed" | "flow_key_taken" | "flow_ai_incomplete" | "flow_endpoint_not_ready" | "flow_completion_mode_unsupported" | "flow_field_map_invalid" | "flow_test_phone_invalid" | "template_flow_unavailable" | "reminder_account_not_found" | "reminder_account_disabled" | "reminder_account_required" | "template_not_found" | "template_not_approved" | "template_positional_variables" | "template_unknown_variable" | "template_unsupported" | "if_confirmed_without_confirmation" | "if_confirmed_template_not_found" | "if_confirmed_template_not_approved" | "if_confirmed_template_unusable" | "if_confirmed_template_asks" | "portal_no_package" | "portal_listing_incomplete" | "portal_listing_rejected" | "FINANZAS_ACCOUNT_INVALID" | "FINANZAS_ACCOUNT_CONFLICT" | "FINANZAS_OWNER_INVALID" | "FINANZAS_OWNER_CONFLICT" | "FINANZAS_TAX_REGIME_INVALID" | "FINANZAS_F22_DRAFT_INVALID" | "CLINIC_PAY_HIDDEN" | "FINANZAS_CLASSIFICATION_INVALID" | "FINANZAS_CLASSIFICATION_CONFLICT" | "FINANZAS_CASE_INVALID" | "FINANZAS_CASE_CHANGED" | "FINANZAS_PERIOD_CLOSED" | "FINANZAS_MONTH_NOT_CLOSABLE" | "FINANZAS_DOCUMENT_INVALID" | "FINANZAS_DOCUMENT_CONFLICT" | "typology_plan_not_available" | "typology_plan_not_confirmable" | "typology_tour_no_plan" | "experience_media_loteo_only" | "media_generated_required" | "media_variant_required" | "media_variant_immutable" | "media_not_mp4" | "media_video_not_faststart" | "media_video_codec_unsupported" | "media_video_too_large" | "media_video_too_long" | "media_video_too_short" | "media_not_image" | "media_image_too_small" | "media_image_too_large" | "place_strip_full" | "show_sold_loteo_only" | "show_reserved_loteo_only" | "google_account_in_use" | "google_account_mismatch" | "write_grant_missing" | "another_connection_writes" | "not_allowed_by_workspace" | "feature_off" | "provider_not_supported" | "too_soon" | "return_to_not_allowed" | "agent_notice_nothing_sent" | "dentalink_plan_choice_invalid" | "channel_unknown";
                 /** @description For a human developer; may change without notice. */
                 message: string;
                 details?: unknown;
@@ -103149,6 +103239,11 @@ export interface operations {
                             left_dealership?: boolean;
                             /** @description The car was returned to its owner (its latest consignment is `devuelto`, not bought back since). It cannot be activated or published until the return is undone (`POST /consignments/{id}/undo-return`). */
                             returned_to_owner?: boolean;
+                            /**
+                             * @description «Se puede mostrar desde»: the first day (workspace timezone) the car can be shown. Only while it is in the future; `null` on that day, after it, or when there is no restriction.
+                             * @example 2027-01-03
+                             */
+                            showable_from?: string | null;
                         } & {
                             [key: string]: unknown;
                         })[];
@@ -103327,6 +103422,11 @@ export interface operations {
                      * @example 2027-01-31
                      */
                     responsible_until?: string | null;
+                    /**
+                     * @description «Se puede mostrar desde»: primer día (en la zona horaria del workspace) en que el auto se puede mostrar. El auto sigue publicado y en venta; solo esperan las visitas y pruebas de manejo: antes de ese día el agente IA, el sitio web y las integraciones reciben `vehicle_not_showable_yet`, y una persona del equipo debe confirmar (`before_showable_from`). Una fecha que no es posterior a hoy se guarda como `null`. `null` = se puede mostrar cualquier día. Las lecturas la devuelven solo mientras está en el futuro.
+                     * @example 2027-01-03
+                     */
+                    showable_from?: string | null;
                     /**
                      * @description OPTIONAL. Marketplaces to publish this vehicle to right after it is saved — the same effect as a follow-up POST /vehicles/{id}/publish, in one call. Omitted or `[]` means save only and publish nowhere: there is no default and no tenant-level setting. Each entry is either a portal slug (`chileautos`, `chileautos_panel`, `linze`, `mercadolibre`, `veekls`, `yapo`, `yapo_panel`) or a marketplace integration id (the `id` of a row from GET /marketplaces). A portal slug resolves to the connected account the workspace has for that portal, whichever transport it uses (`chileautos` reaches the certified API account or the `chileautos_panel` account). Every entry is validated BEFORE the vehicle is written, and any bad entry answers 422 with nothing saved: a slug with no connected account, a slug matching more than one account (pass the integration id instead), an id that is not one of this workspace's accounts, or a portal that does not accept this vehicle type. Entries resolving to the same account are deduplicated. A portal FAILING to publish never fails the save — see `publications` in the response. On PUT, `publish_to` only ADDS portals: a portal where the vehicle is already live or queued is a no-op (`already_published`), never a second ad, and a portal left out is NOT unpublished — removal is DELETE /vehicles/{id}/publications/{pubId}.
                      * @example [
@@ -103834,6 +103934,11 @@ export interface operations {
                             left_dealership?: boolean;
                             /** @description The car was returned to its owner (its latest consignment is `devuelto`, not bought back since). It cannot be activated or published until the return is undone (`POST /consignments/{id}/undo-return`). */
                             returned_to_owner?: boolean;
+                            /**
+                             * @description «Se puede mostrar desde»: the first day (workspace timezone) the car can be shown. Only while it is in the future; `null` on that day, after it, or when there is no restriction.
+                             * @example 2027-01-03
+                             */
+                            showable_from?: string | null;
                         } & {
                             [key: string]: unknown;
                         };
@@ -103991,6 +104096,11 @@ export interface operations {
                      */
                     responsible_until?: string | null;
                     /**
+                     * @description «Se puede mostrar desde»: primer día (en la zona horaria del workspace) en que el auto se puede mostrar. El auto sigue publicado y en venta; solo esperan las visitas y pruebas de manejo: antes de ese día el agente IA, el sitio web y las integraciones reciben `vehicle_not_showable_yet`, y una persona del equipo debe confirmar (`before_showable_from`). Una fecha que no es posterior a hoy se guarda como `null`. `null` = se puede mostrar cualquier día. Las lecturas la devuelven solo mientras está en el futuro.
+                     * @example 2027-01-03
+                     */
+                    showable_from?: string | null;
+                    /**
                      * @description OPTIONAL. Marketplaces to publish this vehicle to right after it is saved — the same effect as a follow-up POST /vehicles/{id}/publish, in one call. Omitted or `[]` means save only and publish nowhere: there is no default and no tenant-level setting. Each entry is either a portal slug (`chileautos`, `chileautos_panel`, `linze`, `mercadolibre`, `veekls`, `yapo`, `yapo_panel`) or a marketplace integration id (the `id` of a row from GET /marketplaces). A portal slug resolves to the connected account the workspace has for that portal, whichever transport it uses (`chileautos` reaches the certified API account or the `chileautos_panel` account). Every entry is validated BEFORE the vehicle is written, and any bad entry answers 422 with nothing saved: a slug with no connected account, a slug matching more than one account (pass the integration id instead), an id that is not one of this workspace's accounts, or a portal that does not accept this vehicle type. Entries resolving to the same account are deduplicated. A portal FAILING to publish never fails the save — see `publications` in the response. On PUT, `publish_to` only ADDS portals: a portal where the vehicle is already live or queued is a no-op (`already_published`), never a second ad, and a portal left out is NOT unpublished — removal is DELETE /vehicles/{id}/publications/{pubId}.
                      * @example [
                      *       "chileautos",
@@ -104140,6 +104250,13 @@ export interface operations {
                     "application/json": {
                         data: {
                             cancelled_visits?: components["schemas"]["CancelledVisits"];
+                            /** @description Only when the write carried `showable_from`: the visits already booked for this car before that day, soonest first (only those the caller may see). Nothing is cancelled or moved. `null` when they could not be read (the car is saved all the same). */
+                            visits_before_showable_from?: {
+                                /** Format: uuid */
+                                id: string;
+                                starts_at: string;
+                                customer_name: string | null;
+                            }[] | null;
                         } & {
                             [key: string]: unknown;
                         };
@@ -221984,9 +222101,47 @@ export interface operations {
                      *             "id": "b1b1b1b1-0000-4000-8000-000000000001",
                      *             "name": "Sucursal Centro"
                      *           },
+                     *           "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                     *           "created_at": "2026-09-28T13:12:40.000Z",
+                     *           "created_by_name": null,
+                     *           "block_branch_inactive": false,
                      *           "conversation_id": null,
                      *           "lead_id": null,
                      *           "notes": "Primera visita.",
+                     *           "metadata": {},
+                     *           "abono": null
+                     *         },
+                     *         {
+                     *           "id": "b1a0c3d2-5e4f-4a6b-8c7d-9e0f1a2b3c4d",
+                     *           "display_id": "A-4",
+                     *           "kind": "block",
+                     *           "status": "confirmed",
+                     *           "engine": "native",
+                     *           "title": null,
+                     *           "source": "human",
+                     *           "starts_at": "2026-10-01T16:00:00.000Z",
+                     *           "ends_at": "2026-10-01T22:00:00.000Z",
+                     *           "hold_expires_at": null,
+                     *           "contact": null,
+                     *           "customer_name": null,
+                     *           "vehicle": null,
+                     *           "appointment_type": null,
+                     *           "place": {
+                     *             "kind": "branch",
+                     *             "owner_address": null
+                     *           },
+                     *           "overrides": {},
+                     *           "owner_notice": null,
+                     *           "reminder_armed": false,
+                     *           "owner": null,
+                     *           "location": null,
+                     *           "location_id": null,
+                     *           "created_at": "2026-09-30T18:20:00.000Z",
+                     *           "created_by_name": "Valentina S.",
+                     *           "block_branch_inactive": false,
+                     *           "conversation_id": null,
+                     *           "lead_id": null,
+                     *           "notes": "Viaje fuera de Santiago",
                      *           "metadata": {},
                      *           "abono": null
                      *         }
@@ -222130,7 +222285,9 @@ export interface operations {
                      *           "display_seq": 3,
                      *           "display_id": "A-3",
                      *           "created_at": "2026-09-22T12:50:37.046Z",
-                     *           "updated_at": "2026-09-22T12:50:37.080Z"
+                     *           "updated_at": "2026-09-22T12:50:37.080Z",
+                     *           "overrides": {},
+                     *           "block_branch_inactive": false
                      *         },
                      *         {
                      *           "id": "dddddddd-0000-4000-8000-000000000002",
@@ -222182,7 +222339,9 @@ export interface operations {
                      *           "display_seq": 4,
                      *           "display_id": "A-4",
                      *           "created_at": "2026-09-22T12:50:37.046Z",
-                     *           "updated_at": "2026-09-22T12:50:37.080Z"
+                     *           "updated_at": "2026-09-22T12:50:37.080Z",
+                     *           "overrides": {},
+                     *           "block_branch_inactive": false
                      *         }
                      *       ],
                      *       "meta": {
@@ -222295,11 +222454,15 @@ export interface operations {
                     conversation_id?: string | null;
                     /** Format: uuid */
                     owner_user_id?: string | null;
-                    /** Format: uuid */
+                    /**
+                     * Format: uuid
+                     * @description The sucursal of the visit. On a `block`: the sucursal it closes; null = the whole business.
+                     */
                     location_id?: string | null;
                     customer_name?: string | null;
+                    /** @description On a `block`: the reason, for the team only (at most 200 characters, 400 `block_notes_too_long`). Neither the AI agent nor a customer ever reads it. */
                     notes?: string | null;
-                    override?: ("inside_notice" | "outside_owner_rules")[];
+                    override?: ("inside_notice" | "outside_owner_rules" | "before_showable_from" | "inside_block")[];
                 };
             };
         };
@@ -222362,7 +222525,9 @@ export interface operations {
                      *         "display_seq": 3,
                      *         "display_id": "A-3",
                      *         "created_at": "2026-09-22T12:50:37.046Z",
-                     *         "updated_at": "2026-09-22T12:50:37.080Z"
+                     *         "updated_at": "2026-09-22T12:50:37.080Z",
+                     *         "overrides": {},
+                     *         "block_branch_inactive": false
                      *       }
                      *     }
                      */
@@ -222496,7 +222661,27 @@ export interface operations {
                      *         "display_seq": 3,
                      *         "display_id": "A-3",
                      *         "created_at": "2026-09-22T12:50:37.046Z",
-                     *         "updated_at": "2026-09-22T12:50:37.080Z"
+                     *         "updated_at": "2026-09-22T12:50:37.080Z",
+                     *         "overrides": {
+                     *           "showable_from": {
+                     *             "by_user_id": "11111111-0000-4000-8000-000000000001",
+                     *             "by_name": "Beto Soto",
+                     *             "at": "2026-09-22T12:50:37.046Z",
+                     *             "on": "booked",
+                     *             "showable_from": "2026-10-05"
+                     *           },
+                     *           "inside_block": {
+                     *             "by_user_id": "11111111-0000-4000-8000-000000000001",
+                     *             "by_name": "Beto Soto",
+                     *             "at": "2026-09-22T12:50:37.046Z",
+                     *             "on": "booked",
+                     *             "block": {
+                     *               "starts_at": "2026-10-01T13:00:00.000Z",
+                     *               "ends_at": "2026-10-01T18:00:00.000Z"
+                     *             }
+                     *           }
+                     *         },
+                     *         "block_branch_inactive": false
                      *       }
                      *     }
                      */
@@ -222581,9 +222766,11 @@ export interface operations {
                     owner_user_id?: string | null;
                     /** Format: uuid */
                     location_id?: string | null;
+                    /** @description Only on a `block` of the agenda: its reason, for the team only (at most 200 characters; null clears it). Ignored on a visit. */
+                    notes?: string | null;
                     /** @enum {string} */
                     status?: "completed" | "no_show";
-                    override?: ("inside_notice" | "outside_owner_rules")[];
+                    override?: ("inside_notice" | "outside_owner_rules" | "before_showable_from" | "inside_block")[];
                     /**
                      * Format: uuid
                      * @description «No puede a esa hora»: the open owner-notice Tarea of THIS visit (`purpose = owner_notice`). The move closes it as done at the new hour, because the hour was agreed with the owner, and no new notice is created. Needs `starts_at` and `ends_at` (400 `owner_notice_needs_move`); a Tarea that is not this visit’s open notice is a 400 `owner_notice_mismatch`.
@@ -222642,6 +222829,10 @@ export interface operations {
                      *           "id": "b1b1b1b1-0000-4000-8000-000000000001",
                      *           "name": "Sucursal Centro"
                      *         },
+                     *         "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                     *         "created_at": "2026-09-28T13:12:40.000Z",
+                     *         "created_by_name": null,
+                     *         "block_branch_inactive": false,
                      *         "conversation_id": null,
                      *         "lead_id": null,
                      *         "notes": "Primera visita.",
@@ -222798,7 +222989,9 @@ export interface operations {
                      *         "display_seq": 3,
                      *         "display_id": "A-3",
                      *         "created_at": "2026-09-22T12:50:37.046Z",
-                     *         "updated_at": "2026-09-22T12:50:37.080Z"
+                     *         "updated_at": "2026-09-22T12:50:37.080Z",
+                     *         "overrides": {},
+                     *         "block_branch_inactive": false
                      *       }
                      *     }
                      */
@@ -386916,6 +387109,438 @@ export interface operations {
                         data?: unknown;
                         meta?: {
                             [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ai_agent_notes_list: {
+        parameters: {
+            query?: {
+                /** @description `true` adds the notes that ended in the last 90 days. */
+                include_expired?: "true" | "false";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The notes, with the workspace’s day */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "5e5e5e5e-0000-4000-8000-000000000001",
+                     *           "ai_agent_id": "5e5e5e5e-0000-4000-8000-0000000000a1",
+                     *           "body": "La Ford Escape no se puede mostrar hasta el domingo 3 de enero.",
+                     *           "starts_on": null,
+                     *           "ends_on": "2027-01-03",
+                     *           "state": "active",
+                     *           "created_at": "2026-12-28T15:04:00.000Z",
+                     *           "updated_at": "2026-12-28T15:04:00.000Z",
+                     *           "created_by_name": "Antonia Rojas"
+                     *         }
+                     *       ],
+                     *       "today": "2026-12-28",
+                     *       "timezone": "America/Santiago",
+                     *       "limit": 20
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            ai_agent_id: string;
+                            body: string;
+                            starts_on: string | null;
+                            ends_on: string | null;
+                            /** @enum {string} */
+                            state: "scheduled" | "active" | "expired";
+                            created_at: string;
+                            updated_at: string;
+                            created_by_name: string | null;
+                        }[];
+                        today: string;
+                        timezone: string;
+                        limit: number;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ai_agent_notes_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "body": "La Ford Escape no se puede mostrar hasta el domingo 3 de enero.",
+                 *       "ends_on": "2027-01-03"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description What the agent should know, 1 to 600 characters after trimming. */
+                    body: string;
+                    /** @description First day the content is true, YYYY-MM-DD in the workspace time zone, inclusive. null = since it was written. */
+                    starts_on?: string | null;
+                    /** @description Last day the content is true, YYYY-MM-DD in the workspace time zone, inclusive. null = no end date. */
+                    ends_on?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The note */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "5e5e5e5e-0000-4000-8000-000000000001",
+                     *         "ai_agent_id": "5e5e5e5e-0000-4000-8000-0000000000a1",
+                     *         "body": "La Ford Escape no se puede mostrar hasta el domingo 3 de enero.",
+                     *         "starts_on": null,
+                     *         "ends_on": "2027-01-03",
+                     *         "state": "active",
+                     *         "created_at": "2026-12-28T15:04:00.000Z",
+                     *         "updated_at": "2026-12-28T15:04:00.000Z",
+                     *         "created_by_name": "Antonia Rojas"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            ai_agent_id: string;
+                            body: string;
+                            starts_on: string | null;
+                            ends_on: string | null;
+                            /** @enum {string} */
+                            state: "scheduled" | "active" | "expired";
+                            created_at: string;
+                            updated_at: string;
+                            created_by_name: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ai_agent_note_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    ai_agent_note_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                noteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "ends_on": "2027-01-05"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description What the agent should know, 1 to 600 characters after trimming. */
+                    body?: string;
+                    /** @description First day the content is true, YYYY-MM-DD in the workspace time zone, inclusive. null = since it was written. */
+                    starts_on?: string | null;
+                    /** @description Last day the content is true, YYYY-MM-DD in the workspace time zone, inclusive. null = no end date. */
+                    ends_on?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The edited note */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "5e5e5e5e-0000-4000-8000-000000000001",
+                     *         "ai_agent_id": "5e5e5e5e-0000-4000-8000-0000000000a1",
+                     *         "body": "La Ford Escape no se puede mostrar hasta el domingo 3 de enero.",
+                     *         "starts_on": null,
+                     *         "ends_on": "2027-01-05",
+                     *         "state": "active",
+                     *         "created_at": "2026-12-28T15:04:00.000Z",
+                     *         "updated_at": "2026-12-29T12:00:00.000Z",
+                     *         "created_by_name": "Antonia Rojas"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            ai_agent_id: string;
+                            body: string;
+                            starts_on: string | null;
+                            ends_on: string | null;
+                            /** @enum {string} */
+                            state: "scheduled" | "active" | "expired";
+                            created_at: string;
+                            updated_at: string;
+                            created_by_name: string | null;
                         };
                     };
                 };

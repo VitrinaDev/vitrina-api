@@ -162,6 +162,19 @@ export type ErrorCode =
   | 'PRICE_CHANGE_CONFIRMATION_REQUIRED'
   | 'NOT_DEALERSHIP_OWNED_MARK_REFUSED'
   | 'PRICE_PROMOTION_OVERLAP'
+  | 'note_dates_required'
+  | 'note_dates_inverted'
+  | 'note_already_ended'
+  | 'note_body_too_long'
+  | 'note_body_empty'
+  | 'note_limit_reached'
+  | 'agent_notes_not_supported'
+  | 'block_ends_before_start'
+  | 'block_in_past'
+  | 'block_too_long'
+  | 'block_notes_too_long'
+  | 'block_branch_not_available'
+  | 'block_removed'
   | 'NO_OFFERING_ADAPTER'
   | 'PAYLOAD_TOO_LARGE'
   | 'UNSUPPORTED_MEDIA_TYPE'
@@ -569,6 +582,19 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   'PRICE_CHANGE_CONFIRMATION_REQUIRED',
   'NOT_DEALERSHIP_OWNED_MARK_REFUSED',
   'PRICE_PROMOTION_OVERLAP',
+  'note_dates_required',
+  'note_dates_inverted',
+  'note_already_ended',
+  'note_body_too_long',
+  'note_body_empty',
+  'note_limit_reached',
+  'agent_notes_not_supported',
+  'block_ends_before_start',
+  'block_in_past',
+  'block_too_long',
+  'block_notes_too_long',
+  'block_branch_not_available',
+  'block_removed',
   'NO_OFFERING_ADAPTER',
   'PAYLOAD_TOO_LARGE',
   'UNSUPPORTED_MEDIA_TYPE',

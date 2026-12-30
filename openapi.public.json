@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.37.5",
+    "version": "26.38.1",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -203,6 +203,19 @@
                   "PRICE_CHANGE_CONFIRMATION_REQUIRED",
                   "NOT_DEALERSHIP_OWNED_MARK_REFUSED",
                   "PRICE_PROMOTION_OVERLAP",
+                  "note_dates_required",
+                  "note_dates_inverted",
+                  "note_already_ended",
+                  "note_body_too_long",
+                  "note_body_empty",
+                  "note_limit_reached",
+                  "agent_notes_not_supported",
+                  "block_ends_before_start",
+                  "block_in_past",
+                  "block_too_long",
+                  "block_notes_too_long",
+                  "block_branch_not_available",
+                  "block_removed",
                   "NO_OFFERING_ADAPTER",
                   "PAYLOAD_TOO_LARGE",
                   "UNSUPPORTED_MEDIA_TYPE",
@@ -177235,6 +177248,15 @@
                           "returned_to_owner": {
                             "type": "boolean",
                             "description": "The car was returned to its owner (its latest consignment is `devuelto`, not bought back since). It cannot be activated or published until the return is undone (`POST /consignments/{id}/undo-return`)."
+                          },
+                          "showable_from": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                            "description": "«Se puede mostrar desde»: the first day (workspace timezone) the car can be shown. Only while it is in the future; `null` on that day, after it, or when there is no restriction.",
+                            "example": "2027-01-03"
                           }
                         },
                         "additionalProperties": {}
@@ -177810,6 +177832,15 @@
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
                     "description": "Exclusividad del vehículo: último día (inclusive, en la zona horaria del workspace) en que las consultas nuevas por este auto van al Vendedor responsable. Pasado ese día el auto sigue mostrando su Vendedor responsable, pero las consultas nuevas se asignan por la asignación normal. `null` u omitido = sin fecha de término. Requiere `responsible_user_id` (enviado ahora o ya guardado); quitar el responsable borra la fecha. Se responde junto con `exclusivity_state`: `none` (sin responsable), `running` o `ended`.",
                     "example": "2027-01-31"
+                  },
+                  "showable_from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "«Se puede mostrar desde»: primer día (en la zona horaria del workspace) en que el auto se puede mostrar. El auto sigue publicado y en venta; solo esperan las visitas y pruebas de manejo: antes de ese día el agente IA, el sitio web y las integraciones reciben `vehicle_not_showable_yet`, y una persona del equipo debe confirmar (`before_showable_from`). Una fecha que no es posterior a hoy se guarda como `null`. `null` = se puede mostrar cualquier día. Las lecturas la devuelven solo mientras está en el futuro.",
+                    "example": "2027-01-03"
                   },
                   "publish_to": {
                     "type": "array",
@@ -178627,6 +178658,15 @@
                         "returned_to_owner": {
                           "type": "boolean",
                           "description": "The car was returned to its owner (its latest consignment is `devuelto`, not bought back since). It cannot be activated or published until the return is undone (`POST /consignments/{id}/undo-return`)."
+                        },
+                        "showable_from": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                          "description": "«Se puede mostrar desde»: the first day (workspace timezone) the car can be shown. Only while it is in the future; `null` on that day, after it, or when there is no restriction.",
+                          "example": "2027-01-03"
                         }
                       },
                       "additionalProperties": {}
@@ -179197,6 +179237,15 @@
                     "description": "Exclusividad del vehículo: último día (inclusive, en la zona horaria del workspace) en que las consultas nuevas por este auto van al Vendedor responsable. Pasado ese día el auto sigue mostrando su Vendedor responsable, pero las consultas nuevas se asignan por la asignación normal. `null` u omitido = sin fecha de término. Requiere `responsible_user_id` (enviado ahora o ya guardado); quitar el responsable borra la fecha. Se responde junto con `exclusivity_state`: `none` (sin responsable), `running` o `ended`.",
                     "example": "2027-01-31"
                   },
+                  "showable_from": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "«Se puede mostrar desde»: primer día (en la zona horaria del workspace) en que el auto se puede mostrar. El auto sigue publicado y en venta; solo esperan las visitas y pruebas de manejo: antes de ese día el agente IA, el sitio web y las integraciones reciben `vehicle_not_showable_yet`, y una persona del equipo debe confirmar (`before_showable_from`). Una fecha que no es posterior a hoy se guarda como `null`. `null` = se puede mostrar cualquier día. Las lecturas la devuelven solo mientras está en el futuro.",
+                    "example": "2027-01-03"
+                  },
                   "publish_to": {
                     "type": "array",
                     "items": {
@@ -179244,6 +179293,36 @@
                       "properties": {
                         "cancelled_visits": {
                           "$ref": "#/components/schemas/CancelledVisits"
+                        },
+                        "visits_before_showable_from": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "starts_at": {
+                                "type": "string"
+                              },
+                              "customer_name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "starts_at",
+                              "customer_name"
+                            ]
+                          },
+                          "description": "Only when the write carried `showable_from`: the visits already booked for this car before that day, soonest first (only those the caller may see). Nothing is cancelled or moved. `null` when they could not be read (the car is saved all the same)."
                         }
                       },
                       "additionalProperties": {}
@@ -182329,7 +182408,7 @@
       "get": {
         "operationId": "stock_list",
         "summary": "List the public stock (dealer-website read API)",
-        "description": "The tenant’s public lot: active vehicles that are not sold (vendido) nor hidden. `reservado` units are included with their reserved_at so the website can badge them. Filters cover brand/model/gearbox/fuel_type/body/type/status/featured, year/price/odometer/created ranges and sucursal; sort by price, published_at, created_at or featured_at (default created_desc). limit ≤ 100 (default 20) + offset. The plate is never exposed. Each item carries `engine` (free text, \"2.0 Turbo\"), `drivetrain` (fwd | rwd | awd | 4x4 | 4x2) + `drivetrain_label`, and `owner_count` (how many owners the car has had), each null when the dealer has not recorded it. It also carries `merch_label` + `merch_label_es` — the dealer’s optional merchandising ribbon (oferta | liquidacion | poco_km | cuatro_x_cuatro | full_equipo | recien_llegado | unico_dueno), null when there is none. A tenant that turns `stock_publico.mostrar_vendidos` on ALSO gets the units sold in the last 90 days, flagged `status: \"vendido\"` with their `sold_at`, in the list AND in /stock/count; the switch is off by default and there is no caller-side override. Each item also carries `is_featured` + `featured_at` — whether the dealer PINNED this unit to the destacados grid of their portada, and when. `featured=true` narrows the selection to those pinned units (pair it with `sort=featured_desc`, their pinning order, newest pin first); that selection NEVER includes sold units, whatever `mostrar_vendidos` says, so a featured car that sells leaves the portada on its own. A tenant that turns `stock_publico.visit_coordination_disclosure` on additionally gets `visit_coordination_required: true` on a unit with an ACTIVE, modalidad=virtual consignment contract — a purely logistics fact (\"coordinate the visit with the owner\"), never the commercial one (`tenencia`/`modalidad` are never exposed, on this or any other public surface). The key is ABSENT — never `false` — on every other unit, opted-in or not.",
+        "description": "The tenant’s public lot: active vehicles that are not sold (vendido) nor hidden. `reservado` units are included with their reserved_at so the website can badge them. Filters cover brand/model/gearbox/fuel_type/body/type/status/featured, year/price/odometer/created ranges and sucursal; sort by price, published_at, created_at or featured_at (default created_desc). limit ≤ 100 (default 20) + offset. The plate is never exposed. Each item carries `engine` (free text, \"2.0 Turbo\"), `drivetrain` (fwd | rwd | awd | 4x4 | 4x2) + `drivetrain_label`, and `owner_count` (how many owners the car has had), each null when the dealer has not recorded it. It also carries `merch_label` + `merch_label_es` — the dealer’s optional merchandising ribbon (oferta | liquidacion | poco_km | cuatro_x_cuatro | full_equipo | recien_llegado | unico_dueno), null when there is none. A tenant that turns `stock_publico.mostrar_vendidos` on ALSO gets the units sold in the last 90 days, flagged `status: \"vendido\"` with their `sold_at`, in the list AND in /stock/count; the switch is off by default and there is no caller-side override. Each item also carries `is_featured` + `featured_at` — whether the dealer PINNED this unit to the destacados grid of their portada, and when. `featured=true` narrows the selection to those pinned units (pair it with `sort=featured_desc`, their pinning order, newest pin first); that selection NEVER includes sold units, whatever `mostrar_vendidos` says, so a featured car that sells leaves the portada on its own. A tenant that turns `stock_publico.visit_coordination_disclosure` on additionally gets `visit_coordination_required: true` on a unit with an ACTIVE, modalidad=virtual consignment contract — a purely logistics fact (\"coordinate the visit with the owner\"), never the commercial one (`tenencia`/`modalidad` are never exposed, on this or any other public surface). The key is ABSENT — never `false` — on every other unit, opted-in or not. `showable_from` (`YYYY-MM-DD`) is the first day the car can be shown, for every tenant (no switch), present only while that day is in the future. The car is for sale all the same; only visits wait.",
         "security": [
           {
             "BearerAuth": []
@@ -182999,7 +183078,7 @@
       "get": {
         "operationId": "stock_get",
         "summary": "Get one public-stock vehicle",
-        "description": "Missing, foreign-tenant and hidden (inactive / deleted / sold) ids all return the same 404. A tenant with `stock_publico.mostrar_vendidos` on serves the ficha of a unit sold in the last 90 days instead of 404ing it, so the card on the grid links somewhere; every other gate (inactive / deleted / merged) still 404s. Same `visit_coordination_required` disclosure rule as the list: present and `true` only with the tenant opted into `stock_publico.visit_coordination_disclosure` AND an ACTIVE, modalidad=virtual consignment contract on this unit; absent otherwise.",
+        "description": "Missing, foreign-tenant and hidden (inactive / deleted / sold) ids all return the same 404. A tenant with `stock_publico.mostrar_vendidos` on serves the ficha of a unit sold in the last 90 days instead of 404ing it, so the card on the grid links somewhere; every other gate (inactive / deleted / merged) still 404s. Same `visit_coordination_required` disclosure rule as the list: present and `true` only with the tenant opted into `stock_publico.visit_coordination_disclosure` AND an ACTIVE, modalidad=virtual consignment contract on this unit; absent otherwise. `showable_from` (the first day the car can be shown) needs no switch and is present only while that day is in the future.",
         "security": [
           {
             "BearerAuth": []
@@ -354674,7 +354753,7 @@
       "get": {
         "operationId": "appointments_availability_list",
         "summary": "Open slots",
-        "description": "Answers `{ configured, timezone, slots }`. `configured: false` means the workspace has never saved a schedule config, so these slots were generated from the table’s default knobs on the workspace’s own opening hours. It is a LABEL, not an error — the slots are real and bookable, and the right treatment is to render them while offering `PUT /appointments/config`, never to hide them. An empty `slots` list means what it says at any value of `configured`: nothing is open in the window you asked for.\n\nThe window is clamped on both sides regardless of `from`/`to`: it never starts before now plus `min_lead_minutes` and never runs past `booking_horizon_days`. Ask for next year and you get the horizon, not an error.\n\n`appointment_type_id` sets the slot LENGTH from that type’s duration while the grid step stays `slot_minutes`. An unknown or inactive type is tolerated here and falls back to the grid size — but booking validates it strictly, so a slot offered with a bad type id will be refused at `POST /appointments`. `vehicle_id` additionally excludes windows where that specific car is already out. `property_id` (real estate) reads the calendar of that property’s corredor in charge and, when the type is `property_exclusive`, excludes windows where another buyer already visits that property. `project_id` (inmobiliaria) reads a proyecto’s sala de ventas: the sala’s own opening hours, and only the hours where one of the proyecto’s ejecutivos is free.\n\nOpening hours follow ONE rule, the same booking enforces and `GET /appointments/config` reports. With `location_id` (uuid or display id): that sucursal’s own hours; else the workspace’s hours; else `slots` is empty with `reason: \"location_no_hours\"` (another sucursal’s hours never apply). Without it: the workspace’s hours; else, when the workspace has exactly one sucursal with hours, that sucursal’s; else, when the hours live on SEVERAL sucursales, `slots` is empty with `reason: \"location_required\"`: ask which sucursal and call again with it. `reason` is absent otherwise. A person may still book any time by hand (`POST /appointments`); the AI and the public widget are bounded by these hours.\n\nResults are memoised in-process for about 30 seconds, so a slot can be offered here and gone by the time you book. That is bounded and safe rather than a race: the booking transaction re-validates capacity, so stale availability can only produce a clean refusal, never a double booking. Registered before `/{id}`.\n\nWith `vehicle_id` of a car that is with its owner and has visit hours (`PUT /vehicles/{id}/visit-availability`), only times inside them and past the effective notice are offered. The answer also carries `notice: { minutes, source: dealership|vehicle|unlocated }` (`unlocated` = the workspace’s notice for a car with no sucursal, `unlocated_vehicle_notice_hours`, when it is the longest) and `vehicle_rules: { summary } | null`. `include_inside_notice=true` (a member holding `appointments:write`; ignored for anyone else) appends the hours inside the notice after the valid ones, each `inside_notice: true`.",
+        "description": "Answers `{ configured, timezone, slots }`. `configured: false` means the workspace has never saved a schedule config, so these slots were generated from the table’s default knobs on the workspace’s own opening hours. It is a LABEL, not an error — the slots are real and bookable, and the right treatment is to render them while offering `PUT /appointments/config`, never to hide them. An empty `slots` list means what it says at any value of `configured`: nothing is open in the window you asked for.\n\nThe window is clamped on both sides regardless of `from`/`to`: it never starts before now plus `min_lead_minutes` and never runs past `booking_horizon_days`. Ask for next year and you get the horizon, not an error.\n\n`appointment_type_id` sets the slot LENGTH from that type’s duration while the grid step stays `slot_minutes`. An unknown or inactive type is tolerated here and falls back to the grid size — but booking validates it strictly, so a slot offered with a bad type id will be refused at `POST /appointments`. `vehicle_id` additionally excludes windows where that specific car is already out. `property_id` (real estate) reads the calendar of that property’s corredor in charge and, when the type is `property_exclusive`, excludes windows where another buyer already visits that property. `project_id` (inmobiliaria) reads a proyecto’s sala de ventas: the sala’s own opening hours, and only the hours where one of the proyecto’s ejecutivos is free.\n\nOpening hours follow ONE rule, the same booking enforces and `GET /appointments/config` reports. With `location_id` (uuid or display id): that sucursal’s own hours; else the workspace’s hours; else `slots` is empty with `reason: \"location_no_hours\"` (another sucursal’s hours never apply). Without it: the workspace’s hours; else, when the workspace has exactly one sucursal with hours, that sucursal’s; else, when the hours live on SEVERAL sucursales, `slots` is empty with `reason: \"location_required\"`: ask which sucursal and call again with it. `reason` is absent otherwise. A person may still book any time by hand (`POST /appointments`); the AI and the public widget are bounded by these hours.\n\nResults are memoised in-process for about 30 seconds, so a slot can be offered here and gone by the time you book. That is bounded and safe rather than a race: the booking transaction re-validates capacity, so stale availability can only produce a clean refusal, never a double booking. Registered before `/{id}`.\n\nWith `vehicle_id` of a car that is with its owner and has visit hours (`PUT /vehicles/{id}/visit-availability`), only times inside them and past the effective notice are offered. The answer also carries `notice: { minutes, source: dealership|vehicle|unlocated }` (`unlocated` = the workspace’s notice for a car with no sucursal, `unlocated_vehicle_notice_hours`, when it is the longest) and `vehicle_rules: { summary } | null`. `include_inside_notice=true` (a member holding `appointments:write`; ignored for anyone else) appends the hours inside the notice after the valid ones, each `inside_notice: true`.\n\nWith `vehicle_id` of a car that cannot be shown yet (`vehicle.showable_from`), no time before that day is offered to anyone. When that leaves the window empty the answer carries `reason: \"vehicle_not_showable_yet\"` and `showable_from`: ask again with `from` on that day. From there at least a week is offered even past `booking_horizon_days`; `horizon_end` does not change.\n\nNo hour inside a block of the agenda is offered: a block of a sucursal takes the hours of that `location_id` (or of a workspace with only that sucursal), one with none takes everybody’s. Without `location_id` the sucursal is the one of the `vehicle_id`, unless the car is shown at its owner’s. When only blocks left the window empty the answer carries `reason: \"blocked_hours\"` and `block: { starts_at, ends_at }`.",
         "security": [
           {
             "BearerAuth": []
@@ -356443,7 +356522,7 @@
       "get": {
         "operationId": "appointments_calendar_list",
         "summary": "Appointments in a calendar window",
-        "description": "`plan_session` ({index, total} or null) is the plan session a clinic cita performs — «Sesión 3/10», read from the plan. `visit_state` ({key, minutes, stale} or null) is a clinic cita's one state, the same as on `GET /clinic/agenda/feed`, and `status_fill` ({bg, fg} or null) its fill in the clinic's own estado colours, as there.\n\nEverything OVERLAPPING [from, to) — an appointment that starts before `from` and ends after it IS on screen and IS returned, which is what separates this from the `starts_at`-filtered list. Ascending, with contact / vehicle / type / owner / location display names joined so a month view is one request. Range capped at 62 days. `mine=true` narrows to the caller's own diary (owned by me OR unassigned); a member without `appointments_team:read` always gets that, whatever `mine` says.\n\nRelease 2 fields: `appointment_type` carries `agenda_role`, `color_key` and `icon_key`; `vehicle.with_owner` is true when the car is with its owner, not on the lot; `place` (`kind` branch | owner, `owner_address`), `overrides` (who overrode the notice or the car's rules — `{ by_user_id, by_name, at, on }`, `on` = `booked` | `moved` — `{}` when none), `owner_notice` (the owner-notice Tarea's summary, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; always false outside automotive workspaces).\n\n**Abono / depósito.** A booking that opened a deposit expectation carries an `abono` object; one that did not carries `abono: null`. It is derived from the cita’s `customer_obligation` of kind `appointment_deposit` and its allocations, so it holds `amount_clp` (what is owed), `paid_clp` (what has landed), `outstanding_clp`, `deadline` (`due_on`, a calendar day), the derived `state` (`pending` | `partial` | `paid` | `overpaid` | `overdue` | `overdue_partial`), the badge’s `effective_status` and `provenance` (`verified` = a bank said so, `manual` = a human did).\n\n`overdue` is **derived, never stored**: it is an open obligation whose `due_on` has passed with something still outstanding. There is no cron and no transition behind it — a late transfer still settles the obligation. The full picture for a person, including their credit, is `GET /contacts/{id}/ledger`.",
+        "description": "`plan_session` ({index, total} or null) is the plan session a clinic cita performs — «Sesión 3/10», read from the plan. `visit_state` ({key, minutes, stale} or null) is a clinic cita's one state, the same as on `GET /clinic/agenda/feed`, and `status_fill` ({bg, fg} or null) its fill in the clinic's own estado colours, as there.\n\nEverything OVERLAPPING [from, to) — an appointment that starts before `from` and ends after it IS on screen and IS returned, which is what separates this from the `starts_at`-filtered list. Ascending, with contact / vehicle / type / owner / location display names joined so a month view is one request. Range capped at 62 days. `mine=true` narrows to the caller's own diary (owned by me OR unassigned); a member without `appointments_team:read` always gets that, whatever `mine` says.\n\nRelease 2 fields: `appointment_type` carries `agenda_role`, `color_key` and `icon_key`; `vehicle.with_owner` is true when the car is with its owner, not on the lot; `place` (`kind` branch | owner, `owner_address`), `overrides` (below), `owner_notice` (the owner-notice Tarea's summary, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; always false outside automotive workspaces).\n\nBlocks of the agenda come as rows with `kind: \"block\"` and carry `created_by_name`, `created_at`, `location_id` (null = the whole business) and `notes` (the reason, for the team only); everybody sees them, and a removed one never comes. `location_id` as a filter also returns the blocks of the whole business, and `owner_user_id` the blocks that apply (a block has no owner): all of them, or with `location_id` those of that sucursal and of the whole business.\n\n**`overrides`** says what a person confirmed on the visit, `{}` when nothing: `notice`, `owner_rules`, `showable_from` and `inside_block`, each `{ by_user_id, by_name, at, on }` (`on` = `booked` | `moved`); `showable_from` adds `showable_from` (the first day the car could be shown) and `inside_block` adds `block: { starts_at, ends_at }`, both as they stood when confirmed. The same shape in the calendar, the list, the detail and every write answer. So does **`block_branch_inactive`**: true on a block whose sucursal is switched off, which still closes its hours there; false on everything else.\n\n**Abono / depósito.** A booking that opened a deposit expectation carries an `abono` object; one that did not carries `abono: null`. It is derived from the cita’s `customer_obligation` of kind `appointment_deposit` and its allocations, so it holds `amount_clp` (what is owed), `paid_clp` (what has landed), `outstanding_clp`, `deadline` (`due_on`, a calendar day), the derived `state` (`pending` | `partial` | `paid` | `overpaid` | `overdue` | `overdue_partial`), the badge’s `effective_status` and `provenance` (`verified` = a bank said so, `manual` = a human did).\n\n`overdue` is **derived, never stored**: it is an open obligation whose `due_on` has passed with something still outstanding. There is no cron and no transition behind it — a late transfer still settles the obligation. The full picture for a person, including their credit, is `GET /contacts/{id}/ledger`.",
         "security": [
           {
             "BearerAuth": []
@@ -356609,9 +356688,47 @@
                         "id": "b1b1b1b1-0000-4000-8000-000000000001",
                         "name": "Sucursal Centro"
                       },
+                      "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                      "created_at": "2026-09-28T13:12:40.000Z",
+                      "created_by_name": null,
+                      "block_branch_inactive": false,
                       "conversation_id": null,
                       "lead_id": null,
                       "notes": "Primera visita.",
+                      "metadata": {},
+                      "abono": null
+                    },
+                    {
+                      "id": "b1a0c3d2-5e4f-4a6b-8c7d-9e0f1a2b3c4d",
+                      "display_id": "A-4",
+                      "kind": "block",
+                      "status": "confirmed",
+                      "engine": "native",
+                      "title": null,
+                      "source": "human",
+                      "starts_at": "2026-10-01T16:00:00.000Z",
+                      "ends_at": "2026-10-01T22:00:00.000Z",
+                      "hold_expires_at": null,
+                      "contact": null,
+                      "customer_name": null,
+                      "vehicle": null,
+                      "appointment_type": null,
+                      "place": {
+                        "kind": "branch",
+                        "owner_address": null
+                      },
+                      "overrides": {},
+                      "owner_notice": null,
+                      "reminder_armed": false,
+                      "owner": null,
+                      "location": null,
+                      "location_id": null,
+                      "created_at": "2026-09-30T18:20:00.000Z",
+                      "created_by_name": "Valentina S.",
+                      "block_branch_inactive": false,
+                      "conversation_id": null,
+                      "lead_id": null,
+                      "notes": "Viaje fuera de Santiago",
                       "metadata": {},
                       "abono": null
                     }
@@ -356683,7 +356800,7 @@
       "get": {
         "operationId": "appointments_list",
         "summary": "List appointments",
-        "description": "Cursor-paginated: read `pagination.nextCursor` from the envelope and send it back as `cursor`. A null `nextCursor` means the end. There is no total and no offset.\n\n`status` and `kind` accept comma-separated lists, so `?status=confirmed,pending_hold` is one filter rather than two calls. Everything else (`vehicle_id`, `appointment_type_id`, `owner_user_id`, `lead_id`, `contact_id`, `from`, `to`) is a single value and the filters AND together.\n\nNothing is excluded by default — cancelled appointments and `block` rows come back alongside real visits. A calendar view almost always wants `status=pending_hold,confirmed` and to treat `kind=block` as shading rather than as a booking.\n\n**Row visibility is forced from the principal**, so a restricted role sees only the appointments it is allowed to see. `owner_user_id` is a UI filter ANDed with that ceiling, never a way around it — asking for a colleague's diary narrows the caller's own visible rows rather than widening them.\n\n**No `abono_*` columns (T12).** This flat list carries appointment facts only: a cita’s deposit is a `customer_obligation` and the badge rides the joined `/appointments/calendar` shape under `abono`. The whole money picture for a person is `GET /contacts/{id}/ledger`.",
+        "description": "Cursor-paginated: read `pagination.nextCursor` from the envelope and send it back as `cursor`. A null `nextCursor` means the end. There is no total and no offset.\n\n`status` and `kind` accept comma-separated lists, so `?status=confirmed,pending_hold` is one filter rather than two calls. Everything else (`vehicle_id`, `appointment_type_id`, `owner_user_id`, `lead_id`, `contact_id`, `from`, `to`) is a single value and the filters AND together.\n\nNothing is excluded by default — cancelled appointments and `block` rows come back alongside real visits. A calendar view almost always wants `status=pending_hold,confirmed` and to treat `kind=block` as shading rather than as a booking.\n\n**Row visibility is forced from the principal**, so a restricted role sees only the appointments it is allowed to see. `owner_user_id` is a UI filter ANDed with that ceiling, never a way around it — asking for a colleague's diary narrows the caller's own visible rows rather than widening them. It also returns the blocks of the agenda that are not removed: a block has no owner and applies to everybody.\n\n**`overrides`** says what a person confirmed on the visit, `{}` when nothing: `notice`, `owner_rules`, `showable_from` and `inside_block`, each `{ by_user_id, by_name, at, on }` (`on` = `booked` | `moved`); `showable_from` adds `showable_from` (the first day the car could be shown) and `inside_block` adds `block: { starts_at, ends_at }`, both as they stood when confirmed. The same shape in the calendar, the list, the detail and every write answer. So does **`block_branch_inactive`**: true on a block whose sucursal is switched off, which still closes its hours there; false on everything else.\n\n**No `abono_*` columns (T12).** This flat list carries appointment facts only: a cita’s deposit is a `customer_obligation` and the badge rides the joined `/appointments/calendar` shape under `abono`. The whole money picture for a person is `GET /contacts/{id}/ledger`.",
         "security": [
           {
             "BearerAuth": []
@@ -356896,7 +357013,9 @@
                       "display_seq": 3,
                       "display_id": "A-3",
                       "created_at": "2026-09-22T12:50:37.046Z",
-                      "updated_at": "2026-09-22T12:50:37.080Z"
+                      "updated_at": "2026-09-22T12:50:37.080Z",
+                      "overrides": {},
+                      "block_branch_inactive": false
                     },
                     {
                       "id": "dddddddd-0000-4000-8000-000000000002",
@@ -356948,7 +357067,9 @@
                       "display_seq": 4,
                       "display_id": "A-4",
                       "created_at": "2026-09-22T12:50:37.046Z",
-                      "updated_at": "2026-09-22T12:50:37.080Z"
+                      "updated_at": "2026-09-22T12:50:37.080Z",
+                      "overrides": {},
+                      "block_branch_inactive": false
                     }
                   ],
                   "meta": {
@@ -357022,7 +357143,7 @@
       "post": {
         "operationId": "appointments_create",
         "summary": "Book an appointment",
-        "description": "Books and confirms in one step — there is no separate confirm call on this surface, so a 201 is a confirmed appointment, not a hold. It also schedules the customer reminder, mirrors the event to Google and invites the executive (both best-effort), and fires `appointment.booked`.\n\n**Booked as an operator, so the opening-hours and lead-time gates do not apply.** A REST caller may book at 3am, ten minutes from now, or in the past; only the agent is held to the business-hours window. Physical conflicts are still enforced under a per-tenant lock, so two simultaneous requests for the last slot cannot both win.\n\nEvery refusal carries a machine-readable `details.reason`, and the STATUS splits on what that reason describes. A clash with the world is a **409**: `slot_taken` (the WINDOW's overall staff capacity is full, checked when the booking names no `owner_user_id`), `professional_taken` (the ONE named `owner_user_id` is already at their own per-slot capacity — distinct from `slot_taken` because a workspace can staff the window while that one person cannot take another), `vehicle_taken` (that car is already out on another visit), `property_taken` (an exclusive visit type and another buyer already visits that property in the window) or `blocked` (an admin block covers it). All five are losable races, so the recovery is to offer another slot. A problem with the request is a **400**: `invalid` (the times do not parse, the end is not after the start, or the appointment type is unknown or inactive). Branch on `details.reason`, never on the message text.\n\nA workspace with no schedule config is **no longer refused**: it books on the table’s default knobs and the workspace’s own opening hours, the same policy `GET /appointments/config` reports with `configured: false`. The `not_configured` reason is therefore no longer emitted by this surface.\n\n`kind` defaults to `test_drive`. Use `block` to mark a window unbookable: it skips capacity entirely, takes no executive, and is created already confirmed.\n\n`owner_user_id` pins a specific member; leave it out and one is assigned round-robin from the appointment type’s eligible staff. Omitting `appointment_type_id` on a `test_drive` resolves the workspace default type.\n\n**Notice and the owner's hours (dealer workspaces).** A time inside the effective notice (the longest of the workspace's `min_lead_minutes`, the car's own notice when it is with its owner and the workspace's `unlocated_vehicle_notice_hours` when the car has no sucursal; `notice_source`: `dealership` | `vehicle` | `unlocated`), or outside the hours its owner gave (`GET /vehicles/{id}/visit-availability`), needs an explicit `override: [\"inside_notice\"]` / `[\"outside_owner_rules\"]`. Only a SIGNED-IN MEMBER SESSION on an automotive workspace is refused without it: **409** `inside_notice` / `outside_owner_rules` with `details = { reason, needs, notice_minutes?, notice_source?, earliest_at?, summary?, first_valid[] }`. An API key, a personal token or another vertical books as before. Either way the response carries `warnings` (the overrides that applied, `[]` when none) and the row stamps `metadata.notice_override` / `owner_rules_override` = `{ user_id, at, on }` (`on` = `booked` | `moved`). A move outside the owner's hours also turns the note «Horario de visita respetado.» into the coordination warning; moving it straight back to where that move came from («Deshacer») restores the note and the override marks as they were, asks for no override and returns no `warnings`.\n\n**The visit as the calendar shows it (release 2).** The answer carries `owner_notice` (the owner-notice Tarea of a visit to a car that is with its owner, the same summary as a `/appointments/calendar` row, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; read-only, always false outside automotive workspaces). The owner notice is finished BEFORE the answer, so a refetch right after already shows it. A notice that fails never fails the write: the visit is saved, `owner_notice` is null and `warnings` carries `owner_notice_failed`.",
+        "description": "Books and confirms in one step — there is no separate confirm call on this surface, so a 201 is a confirmed appointment, not a hold. It also schedules the customer reminder, mirrors the event to Google and invites the executive (both best-effort), and fires `appointment.booked`.\n\n**Booked as an operator, so the opening-hours and lead-time gates do not apply.** A REST caller may book at 3am, ten minutes from now, or in the past; only the agent is held to the business-hours window. Physical conflicts are still enforced under a per-tenant lock, so two simultaneous requests for the last slot cannot both win.\n\nEvery refusal carries a machine-readable `details.reason`, and the STATUS splits on what that reason describes. A clash with the world is a **409**: `slot_taken` (the WINDOW's overall staff capacity is full, checked when the booking names no `owner_user_id`), `professional_taken` (the ONE named `owner_user_id` is already at their own per-slot capacity — distinct from `slot_taken` because a workspace can staff the window while that one person cannot take another), `vehicle_taken` (that car is already out on another visit), `property_taken` (an exclusive visit type and another buyer already visits that property in the window) or `blocked` (a block of the agenda covers it; `details.block` = `{ starts_at, ends_at }`). All five are losable races, so the recovery is to offer another slot. A problem with the request is a **400**: `invalid` (the times do not parse, the end is not after the start, or the appointment type is unknown or inactive). Branch on `details.reason`, never on the message text.\n\nA workspace with no schedule config is **no longer refused**: it books on the table’s default knobs and the workspace’s own opening hours, the same policy `GET /appointments/config` reports with `configured: false`. The `not_configured` reason is therefore no longer emitted by this surface.\n\n`kind` defaults to `test_drive`. Use `block` to mark a window unbookable: it skips capacity entirely, takes no executive, and is created already confirmed. It closes the sucursal of `location_id`, or the whole business without one; a visit that names no sucursal is in its proyecto’s sala or where its car is. `notes` is the reason, for the team only. Its answer adds `created_by_name` (the member or integration that made it), `visits_inside_block` (`[{ id, starts_at, customer_name }]`: the active visits in those hours that are not over and that the caller may see, none without `appointments:read`; `null` when they could not be read) and `visits_inside_block_others` (how many more the caller may not see). Nothing is cancelled. Refused with **400** `block_ends_before_start`, `block_in_past` (it ends now or earlier), `block_too_long` (more than 31 days), `block_notes_too_long` (more than 200 characters) or `block_branch_not_available` (the `location_id` sent is not an active sucursal of the workspace), in `code` and in `details.reason`. In a clinic a `block` keeps its former behaviour and carries none of this.\n\n`owner_user_id` pins a specific member; leave it out and one is assigned round-robin from the appointment type’s eligible staff. Omitting `appointment_type_id` on a `test_drive` resolves the workspace default type.\n\n**Notice and the owner's hours (dealer workspaces).** A time inside the effective notice (the longest of the workspace's `min_lead_minutes`, the car's own notice when it is with its owner and the workspace's `unlocated_vehicle_notice_hours` when the car has no sucursal; `notice_source`: `dealership` | `vehicle` | `unlocated`), or outside the hours its owner gave (`GET /vehicles/{id}/visit-availability`), needs an explicit `override: [\"inside_notice\"]` / `[\"outside_owner_rules\"]`. Only a SIGNED-IN MEMBER SESSION on an automotive workspace is refused without it: **409** `inside_notice` / `outside_owner_rules` with `details = { reason, needs, notice_minutes?, notice_source?, earliest_at?, summary?, first_valid[] }`. An API key, a personal token or another vertical books as before. Either way the response carries `warnings` (the overrides that applied, `[]` when none) and the row stamps `metadata.notice_override` / `owner_rules_override` = `{ user_id, at, on }` (`on` = `booked` | `moved`). A move outside the owner's hours also turns the note «Horario de visita respetado.» into the coordination warning; moving it straight back to where that move came from («Deshacer») restores the note and the override marks as they were, asks for no override and returns no `warnings`.\n\n**The first day a car can be shown (`vehicle.showable_from`).** A visit on an earlier local day (workspace timezone) needs `override: [\"before_showable_from\"]`. A signed-in member, in every vertical, gets the same **409** (`before_showable_from` first in `needs`, `details.showable_from` = the day); once accepted, the visit reads `overrides.showable_from`. Every caller with nobody there to confirm (an API key, a personal token, MCP, the AI, the website, a drag in Google Calendar) gets **409** `vehicle_not_showable_yet` with `details = { reason, showable_from }`, and `override` does not change it.\n\n**Inside a block of the agenda (any workspace but a clinic).** A signed-in member gets **409** `inside_block` (in `needs` after `before_showable_from`, before the rest) with `details.block` = `{ id, starts_at, ends_at, notes, created_by_name }`, and books or moves anyway with `override: [\"inside_block\"]`; the visit then reads `overrides.inside_block`. Every caller with nobody there to confirm gets **409** `blocked`, and `override` does not change it.\n\n**The visit as the calendar shows it (release 2).** The answer carries `owner_notice` (the owner-notice Tarea of a visit to a car that is with its owner, the same summary as a `/appointments/calendar` row, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; read-only, always false outside automotive workspaces). The owner notice is finished BEFORE the answer, so a refetch right after already shows it. A notice that fails never fails the write: the visit is saved, `owner_notice` is null and `warnings` carries `owner_notice_failed`.",
         "security": [
           {
             "BearerAuth": []
@@ -357115,7 +357236,8 @@
                       "string",
                       "null"
                     ],
-                    "format": "uuid"
+                    "format": "uuid",
+                    "description": "The sucursal of the visit. On a `block`: the sucursal it closes; null = the whole business."
                   },
                   "customer_name": {
                     "type": [
@@ -357129,7 +357251,8 @@
                       "string",
                       "null"
                     ],
-                    "maxLength": 2000
+                    "maxLength": 2000,
+                    "description": "On a `block`: the reason, for the team only (at most 200 characters, 400 `block_notes_too_long`). Neither the AI agent nor a customer ever reads it."
                   },
                   "override": {
                     "type": "array",
@@ -357137,10 +357260,12 @@
                       "type": "string",
                       "enum": [
                         "inside_notice",
-                        "outside_owner_rules"
+                        "outside_owner_rules",
+                        "before_showable_from",
+                        "inside_block"
                       ]
                     },
-                    "maxItems": 2
+                    "maxItems": 4
                   }
                 },
                 "required": [
@@ -357223,7 +357348,9 @@
                     "display_seq": 3,
                     "display_id": "A-3",
                     "created_at": "2026-09-22T12:50:37.046Z",
-                    "updated_at": "2026-09-22T12:50:37.080Z"
+                    "updated_at": "2026-09-22T12:50:37.080Z",
+                    "overrides": {},
+                    "block_branch_inactive": false
                   }
                 }
               }
@@ -357316,7 +357443,7 @@
       "get": {
         "operationId": "appointment_get",
         "summary": "Fetch one appointment",
-        "description": "By UUID or by `A-` display id — both resolve here, so an id copied from the operator UI works directly.\n\nAppointment facts only — no `abono_*` columns (T12). The deposit badge rides `/appointments/calendar`; the money picture is `GET /contacts/{id}/ledger`.\n\n`attribution` is the ad click of the visit that booked this cita on a public booking surface (`utm_*`, `fbclid` / `gclid`, the tag's `anonymous_id`, `surface`, `captured_at`): what its booking outcome carried to the attribution engine. `null` for staff, agent and mirrored bookings.\n\nA member without `appointments_team:read` reads their own visits, the unassigned ones their role allows, and every visit to a car they are the responsible of, whoever booked it; anything else is a 404.",
+        "description": "By UUID or by `A-` display id — both resolve here, so an id copied from the operator UI works directly.\n\nAppointment facts only — no `abono_*` columns (T12). The deposit badge rides `/appointments/calendar`; the money picture is `GET /contacts/{id}/ledger`.\n\n`attribution` is the ad click of the visit that booked this cita on a public booking surface (`utm_*`, `fbclid` / `gclid`, the tag's `anonymous_id`, `surface`, `captured_at`): what its booking outcome carried to the attribution engine. `null` for staff, agent and mirrored bookings.\n\nA member without `appointments_team:read` reads their own visits, the unassigned ones their role allows, and every visit to a car they are the responsible of, whoever booked it; anything else is a 404.\n\n**`overrides`** says what a person confirmed on the visit, `{}` when nothing: `notice`, `owner_rules`, `showable_from` and `inside_block`, each `{ by_user_id, by_name, at, on }` (`on` = `booked` | `moved`); `showable_from` adds `showable_from` (the first day the car could be shown) and `inside_block` adds `block: { starts_at, ends_at }`, both as they stood when confirmed. The same shape in the calendar, the list, the detail and every write answer. So does **`block_branch_inactive`**: true on a block whose sucursal is switched off, which still closes its hours there; false on everything else.\n\nA block of the agenda (`kind: \"block\"`) is read by everybody and adds `created_by_name` (the member or integration that made it), `visits_inside_block` (`[{ id, starts_at, customer_name }]`: the active visits in those hours that are not over and that the caller may see, none without `appointments:read`; `null` when they could not be read) and `visits_inside_block_others` (how many more the caller may not see). Nothing is cancelled.",
         "security": [
           {
             "BearerAuth": []
@@ -357402,7 +357529,27 @@
                     "display_seq": 3,
                     "display_id": "A-3",
                     "created_at": "2026-09-22T12:50:37.046Z",
-                    "updated_at": "2026-09-22T12:50:37.080Z"
+                    "updated_at": "2026-09-22T12:50:37.080Z",
+                    "overrides": {
+                      "showable_from": {
+                        "by_user_id": "11111111-0000-4000-8000-000000000001",
+                        "by_name": "Beto Soto",
+                        "at": "2026-09-22T12:50:37.046Z",
+                        "on": "booked",
+                        "showable_from": "2026-10-05"
+                      },
+                      "inside_block": {
+                        "by_user_id": "11111111-0000-4000-8000-000000000001",
+                        "by_name": "Beto Soto",
+                        "at": "2026-09-22T12:50:37.046Z",
+                        "on": "booked",
+                        "block": {
+                          "starts_at": "2026-10-01T13:00:00.000Z",
+                          "ends_at": "2026-10-01T18:00:00.000Z"
+                        }
+                      }
+                    },
+                    "block_branch_inactive": false
                   }
                 }
               }
@@ -357469,7 +357616,7 @@
       "patch": {
         "operationId": "appointment_update",
         "summary": "Reschedule, reassign or close an appointment",
-        "description": "Four distinct operations behind one verb, applied in a fixed order: reschedule, then status, then reassign, then move sucursal. Sending several at once is allowed and they are NOT atomic — a later step failing leaves the earlier ones applied.\n\n**Reschedule** needs `starts_at` and `ends_at` together; one without the other is a 400. It re-checks capacity, buffer, blocks and the vehicle against the NEW window, ignoring the appointment being moved, and frees the old slot on success. Every refusal carries a machine-readable `details.reason`, and the STATUS splits on what that reason describes. A clash with the world is a **409**: `slot_taken` (the WINDOW's overall staff capacity is full, checked when the booking names no `owner_user_id`), `professional_taken` (the ONE named `owner_user_id` is already at their own per-slot capacity — distinct from `slot_taken` because a workspace can staff the window while that one person cannot take another), `vehicle_taken` (that car is already out on another visit), `property_taken` (an exclusive visit type and another buyer already visits that property in the window) or `blocked` (an admin block covers it). All five are losable races, so the recovery is to offer another slot. A problem with the request is a **400**: `invalid` (the times do not parse, the end is not after the start, or the appointment type is unknown or inactive). Branch on `details.reason`, never on the message text.\n\nA workspace with no schedule config is **no longer refused**: it books on the table’s default knobs and the workspace’s own opening hours, the same policy `GET /appointments/config` reports with `configured: false`. The `not_configured` reason is therefore no longer emitted by this surface.\n\n**Status** accepts `completed` and `no_show`, and nothing else. Each fires its own Evento (`appointment.completed` / `appointment.no_show`); neither changes the calendar and neither frees the slot, because the time was used. **`cancelled` is deliberately not reachable here** — the Zod enum rejects it with a 400. Cancelling frees the slot, drops the calendar event and messages the customer, so it has one door of its own: `POST /appointments/{id}/cancel`, under `appointments:delete` plus `messages:send`. That split lets a role be granted \"may book and reschedule\" without also being granted \"may un-book\".\n\n**Reassign** via `owner_user_id` moves the appointment to another executive, or to nobody with `null`. It changes the row only — the Google invite is not re-sent, so the new owner does not receive a calendar invitation from this call.\n\n**`location_id`** moves the visit between sucursales, and `null` clears it. A location that is not this workspace’s is a 404.\n\nOnly the reschedule step reports failure. A status or reassign write that does not apply answers 200 with the appointment unchanged, so compare the response rather than assuming.\n\nThe response is the JOINED row — the same shape `/appointments/calendar` returns, with the contact / vehicle / type / owner / location names resolved — not the bare row, so a detail view can re-render straight from it.\n\n**Notice and the owner's hours (dealer workspaces).** A time inside the effective notice (the longest of the workspace's `min_lead_minutes`, the car's own notice when it is with its owner and the workspace's `unlocated_vehicle_notice_hours` when the car has no sucursal; `notice_source`: `dealership` | `vehicle` | `unlocated`), or outside the hours its owner gave (`GET /vehicles/{id}/visit-availability`), needs an explicit `override: [\"inside_notice\"]` / `[\"outside_owner_rules\"]`. Only a SIGNED-IN MEMBER SESSION on an automotive workspace is refused without it: **409** `inside_notice` / `outside_owner_rules` with `details = { reason, needs, notice_minutes?, notice_source?, earliest_at?, summary?, first_valid[] }`. An API key, a personal token or another vertical books as before. Either way the response carries `warnings` (the overrides that applied, `[]` when none) and the row stamps `metadata.notice_override` / `owner_rules_override` = `{ user_id, at, on }` (`on` = `booked` | `moved`). A move outside the owner's hours also turns the note «Horario de visita respetado.» into the coordination warning; moving it straight back to where that move came from («Deshacer») restores the note and the override marks as they were, asks for no override and returns no `warnings`. Checked only when the PATCH moves the time.\n\n**Owner notice (automotive).** Booking, moving or cancelling a visit to a car that is with its owner keeps ONE open «Aviso al dueño» Tarea for the car’s responsible (`GET /tasks?purpose=owner_notice`). It is a task only: nothing is ever sent to the owner or the customer. A plain move rewrites or re-dates that notice. `owner_notice_task_id` is the «No puede a esa hora» path: send it with the new `starts_at` / `ends_at` and the move closes that notice as done at the new hour instead (400 `owner_notice_needs_move` without a new time, 400 `owner_notice_mismatch` when the Tarea is not this visit’s open notice).\n\n**Who may move it.** The visit’s host, a holder of `appointments_team:read`, and the car’s responsible (the same rule as `GET /appointments/{id}`); anyone else gets a 404.\n\n**The visit as the calendar shows it (release 2).** The answer carries `owner_notice` (the owner-notice Tarea of a visit to a car that is with its owner, the same summary as a `/appointments/calendar` row, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; read-only, always false outside automotive workspaces). The owner notice is finished BEFORE the answer, so a refetch right after already shows it. A notice that fails never fails the write: the visit is saved, `owner_notice` is null and `warnings` carries `owner_notice_failed`.",
+        "description": "Four distinct operations behind one verb, applied in a fixed order: reschedule, then status, then reassign, then move sucursal. Sending several at once is allowed and they are NOT atomic — a later step failing leaves the earlier ones applied.\n\n**Reschedule** needs `starts_at` and `ends_at` together; one without the other is a 400. It re-checks capacity, buffer, blocks and the vehicle against the NEW window, ignoring the appointment being moved, and frees the old slot on success. Every refusal carries a machine-readable `details.reason`, and the STATUS splits on what that reason describes. A clash with the world is a **409**: `slot_taken` (the WINDOW's overall staff capacity is full, checked when the booking names no `owner_user_id`), `professional_taken` (the ONE named `owner_user_id` is already at their own per-slot capacity — distinct from `slot_taken` because a workspace can staff the window while that one person cannot take another), `vehicle_taken` (that car is already out on another visit), `property_taken` (an exclusive visit type and another buyer already visits that property in the window) or `blocked` (a block of the agenda covers it; `details.block` = `{ starts_at, ends_at }`). All five are losable races, so the recovery is to offer another slot. A problem with the request is a **400**: `invalid` (the times do not parse, the end is not after the start, or the appointment type is unknown or inactive). Branch on `details.reason`, never on the message text.\n\nA workspace with no schedule config is **no longer refused**: it books on the table’s default knobs and the workspace’s own opening hours, the same policy `GET /appointments/config` reports with `configured: false`. The `not_configured` reason is therefore no longer emitted by this surface.\n\n**Status** accepts `completed` and `no_show`, and nothing else. Each fires its own Evento (`appointment.completed` / `appointment.no_show`); neither changes the calendar and neither frees the slot, because the time was used. **`cancelled` is deliberately not reachable here** — the Zod enum rejects it with a 400. Cancelling frees the slot, drops the calendar event and messages the customer, so it has one door of its own: `POST /appointments/{id}/cancel`, under `appointments:delete` plus `messages:send`. That split lets a role be granted \"may book and reschedule\" without also being granted \"may un-book\".\n\n**Reassign** via `owner_user_id` moves the appointment to another executive, or to nobody with `null`. It changes the row only — the Google invite is not re-sent, so the new owner does not receive a calendar invitation from this call.\n\n**`location_id`** moves the visit between sucursales, and `null` clears it. A location that is not this workspace’s is a 404. Into a sucursal with a block of the agenda over the visit’s hours it follows the rule of a move: 409 `inside_block` for a signed-in member, 409 `blocked` for everyone else.\n\nOnly the reschedule step and that block report failure. A status or reassign write that does not apply answers 200 with the appointment unchanged, so compare the response rather than assuming.\n\nThe response is the JOINED row — the same shape `/appointments/calendar` returns, with the contact / vehicle / type / owner / location names resolved — not the bare row, so a detail view can re-render straight from it.\n\n**Notice and the owner's hours (dealer workspaces).** A time inside the effective notice (the longest of the workspace's `min_lead_minutes`, the car's own notice when it is with its owner and the workspace's `unlocated_vehicle_notice_hours` when the car has no sucursal; `notice_source`: `dealership` | `vehicle` | `unlocated`), or outside the hours its owner gave (`GET /vehicles/{id}/visit-availability`), needs an explicit `override: [\"inside_notice\"]` / `[\"outside_owner_rules\"]`. Only a SIGNED-IN MEMBER SESSION on an automotive workspace is refused without it: **409** `inside_notice` / `outside_owner_rules` with `details = { reason, needs, notice_minutes?, notice_source?, earliest_at?, summary?, first_valid[] }`. An API key, a personal token or another vertical books as before. Either way the response carries `warnings` (the overrides that applied, `[]` when none) and the row stamps `metadata.notice_override` / `owner_rules_override` = `{ user_id, at, on }` (`on` = `booked` | `moved`). A move outside the owner's hours also turns the note «Horario de visita respetado.» into the coordination warning; moving it straight back to where that move came from («Deshacer») restores the note and the override marks as they were, asks for no override and returns no `warnings`.\n\n**The first day a car can be shown (`vehicle.showable_from`).** A visit on an earlier local day (workspace timezone) needs `override: [\"before_showable_from\"]`. A signed-in member, in every vertical, gets the same **409** (`before_showable_from` first in `needs`, `details.showable_from` = the day); once accepted, the visit reads `overrides.showable_from`. Every caller with nobody there to confirm (an API key, a personal token, MCP, the AI, the website, a drag in Google Calendar) gets **409** `vehicle_not_showable_yet` with `details = { reason, showable_from }`, and `override` does not change it.\n\n**Inside a block of the agenda (any workspace but a clinic).** A signed-in member gets **409** `inside_block` (in `needs` after `before_showable_from`, before the rest) with `details.block` = `{ id, starts_at, ends_at, notes, created_by_name }`, and books or moves anyway with `override: [\"inside_block\"]`; the visit then reads `overrides.inside_block`. Every caller with nobody there to confirm gets **409** `blocked`, and `override` does not change it. Checked only when the PATCH moves the time (a block, also when it changes the sucursal).\n\n**A block of the agenda (`kind: \"block\"`)** takes `starts_at` + `ends_at`, `location_id` (null = the whole business) and `notes`, and nothing of a visit (400 `not_a_visit`). A block that already started keeps its past start, and one whose sucursal was switched off later can still be changed without sending `location_id`. The answer adds `created_by_name` (the member or integration that made it), `visits_inside_block` (`[{ id, starts_at, customer_name }]`: the active visits in those hours that are not over and that the caller may see, none without `appointments:read`; `null` when they could not be read) and `visits_inside_block_others` (how many more the caller may not see). Nothing is cancelled. Refused with **400** `block_ends_before_start`, `block_in_past` (it ends now or earlier), `block_too_long` (more than 31 days), `block_notes_too_long` (more than 200 characters) or `block_branch_not_available` (the `location_id` sent is not an active sucursal of the workspace), in `code` and in `details.reason`, and `block_removed` for one already removed.\n\n**Owner notice (automotive).** Booking, moving or cancelling a visit to a car that is with its owner keeps ONE open «Aviso al dueño» Tarea for the car’s responsible (`GET /tasks?purpose=owner_notice`). It is a task only: nothing is ever sent to the owner or the customer. A plain move rewrites or re-dates that notice. `owner_notice_task_id` is the «No puede a esa hora» path: send it with the new `starts_at` / `ends_at` and the move closes that notice as done at the new hour instead (400 `owner_notice_needs_move` without a new time, 400 `owner_notice_mismatch` when the Tarea is not this visit’s open notice).\n\n**Who may move it.** The visit’s host, a holder of `appointments_team:read`, and the car’s responsible (the same rule as `GET /appointments/{id}`); anyone else gets a 404.\n\n**The visit as the calendar shows it (release 2).** The answer carries `owner_notice` (the owner-notice Tarea of a visit to a car that is with its owner, the same summary as a `/appointments/calendar` row, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; read-only, always false outside automotive workspaces). The owner notice is finished BEFORE the answer, so a refetch right after already shows it. A notice that fails never fails the write: the visit is saved, `owner_notice` is null and `warnings` carries `owner_notice_failed`.",
         "security": [
           {
             "BearerAuth": []
@@ -357517,6 +357664,14 @@
                     ],
                     "format": "uuid"
                   },
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000,
+                    "description": "Only on a `block` of the agenda: its reason, for the team only (at most 200 characters; null clears it). Ignored on a visit."
+                  },
                   "status": {
                     "type": "string",
                     "enum": [
@@ -357530,10 +357685,12 @@
                       "type": "string",
                       "enum": [
                         "inside_notice",
-                        "outside_owner_rules"
+                        "outside_owner_rules",
+                        "before_showable_from",
+                        "inside_block"
                       ]
                     },
-                    "maxItems": 2
+                    "maxItems": 4
                   },
                   "owner_notice_task_id": {
                     "type": "string",
@@ -357606,6 +357763,10 @@
                       "id": "b1b1b1b1-0000-4000-8000-000000000001",
                       "name": "Sucursal Centro"
                     },
+                    "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                    "created_at": "2026-09-28T13:12:40.000Z",
+                    "created_by_name": null,
+                    "block_branch_inactive": false,
                     "conversation_id": null,
                     "lead_id": null,
                     "notes": "Primera visita.",
@@ -357689,7 +357850,7 @@
       "post": {
         "operationId": "appointment_cancel_create",
         "summary": "Cancel an appointment",
-        "description": "Sets `cancelled`, drops the pending reminder, removes the mirrored calendar event, fires `appointment.cancelled` and frees the slot for the follow-up trigger. Idempotent — cancelling an already-cancelled appointment answers 200 with the row and does none of it again.\n\n**Two scopes: `appointments:delete` AND `messages:send`.** The first is the split that lets a workspace grant \"may book and reschedule\" without granting \"may un-book\" (`appointments:write` reaches neither). The second is because a MESSAGE LEAVES VITRINA here, which is what every sending operation costs — a credential that may cancel but holds no authority to write to anybody gets a 403.\n\n**It messages the customer.** The workspace is the one calling this off, so the cancellation notice goes out on the appointment’s originating conversation, in the workspace language and timezone. That send is best-effort and stamped for idempotency — it never fails the call and never goes out twice — and it is skipped entirely when the appointment has no conversation behind it. It is a transactional confirmation Vitrina composes about a booking the person made, not a send this caller authors, so it does not go through the política de envíos verdicts: a Bloqueo there would leave somebody turning up to a cancelled appointment.\n\n**`reason` is not stored, but it IS shown**: the text is appended to that customer notice, and nowhere else. Nothing persists it on the appointment, so put the internal explanation in a note on the lead or conversation if it needs to survive — and write `reason` as something the customer may read.\n\n**`postpone: true`** is the same cancellation for a customer who cannot make it with no new date yet: everything above happens, and the appointment is ALSO recorded as postponed — `metadata.postponed` = `{ at, reason, by }`, the one place `reason` is stored. The lead stays open (a cancelled visit steps it back to qualified, never to lost).\n\nAn appointment imported FROM Google is not deleted upstream — the calendar owns those, so the cancellation is local and the event stays on the customer’s calendar.\n\n**The visit as the calendar shows it (release 2).** The answer carries `owner_notice` (the owner-notice Tarea of a visit to a car that is with its owner, the same summary as a `/appointments/calendar` row, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; read-only, always false outside automotive workspaces). The owner notice is finished BEFORE the answer, so a refetch right after already shows it. A notice that fails never fails the write: the visit is saved, `owner_notice` is null and `warnings` carries `owner_notice_failed`.",
+        "description": "Sets `cancelled`, drops the pending reminder, removes the mirrored calendar event, fires `appointment.cancelled` and frees the slot for the follow-up trigger. Idempotent — cancelling an already-cancelled appointment answers 200 with the row and does none of it again.\n\n**Two scopes: `appointments:delete` AND `messages:send`.** The first is the split that lets a workspace grant \"may book and reschedule\" without granting \"may un-book\" (`appointments:write` reaches neither). The second is because a MESSAGE LEAVES VITRINA here, which is what every sending operation costs — a credential that may cancel but holds no authority to write to anybody gets a 403.\n\n**A block of the agenda (`kind: \"block\"`) is removed here with `appointments:write` alone**, whoever made it: no customer is told and no Evento fires. The row stays `cancelled`. In a clinic it still takes the two scopes.\n\n**It messages the customer.** The workspace is the one calling this off, so the cancellation notice goes out on the appointment’s originating conversation, in the workspace language and timezone. That send is best-effort and stamped for idempotency — it never fails the call and never goes out twice — and it is skipped entirely when the appointment has no conversation behind it. It is a transactional confirmation Vitrina composes about a booking the person made, not a send this caller authors, so it does not go through the política de envíos verdicts: a Bloqueo there would leave somebody turning up to a cancelled appointment.\n\n**`reason` is not stored, but it IS shown**: the text is appended to that customer notice, and nowhere else. Nothing persists it on the appointment, so put the internal explanation in a note on the lead or conversation if it needs to survive — and write `reason` as something the customer may read.\n\n**`postpone: true`** is the same cancellation for a customer who cannot make it with no new date yet: everything above happens, and the appointment is ALSO recorded as postponed — `metadata.postponed` = `{ at, reason, by }`, the one place `reason` is stored. The lead stays open (a cancelled visit steps it back to qualified, never to lost).\n\nAn appointment imported FROM Google is not deleted upstream — the calendar owns those, so the cancellation is local and the event stays on the customer’s calendar.\n\n**The visit as the calendar shows it (release 2).** The answer carries `owner_notice` (the owner-notice Tarea of a visit to a car that is with its owner, the same summary as a `/appointments/calendar` row, or null) and `reminder_armed` (true only when a customer reminder is actually scheduled for the visit's current time; read-only, always false outside automotive workspaces). The owner notice is finished BEFORE the answer, so a refetch right after already shows it. A notice that fails never fails the write: the visit is saved, `owner_notice` is null and `warnings` carries `owner_notice_failed`.",
         "security": [
           {
             "BearerAuth": []
@@ -357808,7 +357969,9 @@
                     "display_seq": 3,
                     "display_id": "A-3",
                     "created_at": "2026-09-22T12:50:37.046Z",
-                    "updated_at": "2026-09-22T12:50:37.080Z"
+                    "updated_at": "2026-09-22T12:50:37.080Z",
+                    "overrides": {},
+                    "block_branch_inactive": false
                   }
                 }
               }
@@ -611979,6 +612142,772 @@
         ]
       }
     },
+    "/ai-agents/{id}/notes": {
+      "get": {
+        "operationId": "ai_agent_notes_list",
+        "summary": "List the dated notes of an agent",
+        "description": "Short facts the team wrote for the agent, each true only for some days («the Ford Escape cannot be shown until Sunday»). The agent reads a note from the moment it is saved (there is no draft and nothing to publish) until its last day is over, each one labelled with its period. A note that has not started yet is read too, so the agent can answer today about the 31st.\n\n`state` is worked out from the dates on every read: `active`, `scheduled` (`starts_on` is after today) or `expired` (`ends_on` is before today). Order: `active` (the soonest to end first, no end date last), then `scheduled` by `starts_on`, then, with `include_expired=true`, the ones that ended in the last 90 days, latest first.\n\n`today` and `timezone` are the workspace’s day and zone, the ones `state` was worked out with; `limit` is how many notes that have not ended an agent can hold. `created_by_name` is null for a note written with an API key. An agent made for automations keeps no notes: its list is always empty.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "AI Agents"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "false",
+              "description": "`true` adds the notes that ended in the last 90 days."
+            },
+            "required": false,
+            "description": "`true` adds the notes that ended in the last 90 days.",
+            "name": "include_expired",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The notes, with the workspace’s day",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "ai_agent_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "starts_on": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "ends_on": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "scheduled",
+                              "active",
+                              "expired"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          },
+                          "updated_at": {
+                            "type": "string"
+                          },
+                          "created_by_name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "ai_agent_id",
+                          "body",
+                          "starts_on",
+                          "ends_on",
+                          "state",
+                          "created_at",
+                          "updated_at",
+                          "created_by_name"
+                        ]
+                      }
+                    },
+                    "today": {
+                      "type": "string"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "today",
+                    "timezone",
+                    "limit"
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "5e5e5e5e-0000-4000-8000-000000000001",
+                      "ai_agent_id": "5e5e5e5e-0000-4000-8000-0000000000a1",
+                      "body": "La Ford Escape no se puede mostrar hasta el domingo 3 de enero.",
+                      "starts_on": null,
+                      "ends_on": "2027-01-03",
+                      "state": "active",
+                      "created_at": "2026-12-28T15:04:00.000Z",
+                      "updated_at": "2026-12-28T15:04:00.000Z",
+                      "created_by_name": "Antonia Rojas"
+                    }
+                  ],
+                  "today": "2026-12-28",
+                  "timezone": "America/Santiago",
+                  "limit": 20
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "ai_agents:read"
+          ]
+        ]
+      },
+      "post": {
+        "operationId": "ai_agent_notes_create",
+        "summary": "Write a dated note for an agent",
+        "description": "Tells the agent a fact that is true only for some days: a car that cannot be shown until Sunday, a holiday closure, a professional on leave. The agent reads a note from the moment it is saved (there is no draft and nothing to publish) until its last day is over, each one labelled with its period. A note that has not started yet is read too, so the agent can answer today about the 31st. Inside its period a note wins over the agent’s instructions. For something that is always true, edit the instructions or a skill instead.\n\n**Dates.** They are the period in which the content is TRUE, as plain days (`YYYY-MM-DD`) in the workspace time zone, both inclusive. `starts_on: null` means since the note was written; `ends_on: null` means no end date; at least one is required.\n\n**Refusals** (`error.code`): 400 `note_body_empty`, `note_body_too_long` (over 600 characters), `note_dates_required` (neither date), `note_dates_inverted` (`ends_on` before `starts_on`), `note_already_ended` (`ends_on` before today); 409 `note_limit_reached` (an agent holds up to 20 notes that have not ended); 422 `agent_notes_not_supported` (the agent works inside an automation, `purpose: automation`: its page hides `notes` (`screen.hidden`) and it never reads any).\n\nAnswers 201 with the note.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "AI Agents"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "description": "Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation.",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 200,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "description": "What the agent should know, 1 to 600 characters after trimming."
+                  },
+                  "starts_on": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "First day the content is true, YYYY-MM-DD in the workspace time zone, inclusive. null = since it was written."
+                  },
+                  "ends_on": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Last day the content is true, YYYY-MM-DD in the workspace time zone, inclusive. null = no end date."
+                  }
+                },
+                "required": [
+                  "body"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "body": "La Ford Escape no se puede mostrar hasta el domingo 3 de enero.",
+                "ends_on": "2027-01-03"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "ai_agent_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "starts_on": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ends_on": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "scheduled",
+                            "active",
+                            "expired"
+                          ]
+                        },
+                        "created_at": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "type": "string"
+                        },
+                        "created_by_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "ai_agent_id",
+                        "body",
+                        "starts_on",
+                        "ends_on",
+                        "state",
+                        "created_at",
+                        "updated_at",
+                        "created_by_name"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "id": "5e5e5e5e-0000-4000-8000-000000000001",
+                    "ai_agent_id": "5e5e5e5e-0000-4000-8000-0000000000a1",
+                    "body": "La Ford Escape no se puede mostrar hasta el domingo 3 de enero.",
+                    "starts_on": null,
+                    "ends_on": "2027-01-03",
+                    "state": "active",
+                    "created_at": "2026-12-28T15:04:00.000Z",
+                    "updated_at": "2026-12-28T15:04:00.000Z",
+                    "created_by_name": "Antonia Rojas"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "ai_agents:write"
+          ]
+        ]
+      }
+    },
+    "/ai-agents/{id}/notes/{noteId}": {
+      "delete": {
+        "operationId": "ai_agent_note_delete",
+        "summary": "Remove a dated note",
+        "description": "The agent stops reading it with its next message and it leaves the list; it cannot be restored, only written again. Not needed when a note ends: the agent stops reading it by itself. A note already removed, or one of another agent, answers 404.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "AI Agents"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "noteId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-vitrina-destructive": true,
+        "x-required-scopes": [
+          [
+            "ai_agents:write"
+          ]
+        ]
+      },
+      "patch": {
+        "operationId": "ai_agent_note_update",
+        "summary": "Edit a dated note",
+        "description": "Changes `body`, `starts_on` and/or `ends_on`; at least one is required, a field left out stays as it was and `null` clears a date. The agent reads the new content with its next message. An ended note given a later `ends_on` is read again.\n\n**Dates.** They are the period in which the content is TRUE, as plain days (`YYYY-MM-DD`) in the workspace time zone, both inclusive. `starts_on: null` means since the note was written; `ends_on: null` means no end date; at least one is required.\n\n**Refusals** (`error.code`): 400 `note_body_empty`, `note_body_too_long` (over 600 characters), `note_dates_required` (neither date), `note_dates_inverted` (`ends_on` before `starts_on`), `note_already_ended` (`ends_on` before today); 409 `note_limit_reached` (an agent holds up to 20 notes that have not ended); 422 `agent_notes_not_supported` (the agent works inside an automation, `purpose: automation`: its page hides `notes` (`screen.hidden`) and it never reads any).\n\nA removed note, or one of another agent, answers 404.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "tags": [
+          "AI Agents"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "noteId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "description": "What the agent should know, 1 to 600 characters after trimming."
+                  },
+                  "starts_on": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "First day the content is true, YYYY-MM-DD in the workspace time zone, inclusive. null = since it was written."
+                  },
+                  "ends_on": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                    "description": "Last day the content is true, YYYY-MM-DD in the workspace time zone, inclusive. null = no end date."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "ends_on": "2027-01-05"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The edited note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "ai_agent_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "starts_on": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ends_on": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "scheduled",
+                            "active",
+                            "expired"
+                          ]
+                        },
+                        "created_at": {
+                          "type": "string"
+                        },
+                        "updated_at": {
+                          "type": "string"
+                        },
+                        "created_by_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "ai_agent_id",
+                        "body",
+                        "starts_on",
+                        "ends_on",
+                        "state",
+                        "created_at",
+                        "updated_at",
+                        "created_by_name"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "id": "5e5e5e5e-0000-4000-8000-000000000001",
+                    "ai_agent_id": "5e5e5e5e-0000-4000-8000-0000000000a1",
+                    "body": "La Ford Escape no se puede mostrar hasta el domingo 3 de enero.",
+                    "starts_on": null,
+                    "ends_on": "2027-01-05",
+                    "state": "active",
+                    "created_at": "2026-12-28T15:04:00.000Z",
+                    "updated_at": "2026-12-29T12:00:00.000Z",
+                    "created_by_name": "Antonia Rojas"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (incl. Idempotency-Key reuse with different body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-vitrina-tier": "beta",
+        "x-required-scopes": [
+          [
+            "ai_agents:write"
+          ]
+        ]
+      }
+    },
     "/price-promotions": {
       "get": {
         "operationId": "price_promotions_list",
@@ -701950,7 +702879,7 @@
       "post": {
         "operationId": "vehicle_visit_availability_preview_create",
         "summary": "What the agenda would offer for this car",
-        "description": "Read-only (a POST because the draft is a body). For the next `days` (1–14, default 7): the times the AI and the team would be offered for this car — the saved rules, or the unsaved `rules` draft — and, for every hour the rules allow that is not offered, a reason: `notice`, `day_off`, `blocked` (with its `note`), `holiday`, `closed` (the dealership does not open that day; never a `time`), `closed_at` (the dealership is open that day but not at `time`, where the owner’s hours go on: «A las 19:00 la automotora no atiende»; always a `time`), `taken` (another visit), `past` (today only: its last possible hour is already behind) or `no_hours`. A day lost to one reason carries it once, without `time`, except `closed_at`. Every day with no hours has at least one reason.",
+        "description": "Read-only (a POST because the draft is a body). For the next `days` (1–14, default 7): the times the AI and the team would be offered for this car — the saved rules, or the unsaved `rules` draft — and, for every hour the rules allow that is not offered, a reason: `notice`, `not_showable_yet` (the day is before `vehicle.showable_from`; never a `time`), `day_off`, `blocked` (with its `note`), `holiday`, `closed` (the dealership does not open that day; never a `time`), `closed_at` (the dealership is open that day but not at `time`, where the owner’s hours go on: «A las 19:00 la automotora no atiende»; always a `time`), `taken` (another visit), `past` (today only: its last possible hour is already behind) or `no_hours`. A day lost to one reason carries it once, without `time`, except `closed_at`. Every day with no hours has at least one reason.",
         "security": [
           {
             "BearerAuth": []
