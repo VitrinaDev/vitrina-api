@@ -24028,6 +24028,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clinic/schedule/professionals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every professional and their work patterns
+         * @description The Horarios screen's payload: the whole active roster, each with its patterns and a `has_pattern` flag. ⚠ `has_pattern: false` means «SIN AGENDA CONFIGURADA» — UNKNOWN — and must never be read as "works no days" or answered to a patient as "no hay horas". It is computed WITHOUT the `location_id` / `on_day` filters, so narrowing the view cannot invent an unconfigured professional. `hours_source`: `own`, `sucursal` (no rows of her own: she follows the main sucursal's opening hours live, and her `patterns` are those hours, `inherited: true`) or `none`.
+         */
+        get: operations["clinic_schedule_professionals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/professionals/{id}/patterns/customize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a professional's horario her own («Personalizar»)
+         * @description A native professional with no horario of her own follows the main sucursal's opening hours LIVE. This writes the CURRENT sucursal hours as her own editable rows (one per open window; a lunch break makes two), after which she no longer follows the sucursal. 409 `has_horario` when she already has her own, `no_clinic_hours` when the clinic has none. Answers the rows created. Requires `clinic_schedule:write` or `clinic_admin:write`.
+         */
+        post: operations["clinic_professional_patterns_customize_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clinic/professionals/{id}/patterns": {
         parameters: {
             query?: never;
@@ -24043,9 +24083,57 @@ export interface paths {
         put?: never;
         /**
          * Add a work pattern on one or more days
-         * @description The same window on every day in `weekdays` (1 = Monday … 7 = Sunday), one row per day, written together; answers the rows created. ⚠ A DAY NOT WORKED HAS NO ROW: `starts_time === ends_time` is how a vendor spells "does not work" and is refused here (400), because a zero-width window would have to be special-cased by every consumer. `resource_id` pins the pattern to a room and must be in the same sucursal.
+         * @description The same window on every day in `weekdays` (1 = Monday … 7 = Sunday), one row per day, written together; answers the rows created. ⚠ A DAY NOT WORKED HAS NO ROW: `starts_time === ends_time` is how a vendor spells "does not work" and is refused here (400), because a zero-width window would have to be special-cased by every consumer. `resource_id` pins the pattern to a room and must be in the same sucursal; null = any eligible room. ⚠ A professional who follows the sucursal hours (`hours_source: sucursal`) stops following them with the first row of their own, and then works ONLY the windows they have: `POST …/patterns/customize` first, then edit. Requires `clinic_schedule:write` or `clinic_admin:write`.
          */
         post: operations["clinic_professional_patterns_create"];
+        /**
+         * Back to the sucursal's hours («Volver al horario de la sucursal»)
+         * @description Deletes the professional's own (Vitrina) horario rows, so she follows the main sucursal's opening hours again. Every window goes at once, the ones with a date in the past too, and they do not come back. Answers `{ removed }`. Requires `clinic_schedule:write` or `clinic_admin:write`.
+         */
+        delete: operations["clinic_professional_patterns_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clinic/patterns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a work pattern
+         * @description Removes one window; it does not come back. To say a day is not worked, delete that day's rows and leave the others. ⚠ Deleting the LAST row of a professional is not "works no days": they go back to following the main sucursal's opening hours, or are left «sin agenda configurada» (UNKNOWN) when there are none. Hours that end on a date are `PATCH` with `valid_to`, which keeps the past. 409 `not_native_source` for hours another system owns. Requires `clinic_schedule:write` or `clinic_admin:write`.
+         */
+        delete: operations["clinic_pattern_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Fix a work pattern in place
+         * @description THE TYPO PATH — "I wrote 09:00 and meant 08:00, and it was always 08:00". A change that only becomes true on a date is `POST /clinic/patterns/{id}/supersede`: editing in place rewrites what last month's report says happened. Absent fields are left alone. `resource_id` is the box the window is pinned to: another box of the same sucursal moves it there (400 for a box of another one), and `null` frees it (any eligible room). The citas already booked do not move. 409 `not_native_source` for hours another system owns. Requires `clinic_schedule:write` or `clinic_admin:write`.
+         */
+        patch: operations["clinic_pattern_update"];
+        trace?: never;
+    };
+    "/clinic/patterns/{id}/supersede": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace a work pattern from a date (contract change)
+         * @description Closes the existing row with `valid_to = effective_from − 1 day` and inserts the new one starting on `effective_from`, in one call. This is what keeps a past month reproducible after a contract changes. `effective_from` must be after the replaced row's `valid_from`; if it is not, the caller meant to edit rather than replace and gets a 400 saying so. The new row is written from the body alone: send `resource_id`, `overbook_limit`, `slot_step_minutes` and `valid_to` again to keep them. Returns both rows. Requires `clinic_schedule:write` or `clinic_admin:write`.
+         */
+        post: operations["clinic_pattern_supersede_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -24063,12 +24151,12 @@ export interface paths {
         put?: never;
         /**
          * Add a pausa to a work pattern
-         * @description Splits the window in two around the pausa: nobody is offered an hour in it, and both windows keep the room, overbooking, validity and slot step. The pausa must be strictly inside the window (400). `weekdays` puts it on those days too, in the window of the same sucursal and `valid_to` that contains it; days with none come back in `skipped_weekdays`. All the days are written, or none. A pausa is read back as `pausa_after` on the window before it. A professional who follows the sucursal hours (`inherited`) needs their own horario first. Requires `clinic_admin:write`.
+         * @description Splits the window in two around the pausa: nobody is offered an hour in it, and both windows keep the room, overbooking, validity and slot step. The pausa must be strictly inside the window (400). `weekdays` puts it on those days too, in the window of the same sucursal and `valid_to` that contains it; days with none come back in `skipped_weekdays`. All the days are written, or none. A pausa is read back as `pausa_after` on the window before it. A professional who follows the sucursal hours (`inherited`) needs their own horario first. Requires `clinic_schedule:write` or `clinic_admin:write`.
          */
         post: operations["clinic_pattern_pausa_create"];
         /**
          * Remove the pausa after a work pattern
-         * @description `id` is the window BEFORE the pausa (the one with `pausa_after`); it and the next become one window. 409 `no_pausa` when none follows, `pausa_sides_differ` when the two differ in room, overbooking or slot step (`details.fields` names which): make them equal first. Requires `clinic_admin:write`.
+         * @description `id` is the window BEFORE the pausa (the one with `pausa_after`); it and the next become one window. 409 `no_pausa` when none follows, `pausa_sides_differ` when the two differ in room, overbooking or slot step (`details.fields` names which): make them equal first. Requires `clinic_schedule:write` or `clinic_admin:write`.
          */
         delete: operations["clinic_pattern_pausa_delete"];
         options?: never;
@@ -24089,11 +24177,39 @@ export interface paths {
          */
         get: operations["clinic_exceptions_list"];
         put?: never;
-        post?: never;
+        /**
+         * Create a block, leave or extra window
+         * @description `starts_at` / `ends_at` are full ISO INSTANTS with an offset (a block is a fact about a calendar): a whole day is that day's midnight to the next one in the clinic's timezone. Null is a scope: no `professional_id` = the WHOLE CLINIC, no `location_id` = every sucursal; `resource_id` blocks one box. Citas already booked in those hours stay booked. A holiday is not a block: add it to the workspace holiday calendar. An `extra` with no professional is refused — nothing can be offered "with the clinic". While the clinic also works in Dentalink, the block is sent there too. Requires `clinic:write`.
+         */
+        post: operations["clinic_exceptions_create"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/clinic/exceptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a block, leave or extra window
+         * @description The hours it covered are bookable again at once (an `extra` takes its hours away). Any stored row can be deleted, one that came from the clinic's old system included. To free only part of it, shorten it with `PATCH`. `dentalink` says what happened there while the clinic also works in Dentalink: `queued` = its removal was sent, `failed` = it is still in Dentalink and has to be removed there, `local_only` = the same, because this clinic does not send its blocks to Dentalink, `not_needed` = Dentalink never had it. Requires `clinic:write`.
+         */
+        delete: operations["clinic_exception_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a block, leave or extra window
+         * @description Partial: absent fields are left alone. `starts_at` / `ends_at` are ISO instants with an offset. ⚠ NULL IS A SCOPE, NOT A CLEAR: `professional_id: null` makes it cover the WHOLE CLINIC and `location_id: null` every sucursal. Requires `clinic:write`.
+         */
+        patch: operations["clinic_exception_update"];
         trace?: never;
     };
     "/clinic/insights/produccion": {
@@ -46844,6 +46960,10 @@ export interface components {
                 uf_unit: number | null;
                 uf_subtotal: number | null;
                 clp_amount?: number;
+                /** @description Lines billed at an agreed price per conversation (ADR 0218): the pesos per conversation as quoted. The price to show instead of `uf_unit`; absent on every other line. */
+                agreed_clp_unit?: number;
+                /** @description Whether `agreed_clp_unit` includes IVA. */
+                agreed_iva_included?: boolean;
                 included_in_contract?: boolean;
                 feature?: string;
                 active_fraction?: number;
@@ -46884,6 +47004,10 @@ export interface components {
                     uf_unit: number | null;
                     uf_subtotal: number | null;
                     clp_amount?: number;
+                    /** @description Lines billed at an agreed price per conversation (ADR 0218): the pesos per conversation as quoted. The price to show instead of `uf_unit`; absent on every other line. */
+                    agreed_clp_unit?: number;
+                    /** @description Whether `agreed_clp_unit` includes IVA. */
+                    agreed_iva_included?: boolean;
                     included_in_contract?: boolean;
                     feature?: string;
                     active_fraction?: number;
@@ -46954,6 +47078,10 @@ export interface components {
                         /** @description Unit price in pesos at the invoice’s UF value, to the centavo (`uf_unit × uf_value`) — display only; the line’s pesos are `clp_subtotal`. */
                         clp_unit?: number | null;
                         clp_amount: number | null;
+                        /** @description Lines billed at an agreed price per conversation (ADR 0218): the pesos per conversation as quoted. The price to show instead of `uf_unit`; absent on every other line. */
+                        agreed_clp_unit?: number;
+                        /** @description Whether `agreed_clp_unit` includes IVA. */
+                        agreed_iva_included?: boolean;
                         /** @description The line's net pesos as the cobro prints it; the lines add up exactly to `clp_net`. 0 for an included line; null without a UF value. */
                         clp_subtotal?: number | null;
                         /** @enum {string|null} */
@@ -46989,6 +47117,10 @@ export interface components {
                         /** @description Unit price in pesos at the invoice’s UF value, to the centavo (`uf_unit × uf_value`) — display only; the line’s pesos are `clp_subtotal`. */
                         clp_unit?: number | null;
                         clp_amount: number | null;
+                        /** @description Lines billed at an agreed price per conversation (ADR 0218): the pesos per conversation as quoted. The price to show instead of `uf_unit`; absent on every other line. */
+                        agreed_clp_unit?: number;
+                        /** @description Whether `agreed_clp_unit` includes IVA. */
+                        agreed_iva_included?: boolean;
                         /** @description The line's net pesos as the cobro prints it; the lines add up exactly to `clp_net`. 0 for an included line; null without a UF value. */
                         clp_subtotal?: number | null;
                         /** @enum {string|null} */
@@ -47078,6 +47210,10 @@ export interface components {
                     uf_unit: number | null;
                     uf_subtotal: number | null;
                     clp_amount?: number;
+                    /** @description Lines billed at an agreed price per conversation (ADR 0218): the pesos per conversation as quoted. The price to show instead of `uf_unit`; absent on every other line. */
+                    agreed_clp_unit?: number;
+                    /** @description Whether `agreed_clp_unit` includes IVA. */
+                    agreed_iva_included?: boolean;
                     included_in_contract?: boolean;
                     feature?: string;
                     active_fraction?: number;
@@ -47170,6 +47306,13 @@ export interface components {
                 conversations_uf: number;
                 /** @description Conversations of the period the gift covers (#8092); 0 when none. */
                 gifted_conversations: number;
+                /** @description The agreed price per conversation the period is billed at (ADR 0218); `conversations_uf` is then only its net equivalent. Null = the UF ladder. */
+                agreed_price?: {
+                    /** @description Whole CLP per billable AI conversation, as quoted. */
+                    clp_per_conversation: number;
+                    /** @description True: the amount includes IVA. False: it is net (+ IVA). */
+                    iva_included: boolean;
+                } | null;
             };
             items: {
                 /** Format: uuid */
@@ -47605,8 +47748,15 @@ export interface components {
                 from: number;
                 /** @description Last conversation of the band; null = no ceiling. */
                 up_to: number | null;
-                /** @description UF per conversation inside the band. */
+                /** @description UF per conversation inside the band. With `agreed_price`, only its net equivalent at today's UF. */
                 uf: number;
+                /** @description The price per conversation agreed with this workspace (ADR 0218), in pesos: the one band to show, instead of its UF. */
+                agreed_price?: {
+                    /** @description Whole CLP per billable AI conversation, as quoted. */
+                    clp_per_conversation: number;
+                    /** @description True: the amount includes IVA. False: it is net (+ IVA). */
+                    iva_included: boolean;
+                };
             }[];
             /** @description Today's UF in CLP (estimate). */
             uf_value: number | null;
@@ -59636,7 +59786,7 @@ export interface components {
             updated_at: string;
         };
         ClinicWorkPattern: {
-            /** Format: uuid */
+            /** @description The window’s uuid. On an `inherited` row it is `sucursal:…`, not a row of its own: no write takes it. */
             id: string;
             source: string;
             /** Format: uuid */
@@ -59648,7 +59798,7 @@ export interface components {
             /** Format: uuid */
             resource_id: string | null;
             resource_name: string | null;
-            /** @description 0 = Sunday … 6 = Saturday. */
+            /** @description 1 = Monday … 7 = Sunday, as the writes take it. */
             weekday: number;
             /** @description `HH:MM`, the clinic’s wall clock. */
             starts_time: string;
@@ -59663,6 +59813,7 @@ export interface components {
             is_editable: boolean;
             /** @description The clinic’s old system whose agenda this window was ESTIMATED from (`Dentalink`, `Medilink`, `Reservo`) — a login-only migration with no readable source for the real hours (ADR 0181); null = not an estimate. A person’s edit makes the window the clinic’s (null). */
             estimated_from: string | null;
+            /** @description The professional has no horario of their own and follows the main sucursal’s opening hours live; `POST /clinic/professionals/{id}/patterns/customize` makes them their own. */
             inherited: boolean;
             /** @description The professional’s pausa right after this window: the gap until their next window of the same day, sucursal and validity. Null = none follows. Always present when patterns are read, and in the answer of a write that adds or removes a pausa; absent in the answer of any other write. */
             pausa_after?: {
@@ -59675,6 +59826,22 @@ export interface components {
             } | null;
             created_at: string;
             updated_at: string;
+        };
+        ClinicProfessionalSchedule: {
+            /** Format: uuid */
+            professional_id: string;
+            professional_name: string;
+            specialty: string | null;
+            /** @description The former name of `specialty`, kept while the released apps read it. */
+            especialidad: string | null;
+            /** @description False = «sin agenda configurada» (unknown). */
+            has_pattern: boolean;
+            /**
+             * @description `own` their windows · `sucursal` they follow the main sucursal’s opening hours live · `none` neither.
+             * @enum {string}
+             */
+            hours_source: "own" | "sucursal" | "none";
+            patterns: components["schemas"]["ClinicWorkPattern"][];
         };
         ClinicScheduleException: {
             /** Format: uuid */
@@ -92782,7 +92949,7 @@ export interface operations {
                     name: string;
                     /** Format: uuid */
                     tenant_id?: string;
-                    scopes: ("ai_agents:read" | "ai_agents:write" | "ai_agents:simulate" | "conversations:read" | "conversations:write" | "contacts:read" | "contacts:write" | "tickets:read" | "tickets:write" | "tickets:claim" | "leads:read" | "leads:write" | "leads_team:read" | "leads_team:write" | "leads:intake" | "tasks:read" | "tasks:write" | "tasks_team:read" | "pipelines:read" | "pipelines:write" | "stages:read" | "stages:write" | "functions:read" | "functions:write" | "kb:read" | "kb:write" | "messages:read" | "messages:write" | "messages:send" | "tools:read" | "tags:read" | "tags:write" | "api_keys:read" | "api_keys:write" | "personal_tokens:read" | "personal_tokens:write" | "notifications:read" | "notifications:write" | "my_clinics:read" | "my_clinics:write" | "audit:read" | "analytics:read" | "analytics:write" | "dealer_reports:read" | "tenant:read" | "tenant:write" | "tenant:delete" | "webhooks:read" | "webhooks:write" | "messaging_accounts:read" | "messaging_accounts:write" | "provisioning:read" | "provisioning:write" | "voice_drift:read" | "worker_failures:read" | "worker_failures:write" | "dealer_sites:read" | "dealer_sites:write" | "mcp_servers:read" | "mcp_servers:write" | "memberships:read" | "memberships:write" | "teams:read" | "teams:write" | "help_centers:read" | "help_centers:write" | "labels:read" | "labels:write" | "macros:read" | "macros:write" | "slas:read" | "slas:write" | "routing:read" | "routing:write" | "triggers:read" | "triggers:write" | "workflows:read" | "workflows:write" | "workflows:activate" | "team_notices:write" | "followups:read" | "followups:write" | "followups:manage" | "custom_attributes:read" | "custom_attributes:write" | "companies:read" | "companies:write" | "roles:read" | "roles:write" | "integrations:read" | "integrations:write" | "clinic:read" | "clinic:write" | "clinic:delete" | "clinic_patients:read" | "clinic_patients:write" | "clinic_record:read" | "clinic_record:write" | "clinic_consent:read" | "clinic_consent:write" | "clinic_money:read" | "clinic_money:write" | "clinic_admin:write" | "clinic_price_override:write" | "clinic_commission_own:read" | "clinic_chair_money:write" | "clinic_patient_contact:read" | "clinic_insights:read" | "finanzas:read" | "finanzas:write" | "finanzas_reports:read" | "finanzas:export" | "finanzas_admin:write" | "finanzas_patients:read" | "finanzas_payroll:read" | "sandbox:read" | "sandbox:write" | "ads:read" | "ads:write" | "healthatom:read" | "healthatom:write" | "reservo:read" | "reservo:write" | "rexplus:read" | "rexplus:write" | "billing:read" | "billing:write" | "copilot:read" | "copilot:write" | "erp_copilot:use" | "tool_credentials:read" | "tool_credentials:write" | "tool_invocations:read" | "corrections:read" | "corrections:write" | "marketplace:read" | "marketplace:write" | "stock:read" | "storefront_events:write" | "site:read" | "landings:read" | "landings:write" | "site_brand:write" | "landings:publish" | "site_domains:write" | "messaging_accounts:connect" | "payment_accounts:connect" | "pricing:read" | "pricing:write" | "roi:read" | "appointments:read" | "appointments:write" | "appointments:delete" | "appointments_team:read" | "schedule_config:write" | "appointments:intake" | "appointment_types:read" | "appointment_types:write" | "service_lifecycle:read" | "service_lifecycle:write" | "outbound_approvals:read" | "outbound_approvals:write" | "outbound_holds:read" | "outbound_holds:write" | "campaigns:read" | "campaigns:write" | "consignments:read" | "consignments:write" | "stock_dedup:read" | "stock_dedup:write" | "stock_photo_mirror:read" | "stock_photo_mirror:write" | "stock_retirement:read" | "stock_retirement:write" | "dealership_economics:read" | "dealership_economics:write" | "document_templates:read" | "document_templates:write" | "vehicle_registry:read" | "vehicle_registry:write" | "vehicle_pipeline:read" | "vehicle_pipeline:write" | "sale_notes:read" | "sale_notes:write" | "sale_notes:void" | "transfer_cases:read" | "transfer_cases:write" | "credit_applications:read" | "credit_applications:write" | "seller_compensation:read" | "seller_compensation:write" | "sales_leaderboard:read" | "quotes:read" | "quotes:write" | "quotes:void" | "reservations:read" | "reservations:write" | "reservations:void" | "reservations:dispose_abono" | "organization_legal:read" | "organization_legal:write" | "purchase_notes:read" | "purchase_notes:write" | "purchase_notes:void" | "document_payments:read" | "document_payments:write" | "tenant_bank_accounts:read" | "tenant_bank_accounts:write" | "receiving_accounts:read" | "receiving_accounts:write" | "bank_movements:read" | "bank_movements:write" | "payments:read" | "payments:write" | "payments:reverse" | "promo_codes:write" | "orders:read" | "orders:write" | "orders:checkout" | "orders:refund" | "price_approval:read" | "price_approval:request" | "price_approval:approve" | "cotizacion_discount:approve" | "legal:read" | "legal:write")[];
+                    scopes: ("ai_agents:read" | "ai_agents:write" | "ai_agents:simulate" | "conversations:read" | "conversations:write" | "contacts:read" | "contacts:write" | "tickets:read" | "tickets:write" | "tickets:claim" | "leads:read" | "leads:write" | "leads_team:read" | "leads_team:write" | "leads:intake" | "tasks:read" | "tasks:write" | "tasks_team:read" | "pipelines:read" | "pipelines:write" | "stages:read" | "stages:write" | "functions:read" | "functions:write" | "kb:read" | "kb:write" | "messages:read" | "messages:write" | "messages:send" | "tools:read" | "tags:read" | "tags:write" | "api_keys:read" | "api_keys:write" | "personal_tokens:read" | "personal_tokens:write" | "notifications:read" | "notifications:write" | "my_clinics:read" | "my_clinics:write" | "audit:read" | "analytics:read" | "analytics:write" | "dealer_reports:read" | "tenant:read" | "tenant:write" | "tenant:delete" | "webhooks:read" | "webhooks:write" | "messaging_accounts:read" | "messaging_accounts:write" | "provisioning:read" | "provisioning:write" | "voice_drift:read" | "worker_failures:read" | "worker_failures:write" | "dealer_sites:read" | "dealer_sites:write" | "mcp_servers:read" | "mcp_servers:write" | "memberships:read" | "memberships:write" | "teams:read" | "teams:write" | "help_centers:read" | "help_centers:write" | "labels:read" | "labels:write" | "macros:read" | "macros:write" | "slas:read" | "slas:write" | "routing:read" | "routing:write" | "triggers:read" | "triggers:write" | "workflows:read" | "workflows:write" | "workflows:activate" | "team_notices:write" | "followups:read" | "followups:write" | "followups:manage" | "custom_attributes:read" | "custom_attributes:write" | "companies:read" | "companies:write" | "roles:read" | "roles:write" | "integrations:read" | "integrations:write" | "clinic:read" | "clinic:write" | "clinic:delete" | "clinic_patients:read" | "clinic_patients:write" | "clinic_record:read" | "clinic_record:write" | "clinic_consent:read" | "clinic_consent:write" | "clinic_money:read" | "clinic_money:write" | "clinic_admin:write" | "clinic_schedule:write" | "clinic_price_override:write" | "clinic_commission_own:read" | "clinic_chair_money:write" | "clinic_patient_contact:read" | "clinic_insights:read" | "finanzas:read" | "finanzas:write" | "finanzas_reports:read" | "finanzas:export" | "finanzas_admin:write" | "finanzas_patients:read" | "finanzas_payroll:read" | "sandbox:read" | "sandbox:write" | "ads:read" | "ads:write" | "healthatom:read" | "healthatom:write" | "reservo:read" | "reservo:write" | "rexplus:read" | "rexplus:write" | "billing:read" | "billing:write" | "copilot:read" | "copilot:write" | "erp_copilot:use" | "tool_credentials:read" | "tool_credentials:write" | "tool_invocations:read" | "corrections:read" | "corrections:write" | "marketplace:read" | "marketplace:write" | "stock:read" | "storefront_events:write" | "site:read" | "landings:read" | "landings:write" | "site_brand:write" | "landings:publish" | "site_domains:write" | "messaging_accounts:connect" | "payment_accounts:connect" | "pricing:read" | "pricing:write" | "roi:read" | "appointments:read" | "appointments:write" | "appointments:delete" | "appointments_team:read" | "schedule_config:write" | "appointments:intake" | "appointment_types:read" | "appointment_types:write" | "service_lifecycle:read" | "service_lifecycle:write" | "outbound_approvals:read" | "outbound_approvals:write" | "outbound_holds:read" | "outbound_holds:write" | "campaigns:read" | "campaigns:write" | "consignments:read" | "consignments:write" | "stock_dedup:read" | "stock_dedup:write" | "stock_photo_mirror:read" | "stock_photo_mirror:write" | "stock_retirement:read" | "stock_retirement:write" | "dealership_economics:read" | "dealership_economics:write" | "document_templates:read" | "document_templates:write" | "vehicle_registry:read" | "vehicle_registry:write" | "vehicle_pipeline:read" | "vehicle_pipeline:write" | "sale_notes:read" | "sale_notes:write" | "sale_notes:void" | "transfer_cases:read" | "transfer_cases:write" | "credit_applications:read" | "credit_applications:write" | "seller_compensation:read" | "seller_compensation:write" | "sales_leaderboard:read" | "quotes:read" | "quotes:write" | "quotes:void" | "reservations:read" | "reservations:write" | "reservations:void" | "reservations:dispose_abono" | "organization_legal:read" | "organization_legal:write" | "purchase_notes:read" | "purchase_notes:write" | "purchase_notes:void" | "document_payments:read" | "document_payments:write" | "tenant_bank_accounts:read" | "tenant_bank_accounts:write" | "receiving_accounts:read" | "receiving_accounts:write" | "bank_movements:read" | "bank_movements:write" | "payments:read" | "payments:write" | "payments:reverse" | "promo_codes:write" | "orders:read" | "orders:write" | "orders:checkout" | "orders:refund" | "price_approval:read" | "price_approval:request" | "price_approval:approve" | "cotizacion_discount:approve" | "legal:read" | "legal:write")[];
                     /**
                      * Format: date-time
                      * @description When the key stops working. Omitted: 12 months from now. `null`: never (owner or admin only; recorded on the key).
@@ -259578,6 +259745,265 @@ export interface operations {
             };
         };
     };
+    clinic_schedule_professionals_list: {
+        parameters: {
+            query?: {
+                location_id?: string;
+                on_day?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Professional schedules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                     *           "professional_name": "Ana Pérez",
+                     *           "specialty": "Ortodoncia",
+                     *           "especialidad": "Ortodoncia",
+                     *           "has_pattern": true,
+                     *           "hours_source": "own",
+                     *           "patterns": [
+                     *             {
+                     *               "id": "b3b3b3b3-0000-4000-8000-000000000001",
+                     *               "source": "native",
+                     *               "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                     *               "professional_name": "Ana Pérez",
+                     *               "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                     *               "location_name": "Sucursal Centro",
+                     *               "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                     *               "resource_name": "Sillón 1",
+                     *               "weekday": 1,
+                     *               "starts_time": "09:00",
+                     *               "ends_time": "13:00",
+                     *               "slot_step_minutes": 30,
+                     *               "overbook_limit": 0,
+                     *               "valid_from": "2026-11-01",
+                     *               "valid_to": null,
+                     *               "is_editable": true,
+                     *               "inherited": false,
+                     *               "pausa_after": {
+                     *                 "starts_time": "13:00",
+                     *                 "ends_time": "14:00",
+                     *                 "next_pattern_id": "b3b3b3b3-0000-4000-8000-000000000002"
+                     *               },
+                     *               "created_at": "2026-11-02T13:00:00.000Z",
+                     *               "updated_at": "2026-11-02T13:00:00.000Z"
+                     *             },
+                     *             {
+                     *               "id": "b3b3b3b3-0000-4000-8000-000000000002",
+                     *               "source": "native",
+                     *               "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                     *               "professional_name": "Ana Pérez",
+                     *               "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                     *               "location_name": "Sucursal Centro",
+                     *               "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                     *               "resource_name": "Sillón 1",
+                     *               "weekday": 1,
+                     *               "starts_time": "14:00",
+                     *               "ends_time": "18:00",
+                     *               "slot_step_minutes": 30,
+                     *               "overbook_limit": 0,
+                     *               "valid_from": "2026-11-01",
+                     *               "valid_to": null,
+                     *               "is_editable": true,
+                     *               "inherited": false,
+                     *               "pausa_after": null,
+                     *               "created_at": "2026-11-02T13:00:00.000Z",
+                     *               "updated_at": "2026-11-02T13:00:00.000Z"
+                     *             }
+                     *           ]
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicProfessionalSchedule"][];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_professional_patterns_customize_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Work patterns created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "id": "b3b3b3b3-0000-4000-8000-000000000002",
+                     *           "source": "native",
+                     *           "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                     *           "professional_name": "Ana Pérez",
+                     *           "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                     *           "location_name": "Sucursal Centro",
+                     *           "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                     *           "resource_name": "Sillón 1",
+                     *           "weekday": 1,
+                     *           "starts_time": "09:00",
+                     *           "ends_time": "18:00",
+                     *           "slot_step_minutes": 30,
+                     *           "overbook_limit": 0,
+                     *           "valid_from": "2026-11-01",
+                     *           "valid_to": null,
+                     *           "is_editable": true,
+                     *           "inherited": false,
+                     *           "pausa_after": null,
+                     *           "created_at": "2026-11-02T13:00:00.000Z",
+                     *           "updated_at": "2026-11-02T13:00:00.000Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicWorkPattern"][];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     clinic_professional_patterns_list: {
         parameters: {
             query?: {
@@ -259825,6 +260251,512 @@ export interface operations {
                      */
                     "application/json": {
                         data: components["schemas"]["ClinicWorkPattern"][];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_professional_patterns_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rows removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "removed": 2
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            removed: number;
+                        };
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_pattern_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "deleted": true
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            deleted: true;
+                        };
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_pattern_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "resource_id": null
+                 *     }
+                 */
+                "application/json": {
+                    /** Format: uuid */
+                    location_id?: string;
+                    /** Format: uuid */
+                    resource_id?: string | null;
+                    weekday?: number;
+                    starts_time?: string;
+                    ends_time?: string;
+                    slot_step_minutes?: number | null;
+                    overbook_limit?: number;
+                    valid_from?: string;
+                    valid_to?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Work pattern */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "b3b3b3b3-0000-4000-8000-000000000001",
+                     *         "source": "native",
+                     *         "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                     *         "professional_name": "Ana Pérez",
+                     *         "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                     *         "location_name": "Sucursal Centro",
+                     *         "resource_id": null,
+                     *         "resource_name": null,
+                     *         "weekday": 1,
+                     *         "starts_time": "09:00",
+                     *         "ends_time": "13:00",
+                     *         "slot_step_minutes": 30,
+                     *         "overbook_limit": 0,
+                     *         "valid_from": "2026-11-01",
+                     *         "valid_to": null,
+                     *         "is_editable": true,
+                     *         "inherited": false,
+                     *         "pausa_after": {
+                     *           "starts_time": "13:00",
+                     *           "ends_time": "14:00",
+                     *           "next_pattern_id": "b3b3b3b3-0000-4000-8000-000000000002"
+                     *         },
+                     *         "created_at": "2026-11-02T13:00:00.000Z",
+                     *         "updated_at": "2026-11-02T13:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicWorkPattern"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_pattern_supersede_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                 *       "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                 *       "weekday": 1,
+                 *       "starts_time": "10:00",
+                 *       "ends_time": "13:00",
+                 *       "slot_step_minutes": 30,
+                 *       "effective_from": "2026-12-01"
+                 *     }
+                 */
+                "application/json": {
+                    /** Format: uuid */
+                    location_id: string;
+                    /** Format: uuid */
+                    resource_id?: string | null;
+                    weekday: number;
+                    starts_time: string;
+                    ends_time: string;
+                    slot_step_minutes?: number | null;
+                    overbook_limit?: number;
+                    valid_from?: string;
+                    valid_to?: string | null;
+                    effective_from: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Closed + created patterns */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "closed": {
+                     *           "id": "b3b3b3b3-0000-4000-8000-000000000001",
+                     *           "source": "native",
+                     *           "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                     *           "professional_name": "Ana Pérez",
+                     *           "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                     *           "location_name": "Sucursal Centro",
+                     *           "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                     *           "resource_name": "Sillón 1",
+                     *           "weekday": 1,
+                     *           "starts_time": "09:00",
+                     *           "ends_time": "13:00",
+                     *           "slot_step_minutes": 30,
+                     *           "overbook_limit": 0,
+                     *           "valid_from": "2026-11-01",
+                     *           "valid_to": "2026-11-30",
+                     *           "is_editable": true,
+                     *           "inherited": false,
+                     *           "pausa_after": {
+                     *             "starts_time": "13:00",
+                     *             "ends_time": "14:00",
+                     *             "next_pattern_id": "b3b3b3b3-0000-4000-8000-000000000002"
+                     *           },
+                     *           "created_at": "2026-11-02T13:00:00.000Z",
+                     *           "updated_at": "2026-11-02T13:00:00.000Z"
+                     *         },
+                     *         "created": {
+                     *           "id": "b3b3b3b3-0000-4000-8000-000000000003",
+                     *           "source": "native",
+                     *           "professional_id": "ffffffff-0000-4000-8000-000000000001",
+                     *           "professional_name": "Ana Pérez",
+                     *           "location_id": "b1b1b1b1-0000-4000-8000-000000000001",
+                     *           "location_name": "Sucursal Centro",
+                     *           "resource_id": "b2b2b2b2-0000-4000-8000-000000000001",
+                     *           "resource_name": "Sillón 1",
+                     *           "weekday": 1,
+                     *           "starts_time": "10:00",
+                     *           "ends_time": "13:00",
+                     *           "slot_step_minutes": 30,
+                     *           "overbook_limit": 0,
+                     *           "valid_from": "2026-12-01",
+                     *           "valid_to": null,
+                     *           "is_editable": true,
+                     *           "inherited": false,
+                     *           "pausa_after": {
+                     *             "starts_time": "13:00",
+                     *             "ends_time": "14:00",
+                     *             "next_pattern_id": "b3b3b3b3-0000-4000-8000-000000000002"
+                     *           },
+                     *           "created_at": "2026-11-02T13:00:00.000Z",
+                     *           "updated_at": "2026-11-02T13:00:00.000Z"
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            closed: components["schemas"]["ClinicWorkPattern"];
+                            created: components["schemas"]["ClinicWorkPattern"];
+                        };
                         meta?: {
                             [key: string]: unknown;
                         };
@@ -260261,6 +261193,370 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_exceptions_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Replay-safe retries: resending the SAME key with the SAME body returns the original response (`X-Idempotent-Replay: 1`) instead of creating a second copy — safe to send whenever a response might not have arrived. The replay keeps the original status (a 201 stays 201). A retry sent while the first call is still running waits for it and gets the same answer (after 10 s: `409 IDEMPOTENCY_KEY_IN_PROGRESS` with `Retry-After`). The same key with a DIFFERENT body answers `409 IDEMPOTENCY_KEY_CONFLICT`; use a fresh key per operation. */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "professional_id": null,
+                 *       "kind": "bloqueo",
+                 *       "starts_at": "2026-12-24T14:00:00-03:00",
+                 *       "ends_at": "2026-12-25T00:00:00-03:00",
+                 *       "reason": "Cierre por Navidad"
+                 *     }
+                 */
+                "application/json": {
+                    /** Format: uuid */
+                    professional_id?: string | null;
+                    /** Format: uuid */
+                    location_id?: string | null;
+                    /** Format: uuid */
+                    resource_id?: string | null;
+                    /** @enum {string} */
+                    kind: "bloqueo" | "vacaciones" | "licencia" | "congreso" | "extra";
+                    /** Format: date-time */
+                    starts_at: string;
+                    /** Format: date-time */
+                    ends_at: string;
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Schedule exception */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "b4b4b4b4-0000-4000-8000-000000000002",
+                     *         "professional_id": null,
+                     *         "professional_name": null,
+                     *         "location_id": null,
+                     *         "location_name": null,
+                     *         "resource_id": null,
+                     *         "resource_name": null,
+                     *         "kind": "bloqueo",
+                     *         "starts_at": "2026-12-24T17:00:00.000Z",
+                     *         "ends_at": "2026-12-25T03:00:00.000Z",
+                     *         "reason": "Cierre por Navidad",
+                     *         "scope": "clinic",
+                     *         "adds_hours": false,
+                     *         "created_at": "2026-11-02T13:00:00.000Z",
+                     *         "updated_at": "2026-11-02T13:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicScheduleException"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_exception_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "deleted": true,
+                     *         "dentalink": "not_needed"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            deleted: true;
+                            /** @enum {string} */
+                            dentalink: "queued" | "not_needed" | "local_only" | "failed";
+                        };
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    clinic_exception_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "ends_at": "2026-12-24T18:00:00-03:00"
+                 *     }
+                 */
+                "application/json": {
+                    /** Format: uuid */
+                    professional_id?: string | null;
+                    /** Format: uuid */
+                    location_id?: string | null;
+                    /** Format: uuid */
+                    resource_id?: string | null;
+                    /** @enum {string} */
+                    kind?: "bloqueo" | "vacaciones" | "licencia" | "congreso" | "extra";
+                    /** Format: date-time */
+                    starts_at?: string;
+                    /** Format: date-time */
+                    ends_at?: string;
+                    reason?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Schedule exception */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "id": "b4b4b4b4-0000-4000-8000-000000000002",
+                     *         "professional_id": null,
+                     *         "professional_name": null,
+                     *         "location_id": null,
+                     *         "location_name": null,
+                     *         "resource_id": null,
+                     *         "resource_name": null,
+                     *         "kind": "bloqueo",
+                     *         "starts_at": "2026-12-24T17:00:00.000Z",
+                     *         "ends_at": "2026-12-24T21:00:00.000Z",
+                     *         "reason": "Cierre por Navidad",
+                     *         "scope": "clinic",
+                     *         "adds_hours": false,
+                     *         "created_at": "2026-11-02T13:00:00.000Z",
+                     *         "updated_at": "2026-11-02T13:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        data: components["schemas"]["ClinicScheduleException"];
+                        meta?: {
+                            [key: string]: unknown;
+                        };
+                        /**
+                         * @description The workspace currency (ISO 4217). Every `*_clp` amount in `data` is an integer in its minor unit: `150050` is $1,500.50 in MXN and $150,050 in CLP. Absent only if the workspace settings could not be read.
+                         * @example CLP
+                         */
+                        currency?: string;
+                    };
+                };
+            };
+            /** @description Validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Conflict (incl. Idempotency-Key reuse with different body) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -280971,7 +282267,7 @@ export interface operations {
                  */
                 "application/json": {
                     name: string;
-                    scopes?: ("ai_agents:read" | "ai_agents:write" | "ai_agents:simulate" | "conversations:read" | "conversations:write" | "contacts:read" | "contacts:write" | "tickets:read" | "tickets:write" | "tickets:claim" | "leads:read" | "leads:write" | "leads_team:read" | "leads_team:write" | "leads:intake" | "tasks:read" | "tasks:write" | "tasks_team:read" | "pipelines:read" | "pipelines:write" | "stages:read" | "stages:write" | "functions:read" | "functions:write" | "kb:read" | "kb:write" | "messages:read" | "messages:write" | "messages:send" | "tools:read" | "tags:read" | "tags:write" | "api_keys:read" | "api_keys:write" | "personal_tokens:read" | "personal_tokens:write" | "notifications:read" | "notifications:write" | "my_clinics:read" | "my_clinics:write" | "audit:read" | "analytics:read" | "analytics:write" | "dealer_reports:read" | "tenant:read" | "tenant:write" | "tenant:delete" | "webhooks:read" | "webhooks:write" | "messaging_accounts:read" | "messaging_accounts:write" | "provisioning:read" | "provisioning:write" | "voice_drift:read" | "worker_failures:read" | "worker_failures:write" | "dealer_sites:read" | "dealer_sites:write" | "mcp_servers:read" | "mcp_servers:write" | "memberships:read" | "memberships:write" | "teams:read" | "teams:write" | "help_centers:read" | "help_centers:write" | "labels:read" | "labels:write" | "macros:read" | "macros:write" | "slas:read" | "slas:write" | "routing:read" | "routing:write" | "triggers:read" | "triggers:write" | "workflows:read" | "workflows:write" | "workflows:activate" | "team_notices:write" | "followups:read" | "followups:write" | "followups:manage" | "custom_attributes:read" | "custom_attributes:write" | "companies:read" | "companies:write" | "roles:read" | "roles:write" | "integrations:read" | "integrations:write" | "clinic:read" | "clinic:write" | "clinic:delete" | "clinic_patients:read" | "clinic_patients:write" | "clinic_record:read" | "clinic_record:write" | "clinic_consent:read" | "clinic_consent:write" | "clinic_money:read" | "clinic_money:write" | "clinic_admin:write" | "clinic_price_override:write" | "clinic_commission_own:read" | "clinic_chair_money:write" | "clinic_patient_contact:read" | "clinic_insights:read" | "finanzas:read" | "finanzas:write" | "finanzas_reports:read" | "finanzas:export" | "finanzas_admin:write" | "finanzas_patients:read" | "finanzas_payroll:read" | "sandbox:read" | "sandbox:write" | "ads:read" | "ads:write" | "healthatom:read" | "healthatom:write" | "reservo:read" | "reservo:write" | "rexplus:read" | "rexplus:write" | "billing:read" | "billing:write" | "copilot:read" | "copilot:write" | "erp_copilot:use" | "tool_credentials:read" | "tool_credentials:write" | "tool_invocations:read" | "corrections:read" | "corrections:write" | "marketplace:read" | "marketplace:write" | "stock:read" | "storefront_events:write" | "site:read" | "landings:read" | "landings:write" | "site_brand:write" | "landings:publish" | "site_domains:write" | "messaging_accounts:connect" | "payment_accounts:connect" | "pricing:read" | "pricing:write" | "roi:read" | "appointments:read" | "appointments:write" | "appointments:delete" | "appointments_team:read" | "schedule_config:write" | "appointments:intake" | "appointment_types:read" | "appointment_types:write" | "service_lifecycle:read" | "service_lifecycle:write" | "outbound_approvals:read" | "outbound_approvals:write" | "outbound_holds:read" | "outbound_holds:write" | "campaigns:read" | "campaigns:write" | "consignments:read" | "consignments:write" | "stock_dedup:read" | "stock_dedup:write" | "stock_photo_mirror:read" | "stock_photo_mirror:write" | "stock_retirement:read" | "stock_retirement:write" | "dealership_economics:read" | "dealership_economics:write" | "document_templates:read" | "document_templates:write" | "vehicle_registry:read" | "vehicle_registry:write" | "vehicle_pipeline:read" | "vehicle_pipeline:write" | "sale_notes:read" | "sale_notes:write" | "sale_notes:void" | "transfer_cases:read" | "transfer_cases:write" | "credit_applications:read" | "credit_applications:write" | "seller_compensation:read" | "seller_compensation:write" | "sales_leaderboard:read" | "quotes:read" | "quotes:write" | "quotes:void" | "reservations:read" | "reservations:write" | "reservations:void" | "reservations:dispose_abono" | "organization_legal:read" | "organization_legal:write" | "purchase_notes:read" | "purchase_notes:write" | "purchase_notes:void" | "document_payments:read" | "document_payments:write" | "tenant_bank_accounts:read" | "tenant_bank_accounts:write" | "receiving_accounts:read" | "receiving_accounts:write" | "bank_movements:read" | "bank_movements:write" | "payments:read" | "payments:write" | "payments:reverse" | "promo_codes:write" | "orders:read" | "orders:write" | "orders:checkout" | "orders:refund" | "price_approval:read" | "price_approval:request" | "price_approval:approve" | "cotizacion_discount:approve" | "legal:read" | "legal:write")[];
+                    scopes?: ("ai_agents:read" | "ai_agents:write" | "ai_agents:simulate" | "conversations:read" | "conversations:write" | "contacts:read" | "contacts:write" | "tickets:read" | "tickets:write" | "tickets:claim" | "leads:read" | "leads:write" | "leads_team:read" | "leads_team:write" | "leads:intake" | "tasks:read" | "tasks:write" | "tasks_team:read" | "pipelines:read" | "pipelines:write" | "stages:read" | "stages:write" | "functions:read" | "functions:write" | "kb:read" | "kb:write" | "messages:read" | "messages:write" | "messages:send" | "tools:read" | "tags:read" | "tags:write" | "api_keys:read" | "api_keys:write" | "personal_tokens:read" | "personal_tokens:write" | "notifications:read" | "notifications:write" | "my_clinics:read" | "my_clinics:write" | "audit:read" | "analytics:read" | "analytics:write" | "dealer_reports:read" | "tenant:read" | "tenant:write" | "tenant:delete" | "webhooks:read" | "webhooks:write" | "messaging_accounts:read" | "messaging_accounts:write" | "provisioning:read" | "provisioning:write" | "voice_drift:read" | "worker_failures:read" | "worker_failures:write" | "dealer_sites:read" | "dealer_sites:write" | "mcp_servers:read" | "mcp_servers:write" | "memberships:read" | "memberships:write" | "teams:read" | "teams:write" | "help_centers:read" | "help_centers:write" | "labels:read" | "labels:write" | "macros:read" | "macros:write" | "slas:read" | "slas:write" | "routing:read" | "routing:write" | "triggers:read" | "triggers:write" | "workflows:read" | "workflows:write" | "workflows:activate" | "team_notices:write" | "followups:read" | "followups:write" | "followups:manage" | "custom_attributes:read" | "custom_attributes:write" | "companies:read" | "companies:write" | "roles:read" | "roles:write" | "integrations:read" | "integrations:write" | "clinic:read" | "clinic:write" | "clinic:delete" | "clinic_patients:read" | "clinic_patients:write" | "clinic_record:read" | "clinic_record:write" | "clinic_consent:read" | "clinic_consent:write" | "clinic_money:read" | "clinic_money:write" | "clinic_admin:write" | "clinic_schedule:write" | "clinic_price_override:write" | "clinic_commission_own:read" | "clinic_chair_money:write" | "clinic_patient_contact:read" | "clinic_insights:read" | "finanzas:read" | "finanzas:write" | "finanzas_reports:read" | "finanzas:export" | "finanzas_admin:write" | "finanzas_patients:read" | "finanzas_payroll:read" | "sandbox:read" | "sandbox:write" | "ads:read" | "ads:write" | "healthatom:read" | "healthatom:write" | "reservo:read" | "reservo:write" | "rexplus:read" | "rexplus:write" | "billing:read" | "billing:write" | "copilot:read" | "copilot:write" | "erp_copilot:use" | "tool_credentials:read" | "tool_credentials:write" | "tool_invocations:read" | "corrections:read" | "corrections:write" | "marketplace:read" | "marketplace:write" | "stock:read" | "storefront_events:write" | "site:read" | "landings:read" | "landings:write" | "site_brand:write" | "landings:publish" | "site_domains:write" | "messaging_accounts:connect" | "payment_accounts:connect" | "pricing:read" | "pricing:write" | "roi:read" | "appointments:read" | "appointments:write" | "appointments:delete" | "appointments_team:read" | "schedule_config:write" | "appointments:intake" | "appointment_types:read" | "appointment_types:write" | "service_lifecycle:read" | "service_lifecycle:write" | "outbound_approvals:read" | "outbound_approvals:write" | "outbound_holds:read" | "outbound_holds:write" | "campaigns:read" | "campaigns:write" | "consignments:read" | "consignments:write" | "stock_dedup:read" | "stock_dedup:write" | "stock_photo_mirror:read" | "stock_photo_mirror:write" | "stock_retirement:read" | "stock_retirement:write" | "dealership_economics:read" | "dealership_economics:write" | "document_templates:read" | "document_templates:write" | "vehicle_registry:read" | "vehicle_registry:write" | "vehicle_pipeline:read" | "vehicle_pipeline:write" | "sale_notes:read" | "sale_notes:write" | "sale_notes:void" | "transfer_cases:read" | "transfer_cases:write" | "credit_applications:read" | "credit_applications:write" | "seller_compensation:read" | "seller_compensation:write" | "sales_leaderboard:read" | "quotes:read" | "quotes:write" | "quotes:void" | "reservations:read" | "reservations:write" | "reservations:void" | "reservations:dispose_abono" | "organization_legal:read" | "organization_legal:write" | "purchase_notes:read" | "purchase_notes:write" | "purchase_notes:void" | "document_payments:read" | "document_payments:write" | "tenant_bank_accounts:read" | "tenant_bank_accounts:write" | "receiving_accounts:read" | "receiving_accounts:write" | "bank_movements:read" | "bank_movements:write" | "payments:read" | "payments:write" | "payments:reverse" | "promo_codes:write" | "orders:read" | "orders:write" | "orders:checkout" | "orders:refund" | "price_approval:read" | "price_approval:request" | "price_approval:approve" | "cotizacion_discount:approve" | "legal:read" | "legal:write")[];
                     /** Format: date-time */
                     expires_at?: string | null;
                 };
