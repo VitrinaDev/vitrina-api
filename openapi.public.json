@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Vitrina API",
-    "version": "26.47.0",
+    "version": "26.48.0",
     "description": "Public API for managing AI agents, tools, conversations, tickets, and integrations. All endpoints live under `/api/v1` and require a `Bearer <token>` (either an `sk_*` API key or a Supabase JWT). State-changing endpoints accept the optional `Idempotency-Key` header."
   },
   "servers": [
@@ -415819,7 +415819,7 @@
       "post": {
         "operationId": "clinic_professional_patterns_customize_create",
         "summary": "Make a professional's horario her own («Personalizar»)",
-        "description": "A native professional with no horario of her own follows the main sucursal's opening hours LIVE. This writes the CURRENT sucursal hours as her own editable rows (one per open window; a lunch break makes two), after which she no longer follows the sucursal. 409 `has_horario` when she already has her own, `no_clinic_hours` when the clinic has none. Answers the rows created. Requires `clinic_schedule:write` or `clinic_admin:write`.",
+        "description": "A native professional with no horario of her own follows the main sucursal's opening hours LIVE. This writes the CURRENT sucursal hours as her own editable rows (one per open window; a lunch break makes two), after which she no longer follows the sucursal. 409 `has_horario` when she already has her own, `no_clinic_hours` when the clinic has none. Answers the rows created. 409 `not_native_source` when the professional came from a connected clinic system and the agenda is still that system's: their hours change there. Requires `clinic_schedule:write` or `clinic_admin:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -416168,7 +416168,7 @@
       "post": {
         "operationId": "clinic_professional_patterns_create",
         "summary": "Add a work pattern on one or more days",
-        "description": "The same window on every day in `weekdays` (1 = Monday … 7 = Sunday), one row per day, written together; answers the rows created. ⚠ A DAY NOT WORKED HAS NO ROW: `starts_time === ends_time` is how a vendor spells \"does not work\" and is refused here (400), because a zero-width window would have to be special-cased by every consumer. `resource_id` pins the pattern to a room and must be in the same sucursal; null = any eligible room. ⚠ A professional who follows the sucursal hours (`hours_source: sucursal`) stops following them with the first row of their own, and then works ONLY the windows they have: `POST …/patterns/customize` first, then edit. Requires `clinic_schedule:write` or `clinic_admin:write`.",
+        "description": "The same window on every day in `weekdays` (1 = Monday … 7 = Sunday), one row per day, written together; answers the rows created. ⚠ A DAY NOT WORKED HAS NO ROW: `starts_time === ends_time` is how a vendor spells \"does not work\" and is refused here (400), because a zero-width window would have to be special-cased by every consumer. `resource_id` pins the pattern to a room and must be in the same sucursal; null = any eligible room. ⚠ A professional who follows the sucursal hours (`hours_source: sucursal`) stops following them with the first row of their own, and then works ONLY the windows they have: `POST …/patterns/customize` first, then edit. 409 `not_native_source` when the professional came from a connected clinic system and the agenda is still that system's: their hours change there. Requires `clinic_schedule:write` or `clinic_admin:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -416953,7 +416953,7 @@
       "post": {
         "operationId": "clinic_pattern_supersede_create",
         "summary": "Replace a work pattern from a date (contract change)",
-        "description": "Closes the existing row with `valid_to = effective_from − 1 day` and inserts the new one starting on `effective_from`, in one call. This is what keeps a past month reproducible after a contract changes. `effective_from` must be after the replaced row's `valid_from`; if it is not, the caller meant to edit rather than replace and gets a 400 saying so. The new row is written from the body alone: send `resource_id`, `overbook_limit`, `slot_step_minutes` and `valid_to` again to keep them. Returns both rows. Requires `clinic_schedule:write` or `clinic_admin:write`.",
+        "description": "Closes the existing row with `valid_to = effective_from − 1 day` and inserts the new one starting on `effective_from`, in one call. This is what keeps a past month reproducible after a contract changes. `effective_from` must be after the replaced row's `valid_from`; if it is not, the caller meant to edit rather than replace and gets a 400 saying so. The new row is written from the body alone: send `resource_id`, `overbook_limit`, `slot_step_minutes` and `valid_to` again to keep them. Returns both rows. 409 `not_native_source` when the professional came from a connected clinic system and the agenda is still that system's: their hours change there. Requires `clinic_schedule:write` or `clinic_admin:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -417815,7 +417815,7 @@
       "post": {
         "operationId": "clinic_exceptions_create",
         "summary": "Create a block, leave or extra window",
-        "description": "`starts_at` / `ends_at` are full ISO INSTANTS with an offset (a block is a fact about a calendar): a whole day is that day's midnight to the next one in the clinic's timezone. Null is a scope: no `professional_id` = the WHOLE CLINIC, no `location_id` = every sucursal; `resource_id` blocks one box. Citas already booked in those hours stay booked. A holiday is not a block: add it to the workspace holiday calendar. An `extra` with no professional is refused — nothing can be offered \"with the clinic\". While the clinic also works in Dentalink, the block is sent there too. Requires `clinic:write`.",
+        "description": "`starts_at` / `ends_at` are full ISO INSTANTS with an offset (a block is a fact about a calendar): a whole day is that day's midnight to the next one in the clinic's timezone. Null is a scope: no `professional_id` = the WHOLE CLINIC, no `location_id` = every sucursal; `resource_id` blocks one box. Citas already booked in those hours stay booked. A holiday is not a block: add it to the workspace holiday calendar. An `extra` with no professional is refused — nothing can be offered \"with the clinic\". The block is stored in Vitrina and is not sent to the clinic's other system, with one exception: a clinic that works in Vitrina and Dentalink in parallel and has sending blocks to Dentalink switched on (it is off by default). There, a block of ONE professional inside a single day is queued for Dentalink too; a clinic-wide one, one over several days and an `extra` stay in Vitrina. The answer does not say whether it was sent. Requires `clinic:write`.",
         "security": [
           {
             "BearerAuth": []
@@ -418179,7 +418179,7 @@
       "patch": {
         "operationId": "clinic_exception_update",
         "summary": "Edit a block, leave or extra window",
-        "description": "Partial: absent fields are left alone. `starts_at` / `ends_at` are ISO instants with an offset. ⚠ NULL IS A SCOPE, NOT A CLEAR: `professional_id: null` makes it cover the WHOLE CLINIC and `location_id: null` every sucursal. Requires `clinic:write`.",
+        "description": "Partial: absent fields are left alone. `starts_at` / `ends_at` are ISO instants with an offset. ⚠ NULL IS A SCOPE, NOT A CLEAR: `professional_id: null` makes it cover the WHOLE CLINIC and `location_id: null` every sucursal. A change reaches Dentalink only when the clinic sends its blocks there (see `POST /clinic/exceptions`) and Dentalink already holds this one. Requires `clinic:write`.",
         "security": [
           {
             "BearerAuth": []
